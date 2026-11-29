@@ -1,0 +1,47 @@
+{
+  "name": "کارت‌های املاک اطلس",
+  "short_name": "کارت اطلس",
+  "description": "مدیریت کارت‌های رنگی فایل‌های املاک (فروش و رهن و اجاره) به‌صورت کاملاً آفلاین به سبک Google Keep",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "dir": "rtl",
+  "lang": "fa",
+  "background_color": "#ffffff",
+  "theme_color": "#f59e0b",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "ثبت فایل جدید",
+      "short_name": "فایل جدید",
+      "url": "./?new=1",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "وارد کردن فایل",
+      "short_name": "وارد کردن",
+      "url": "./?import=1",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

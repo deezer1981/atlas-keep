@@ -1,0 +1,2150 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#f59e0b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="کارت اطلس" />
+  <title>کارت‌های املاک اطلس</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f1f3f4;
+      --border: #e0e2e7;
+      --text: #202124;
+      --text-2: #5f6368;
+      --text-3: #80868b;
+      --accent: #f59e0b;
+      --accent-ink: #78350f;
+      --accent-soft: #fef3c7;
+      --emerald: #047857;
+      --emerald-bg: #d1fae5;
+      --indigo: #4338ca;
+      --indigo-bg: #e0e7ff;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --shadow-sm: 0 1px 2px rgba(60, 64, 67, 0.14), 0 1px 3px 1px rgba(60, 64, 67, 0.08);
+      --shadow-md: 0 4px 14px rgba(60, 64, 67, 0.18);
+      --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.22);
+
+      /* Google Keep Light Colors */
+      --k-default: #ffffff;
+      --k-default-bd: #e0e2e7;
+      --k-coral: #faafa8;
+      --k-coral-bd: #f28b82;
+      --k-peach: #f39f76;
+      --k-peach-bd: #e6885c;
+      --k-sand: #fff8b8;
+      --k-sand-bd: #f0e27c;
+      --k-mint: #e2f6d3;
+      --k-mint-bd: #b7e19c;
+      --k-sage: #b4ddd3;
+      --k-sage-bd: #88cab9;
+      --k-fog: #d4e4ed;
+      --k-fog-bd: #a8c7d9;
+      --k-storm: #aeccdc;
+      --k-storm-bd: #86b0c7;
+      --k-dusk: #d3bfdb;
+      --k-dusk-bd: #b395c2;
+      --k-blossom: #f6e2dd;
+      --k-blossom-bd: #e5bdb4;
+    }
+
+    [data-theme="dark"] {
+      --bg: #202124;
+      --surface: #292a2d;
+      --surface-2: #35363a;
+      --border: #5f6368;
+      --text: #e8eaed;
+      --text-2: #bdc1c6;
+      --text-3: #9aa0a6;
+      --accent: #fbbf24;
+      --accent-ink: #fef3c7;
+      --accent-soft: rgba(251, 191, 36, 0.18);
+      --emerald: #6ee7b7;
+      --emerald-bg: rgba(16, 185, 129, 0.22);
+      --indigo: #a5b4fc;
+      --indigo-bg: rgba(99, 102, 241, 0.24);
+      --danger: #fca5a5;
+      --danger-bg: rgba(239, 68, 68, 0.22);
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.45);
+      --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.52);
+      --shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.65);
+
+      /* Google Keep Dark Colors */
+      --k-default: #292a2d;
+      --k-default-bd: #5f6368;
+      --k-coral: #77172e;
+      --k-coral-bd: #9f2944;
+      --k-peach: #692b17;
+      --k-peach-bd: #924127;
+      --k-sand: #7c4a03;
+      --k-sand-bd: #a5670c;
+      --k-mint: #264d3b;
+      --k-mint-bd: #397157;
+      --k-sage: #0c625d;
+      --k-sage-bd: #17827b;
+      --k-fog: #256377;
+      --k-fog-bd: #38829a;
+      --k-storm: #284255;
+      --k-storm-bd: #3f627c;
+      --k-dusk: #472e5b;
+      --k-dusk-bd: #694784;
+      --k-blossom: #6c394f;
+      --k-blossom-bd: #92506d;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: Vazirmatn, "IRANSans", Tahoma, system-ui, -apple-system, sans-serif; min-height: 100vh; }
+    button, input, textarea, select { font: inherit; color: inherit; }
+    a { color: inherit; text-decoration: none; }
+
+    /* Top Keep Bar */
+    .topbar-wrap {
+      position: sticky; top: 0; z-index: 40;
+      background: linear-gradient(to bottom, var(--bg) 82%, transparent);
+      padding: max(10px, env(safe-area-inset-top)) 12px 6px;
+    }
+    .search-pill {
+      max-width: 960px; margin: 0 auto;
+      display: flex; align-items: center; gap: 6px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 999px; padding: 6px 10px;
+      box-shadow: var(--shadow-sm);
+    }
+    .brand-dot {
+      width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+      background: linear-gradient(135deg, #fbbf24, #d97706);
+      display: grid; place-items: center; color: #fff;
+      box-shadow: 0 2px 6px rgba(245, 158, 11, 0.35);
+    }
+    .search-input {
+      flex: 1; min-width: 0; border: 0; outline: 0; background: transparent;
+      font-size: 14px; padding: 6px 4px;
+    }
+    .search-input::placeholder { color: var(--text-3); }
+    .icon-btn {
+      width: 36px; height: 36px; border-radius: 50%; border: 0;
+      background: transparent; color: var(--text-2); cursor: pointer;
+      display: grid; place-items: center; position: relative; flex-shrink: 0;
+      transition: background 0.15s;
+    }
+    .icon-btn:hover, .icon-btn:active { background: var(--surface-2); color: var(--text); }
+    .badge-dot {
+      position: absolute; top: 6px; left: 6px; width: 8px; height: 8px;
+      border-radius: 50%; background: var(--accent); border: 1.5px solid var(--surface);
+    }
+
+    /* Filters */
+    .filters-shell { max-width: 960px; margin: 2px auto 0; padding: 0 12px; }
+    .chip-row {
+      display: flex; align-items: center; gap: 6px;
+      overflow-x: auto; scrollbar-width: none; padding: 4px 0;
+    }
+    .chip-row::-webkit-scrollbar { display: none; }
+    .chip {
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text-2); border-radius: 999px;
+      padding: 5px 12px; font-size: 12.5px; font-weight: 500;
+      white-space: nowrap; cursor: pointer; display: inline-flex;
+      align-items: center; gap: 5px; transition: all 0.15s;
+    }
+    .chip.active {
+      background: var(--accent-soft); border-color: var(--accent);
+      color: var(--accent-ink); font-weight: 700;
+    }
+    .chip.deal-active {
+      background: var(--text); border-color: var(--text); color: var(--bg); font-weight: 700;
+    }
+    .chip-count {
+      font-size: 11px; opacity: 0.85; background: rgba(128,128,128,0.14);
+      padding: 1px 6px; border-radius: 999px;
+    }
+    .divider-v { width: 1px; height: 18px; background: var(--border); flex-shrink: 0; margin: 0 2px; }
+
+    /* Main Content */
+    .main { max-width: 1160px; margin: 6px auto 0; padding: 4px 12px 96px; }
+    .status-line {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      color: var(--text-3); font-size: 12px; padding: 4px 4px 8px;
+    }
+    .section-title {
+      font-size: 11.5px; font-weight: 700; color: var(--text-3);
+      letter-spacing: 0.2px; padding: 6px 4px 8px; display: flex; align-items: center; gap: 6px;
+    }
+
+    /* Masonry Columns */
+    .masonry { display: flex; gap: 10px; align-items: flex-start; }
+    .masonry-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+
+    /* Keep Card */
+    .card {
+      background: var(--c-bg, var(--k-default));
+      border: 1px solid var(--c-bd, var(--k-default-bd));
+      border-radius: 14px; padding: 12px;
+      box-shadow: var(--shadow-sm);
+      cursor: pointer; position: relative;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+      break-inside: avoid;
+      display: flex; flex-direction: column; gap: 7px;
+    }
+    .card:hover { box-shadow: var(--shadow-md); }
+    .card:active { transform: scale(0.99); }
+    .card.is-archived { opacity: 0.84; }
+
+    .card-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .card-badges { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; min-width: 0; }
+    .tag-deal {
+      font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 7px;
+    }
+    .tag-sale { background: var(--emerald-bg); color: var(--emerald); }
+    .tag-rent { background: var(--indigo-bg); color: var(--indigo); }
+    .tag-type {
+      font-size: 11px; font-weight: 600; color: var(--text-2);
+      background: rgba(128,128,128,0.12); padding: 2px 7px; border-radius: 7px;
+    }
+    .tag-code {
+      font-size: 11px; font-weight: 700; color: var(--text-2);
+      font-variant-numeric: tabular-nums; direction: ltr;
+    }
+    .tag-status {
+      font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 6px;
+      background: var(--danger-bg); color: var(--danger);
+    }
+    .pin-btn {
+      width: 28px; height: 28px; border-radius: 50%; border: 0;
+      background: transparent; color: var(--text-3); cursor: pointer;
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+    .pin-btn:hover { background: rgba(128,128,128,0.16); color: var(--text); }
+    .pin-btn.pinned { color: var(--accent); background: rgba(245, 158, 11, 0.16); }
+
+    .card-price {
+      font-size: 15px; font-weight: 800; color: var(--text); line-height: 1.35;
+    }
+    .card-subprice {
+      font-size: 11.5px; color: var(--text-2); font-weight: 500;
+    }
+    .card-specs {
+      font-size: 12.5px; font-weight: 600; color: var(--text);
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+    .card-addr {
+      font-size: 12.5px; color: var(--text-2); line-height: 1.45;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .card-desc {
+      font-size: 12px; color: var(--text-2); line-height: 1.5;
+      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .card-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+    .mini-chip {
+      font-size: 10.5px; padding: 2px 7px; border-radius: 999px;
+      background: rgba(128,128,128,0.12); color: var(--text-2);
+    }
+    .mini-chip.label-chip {
+      background: rgba(245, 158, 11, 0.2); color: var(--text); font-weight: 600;
+    }
+    .card-note {
+      font-size: 11.5px; line-height: 1.45; padding: 5px 8px; border-radius: 8px;
+      border: 1px dashed rgba(128,128,128,0.4); background: rgba(255,255,255,0.28);
+      color: var(--text);
+    }
+    [data-theme="dark"] .card-note { background: rgba(0,0,0,0.22); }
+
+    .card-thumb {
+      width: 100%; height: 110px; object-fit: cover; border-radius: 10px;
+      background: rgba(128,128,128,0.1); display: block;
+    }
+
+    .card-footer {
+      display: flex; align-items: center; justify-content: space-between; gap: 4px;
+      padding-top: 5px; margin-top: 2px; border-top: 1px solid rgba(128,128,128,0.16);
+    }
+    .card-owner {
+      font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      min-width: 0; flex: 1;
+    }
+    .card-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+    .act-btn {
+      height: 28px; padding: 0 7px; border-radius: 8px; border: 0;
+      background: transparent; color: var(--text-2); cursor: pointer;
+      display: inline-flex; align-items: center; gap: 3px; font-size: 11.5px; font-weight: 600;
+    }
+    .act-btn:hover { background: rgba(128,128,128,0.16); color: var(--text); }
+    .act-btn.call-btn { color: var(--emerald); }
+
+    /* Inline Card Color Popover */
+    .inline-palette {
+      display: flex; flex-wrap: wrap; gap: 6px; padding: 7px;
+      border-radius: 10px; background: var(--surface); border: 1px solid var(--border);
+      box-shadow: var(--shadow-md); margin-top: 2px;
+    }
+    .cdot {
+      width: 22px; height: 22px; border-radius: 50%; cursor: pointer;
+      border: 2px solid rgba(128,128,128,0.35); transition: transform 0.12s;
+    }
+    .cdot:hover { transform: scale(1.14); }
+    .cdot.selected { border-color: var(--text); box-shadow: 0 0 0 2px var(--accent); }
+
+    /* Empty State */
+    .empty-box {
+      max-width: 460px; margin: 36px auto; padding: 26px 20px; text-align: center;
+      background: var(--surface); border: 1px dashed var(--border); border-radius: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .empty-icon {
+      width: 60px; height: 60px; margin: 0 auto 12px; border-radius: 18px;
+      background: var(--accent-soft); color: var(--accent);
+      display: grid; place-items: center;
+    }
+    .empty-title { font-size: 17px; font-weight: 800; margin: 0 0 6px; }
+    .empty-desc { font-size: 13px; color: var(--text-2); line-height: 1.65; margin: 0 0 18px; }
+    .btn-stack { display: flex; flex-direction: column; gap: 8px; }
+    .btn {
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      border-radius: 12px; padding: 10px 14px; font-size: 13.5px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    }
+    .btn:hover { background: var(--surface-2); }
+    .btn-primary {
+      background: linear-gradient(135deg, #f59e0b, #d97706); border-color: transparent; color: #fff;
+    }
+    .btn-primary:hover { filter: brightness(1.04); background: linear-gradient(135deg, #f59e0b, #d97706); }
+    .btn-danger { color: var(--danger); border-color: rgba(220,38,38,0.35); }
+    .btn-sm { padding: 7px 11px; font-size: 12px; border-radius: 10px; }
+
+    /* Floating Action Button (RTL left corner) */
+    .fab {
+      position: fixed; bottom: max(18px, env(safe-area-inset-bottom)); left: 18px; z-index: 45;
+      height: 54px; padding: 0 18px; border-radius: 16px; border: 0;
+      background: linear-gradient(135deg, #fbbf24, #d97706); color: #fff;
+      font-size: 14.5px; font-weight: 800; cursor: pointer;
+      display: flex; align-items: center; gap: 7px;
+      box-shadow: 0 6px 20px rgba(217, 119, 6, 0.42);
+    }
+    .fab:active { transform: scale(0.96); }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(0, 0, 0, 0.56); backdrop-filter: blur(2px);
+      display: none; align-items: flex-end; justify-content: center; padding: 0;
+    }
+    .modal-backdrop.open { display: flex; }
+    @media (min-width: 640px) {
+      .modal-backdrop { align-items: center; padding: 16px; }
+    }
+    .modal-card {
+      width: 100%; max-width: 600px; max-height: 92vh;
+      background: var(--m-bg, var(--surface));
+      border: 1px solid var(--m-bd, var(--border));
+      border-radius: 20px 20px 0 0; box-shadow: var(--shadow-lg);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    @media (min-width: 640px) { .modal-card { border-radius: 20px; } }
+    .modal-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 12px 14px; border-bottom: 1px solid rgba(128,128,128,0.18);
+    }
+    .modal-title { font-size: 15px; font-weight: 800; }
+    .modal-body {
+      padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 11px;
+    }
+    .modal-foot {
+      padding: 10px 14px max(10px, env(safe-area-inset-bottom));
+      border-top: 1px solid rgba(128,128,128,0.18);
+      display: flex; flex-direction: column; gap: 9px;
+      background: rgba(128,128,128,0.05);
+    }
+
+    /* Form Controls */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 11.5px; font-weight: 700; color: var(--text-2); }
+    .input, .select, .textarea {
+      width: 100%; border: 1px solid rgba(128,128,128,0.32);
+      background: rgba(255,255,255,0.65); color: var(--text);
+      border-radius: 10px; padding: 8px 10px; font-size: 13.5px; outline: 0;
+    }
+    [data-theme="dark"] .input, [data-theme="dark"] .select, [data-theme="dark"] .textarea {
+      background: rgba(0,0,0,0.28);
+    }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--accent); }
+    .textarea { min-height: 82px; resize: vertical; line-height: 1.55; }
+    .ltr-num { direction: ltr; text-align: left; }
+
+    .toggle-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .t-pill {
+      padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      border: 1px solid rgba(128,128,128,0.35); background: transparent; cursor: pointer;
+    }
+    .t-pill.on {
+      background: var(--text); color: var(--bg); border-color: var(--text);
+    }
+    .modal-photo {
+      width: 100%; max-height: 190px; object-fit: cover; border-radius: 12px;
+      background: rgba(128,128,128,0.12);
+    }
+
+    .seg-bar { display: flex; gap: 6px; background: rgba(128,128,128,0.12); padding: 4px; border-radius: 12px; }
+    .seg-btn {
+      flex: 1; border: 0; background: transparent; padding: 7px 10px; border-radius: 9px;
+      font-size: 12.5px; font-weight: 700; cursor: pointer; color: var(--text-2);
+    }
+    .seg-btn.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm); }
+
+    .toast {
+      position: fixed; bottom: 82px; left: 50%; transform: translateX(-50%) translateY(20px);
+      z-index: 80; background: #202124; color: #fff; padding: 9px 16px;
+      border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: var(--shadow-md); opacity: 0; pointer-events: none;
+      transition: all 0.2s ease; white-space: nowrap;
+    }
+    [data-theme="dark"] .toast { background: #e8eaed; color: #202124; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .notice-banner {
+      max-width: 960px; margin: 6px auto 0; padding: 9px 12px; border-radius: 12px;
+      background: var(--accent-soft); color: var(--accent-ink); font-size: 12.5px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+
+    .drop-zone {
+      border: 2px dashed var(--border); border-radius: 14px; padding: 18px 12px;
+      text-align: center; cursor: pointer; background: var(--surface-2);
+      transition: border-color 0.15s;
+    }
+    .drop-zone:hover { border-color: var(--accent); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header class="topbar-wrap">
+    <div class="search-pill">
+      <div class="brand-dot" title="کارت‌های املاک اطلس">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 3L3 10.5V20a1 1 0 0 0 1 1h5.5v-6h5v6H20a1 1 0 0 0 1-1v-9.5L12 3z"/>
+        </svg>
+      </div>
+      <input id="searchInput" class="search-input" type="search" placeholder="جستجو در کد، آدرس، متراژ، قیمت، مالک..." autocomplete="off" />
+      <button id="clearSearchBtn" class="icon-btn hidden" title="پاک کردن جستجو" aria-label="پاک کردن جستجو">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+      <button id="viewToggleBtn" class="icon-btn" title="تغییر نمای ستونی / فهرستی" aria-label="تغییر نما"></button>
+      <button id="themeToggleBtn" class="icon-btn" title="تم روشن / تیره" aria-label="تم"></button>
+      <button id="importOpenBtn" class="icon-btn" title="وارد کردن و بک‌آپ" aria-label="وارد کردن و بک‌آپ">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        <span id="emptyDot" class="badge-dot hidden"></span>
+      </button>
+    </div>
+
+    <div class="filters-shell">
+      <div class="chip-row" id="statusFilterRow"></div>
+      <div class="chip-row" id="typeFilterRow"></div>
+    </div>
+  </header>
+
+  <main class="main">
+    <div id="autoSwitchBanner" class="notice-banner hidden"></div>
+    <div id="statusSummary" class="status-line hidden">
+      <span id="countText"></span>
+      <span id="offlineTag">ذخیره آفلاین روی دستگاه</span>
+    </div>
+
+    <div id="pinnedSection" class="hidden">
+      <div class="section-title">📌 پین‌شده‌ها</div>
+      <div id="pinnedGrid" class="masonry"></div>
+    </div>
+
+    <div id="othersSection" class="hidden">
+      <div id="othersTitle" class="section-title hidden">سایر فایل‌ها</div>
+      <div id="othersGrid" class="masonry"></div>
+    </div>
+
+    <div id="emptyState" class="empty-box hidden"></div>
+  </main>
+
+  <button id="fabAddBtn" class="fab" aria-label="ثبت فایل جدید">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M12 5v14M5 12h14"/></svg>
+    <span>فایل جدید</span>
+  </button>
+
+  <!-- Card Editor / Viewer Modal -->
+  <div id="cardModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card" id="cardModalBox">
+      <div class="modal-head">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span class="modal-title" id="modalTitle">ویرایش کارت</span>
+          <span id="modalCodeBadge" class="tag-code"></span>
+        </div>
+        <div style="display:flex;align-items:center;gap:4px;">
+          <button id="mPinBtn" class="icon-btn" title="پین / برداشتن پین"></button>
+          <button id="mCloseBtn" class="icon-btn" title="بستن">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        <img id="mPhotoPreview" class="modal-photo hidden" alt="عکس ملک" />
+
+        <div class="seg-bar">
+          <button type="button" class="seg-btn" data-deal="فروش">فروش</button>
+          <button type="button" class="seg-btn" data-deal="رهن و اجاره">رهن و اجاره</button>
+        </div>
+
+        <div class="grid-3">
+          <div class="field">
+            <label>کد فایل</label>
+            <input id="fCode" class="input ltr-num" placeholder="مثلاً 1100" />
+          </div>
+          <div class="field">
+            <label>نوع ملک</label>
+            <select id="fType" class="select">
+              <option value="آپارتمان">آپارتمان</option>
+              <option value="خانه ویلایی">خانه ویلایی</option>
+              <option value="زمین">زمین</option>
+              <option value="باغچه">باغچه</option>
+              <option value="باغ‌ویلا">باغ‌ویلا</option>
+              <option value="تجاری">تجاری</option>
+              <option value="سایر">سایر</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>وضعیت</label>
+            <select id="fStatus" class="select">
+              <option value="فعال">فعال</option>
+              <option value="فروخته شد">فروخته شد</option>
+              <option value="رهن داده شد">رهن داده شد</option>
+              <option value="غیرفعال">غیرفعال</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>آدرس</label>
+          <input id="fAddress" class="input" placeholder="شهریار، باغستان، خادم‌آباد..." />
+        </div>
+
+        <div class="grid-3">
+          <div class="field">
+            <label>متراژ (متر)</label>
+            <input id="fArea" class="input ltr-num" placeholder="95" />
+          </div>
+          <div class="field">
+            <label>خواب</label>
+            <input id="fRooms" class="input ltr-num" placeholder="2" />
+          </div>
+          <div class="field">
+            <label>طبقه</label>
+            <input id="fFloor" class="input ltr-num" placeholder="1" />
+          </div>
+        </div>
+
+        <div class="grid-2" id="priceFields">
+          <div class="field">
+            <label id="lblPriceMain">قیمت کل</label>
+            <input id="fPriceMain" class="input" placeholder="مثلاً 7.500 میلیارد" />
+          </div>
+          <div class="field">
+            <label id="lblPriceSub">قیمت متری</label>
+            <input id="fPriceSub" class="input" placeholder="مثلاً 78 میلیون" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>امکانات</label>
+          <div class="toggle-pills">
+            <button type="button" class="t-pill" id="togParking">پارکینگ</button>
+            <button type="button" class="t-pill" id="togElevator">آسانسور</button>
+            <button type="button" class="t-pill" id="togStorage">انباری</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label id="lblOwner">نام مالک</label>
+            <input id="fOwner" class="input" placeholder="نام صاحب ملک" />
+          </div>
+          <div class="field">
+            <label>شماره تماس مالک</label>
+            <input id="fPhone" class="input ltr-num" type="tel" placeholder="0912..." />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>توضیحات آگهی</label>
+          <textarea id="fDesc" class="textarea" placeholder="توضیحات کامل ملک..."></textarea>
+        </div>
+
+        <div class="field">
+          <label>یادداشت خصوصی مشاور (در کپی مشتری نمی‌آید)</label>
+          <input id="fNote" class="input" placeholder="مثلاً: کلید دست همسایه، جای تخفیف تا..." />
+        </div>
+
+        <div class="field">
+          <label>برچسب‌ها</label>
+          <div class="toggle-pills" id="labelChipsRow"></div>
+          <div style="display:flex;gap:6px;margin-top:4px;">
+            <input id="customLabelInput" class="input" placeholder="افزودن برچسب دلخواه..." style="padding:6px 10px;font-size:12.5px;" />
+            <button type="button" id="addLabelBtn" class="btn btn-sm">افزودن</button>
+          </div>
+        </div>
+
+        <details style="font-size:12.5px;">
+          <summary style="cursor:pointer;font-weight:700;color:var(--text-2);padding:4px 0;">مشخصات تکمیلی (مدارک، مشاور، تاریخ، لینک عکس)</summary>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+            <div class="grid-2">
+              <div class="field">
+                <label>مدارک</label>
+                <input id="fDocs" class="input" placeholder="سند تک‌برگ / قولنامه" />
+              </div>
+              <div class="field">
+                <label>تاریخ ثبت</label>
+                <input id="fDate" class="input ltr-num" placeholder="1405/09/08" />
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label>مشاور</label>
+                <input id="fAgent" class="input" placeholder="نام مشاور" />
+              </div>
+              <div class="field">
+                <label>شماره مشاور</label>
+                <input id="fAgentPhone" class="input ltr-num" type="tel" placeholder="0910..." />
+              </div>
+            </div>
+            <div class="field">
+              <label>لینک عکس (اختیاری)</label>
+              <input id="fPhoto" class="input ltr-num" placeholder="https://..." />
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <div class="modal-foot">
+        <div id="modalColorRow" style="display:flex;align-items:center;gap:6px;overflow-x:auto;padding:2px;"></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+            <a id="mCallBtn" class="btn btn-sm hidden" href="#" style="color:var(--emerald);">📞 تماس</a>
+            <button type="button" id="mCopyClientBtn" class="btn btn-sm">📋 کپی مشتری</button>
+            <button type="button" id="mCopyFullBtn" class="btn btn-sm">📋 کپی کامل</button>
+            <button type="button" id="mDeleteBtn" class="btn btn-sm btn-danger hidden">حذف</button>
+          </div>
+          <button type="button" id="mSaveBtn" class="btn btn-primary btn-sm" style="padding:8px 18px;">ذخیره کارت</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import & Backup Modal -->
+  <div id="importModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span class="modal-title">وارد کردن فایل و بک‌آپ آفلاین</span>
+        <button id="impCloseBtn" class="icon-btn" title="بستن">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <label class="drop-zone" for="fileImportInput">
+          <div style="font-size:24px;margin-bottom:4px;">📥</div>
+          <div style="font-size:13.5px;font-weight:800;margin-bottom:4px;">انتخاب فایل از گوشی یا کامپیوتر</div>
+          <div style="font-size:12px;color:var(--text-2);line-height:1.5;">
+            پشتیبانی کامل از <b>.json</b> (فایل آماده املاک اطلس)،<br/>
+            <b>.xlsx</b> (خروجی مستقیم اکسل RealEstateDB با هر دو تب)، و <b>.csv / .tsv</b>
+          </div>
+          <input id="fileImportInput" type="file" accept=".json,.csv,.tsv,.xlsx,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hidden" />
+        </label>
+
+        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;padding:2px 4px;">
+          <input id="mergeImportCheck" type="checkbox" checked style="width:17px;height:17px;accent-color:var(--accent);" />
+          <span><b>ادغام هوشمند:</b> فایل‌های جدید اضافه و قیمت/وضعیت کدهای موجود آپدیت شوند (رنگ‌ها، پین‌ها و یادداشت‌های شخصی حفظ می‌شوند)</span>
+        </label>
+
+        <details style="font-size:12.5px;">
+          <summary style="cursor:pointer;font-weight:700;color:var(--text-2);padding:4px 0;">یا چسباندن مستقیم ردیف‌ها از گوگل شیت / اکسل</summary>
+          <div style="display:flex;flex-direction:column;gap:7px;margin-top:8px;">
+            <textarea id="pasteImportText" class="textarea" placeholder="ردیف‌ها را همراه با ردیف عنوان (سرستون) از شیت کپی و اینجا Paste کنید..."></textarea>
+            <button type="button" id="pasteImportBtn" class="btn btn-sm">وارد کردن متن چسبانده‌شده</button>
+          </div>
+        </details>
+
+        <div id="importResultBox" class="notice-banner hidden" style="margin:0;"></div>
+
+        <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:8px;">
+          <div style="font-size:12.5px;font-weight:800;color:var(--text-2);">خروجی گرفتن (پشتیبان روی گوشی)</div>
+          <div class="grid-2">
+            <button type="button" id="exportJsonBtn" class="btn btn-sm">📤 دانلود بک‌آپ JSON</button>
+            <button type="button" id="exportCsvBtn" class="btn btn-sm">📊 دانلود اکسل CSV</button>
+          </div>
+          <button type="button" id="loadSampleBtn" class="btn btn-sm hidden">✨ افزودن ۲ کارت نمونه برای تست</button>
+          <button type="button" id="clearAllBtn" class="btn btn-sm btn-danger hidden">🗑 پاک کردن همه کارت‌های ذخیره‌شده</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEY = 'atlas_keep_cards_v1';
+      const PREF_KEY = 'atlas_keep_prefs_v1';
+      const DB_NAME = 'atlas_keep_db';
+      const STORE_NAME = 'state';
+
+      const KEEP_COLORS = [
+        { id: 'default', name: 'پیش‌فرض' },
+        { id: 'coral', name: 'مرجانی' },
+        { id: 'peach', name: 'هلویی' },
+        { id: 'sand', name: 'طلایی' },
+        { id: 'mint', name: 'نعنایی' },
+        { id: 'sage', name: 'فیروزه‌ای' },
+        { id: 'fog', name: 'آبی ملایم' },
+        { id: 'storm', name: 'سرمه‌ای' },
+        { id: 'dusk', name: 'یاسی' },
+        { id: 'blossom', name: 'صورتی' }
+      ];
+
+      const PRESET_LABELS = ['فوری', 'زیر قیمت', 'اکازیون', 'کلید دفتر', 'تخفیف', 'تهاتر'];
+
+      let cards = [];
+      let prefs = {
+        theme: 'light',
+        view: 'grid', // 'grid' | 'list'
+        statusFilter: 'active', // 'active' | 'all' | 'archive'
+        dealFilter: 'all', // 'all' | 'فروش' | 'رهن و اجاره'
+        typeFilter: 'all',
+        labelFilter: 'all',
+        colorFilter: 'all',
+        search: ''
+      };
+      let openPaletteId = null;
+      let editingId = null;
+      let modalDraft = null;
+      let toastTimer = null;
+
+      const $ = (id) => document.getElementById(id);
+
+      // ---- Utilities ----
+      function toAsciiDigits(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 1776))
+          .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632));
+      }
+
+      function cleanText(v) {
+        if (v === null || v === undefined) return '';
+        return String(v).replace(/\u200c+/g, '\u200c').trim();
+      }
+
+      function normalizePhone(v) {
+        let s = toAsciiDigits(cleanText(v)).replace(/[\s\-().]+/g, '');
+        if (!s) return '';
+        if (s.startsWith('+98')) s = '0' + s.slice(3);
+        else if (s.startsWith('98') && s.length >= 12) s = '0' + s.slice(2);
+        else if (/^[1-9]\d{9}$/.test(s)) s = '0' + s;
+        return s;
+      }
+
+      function normalizeType(v) {
+        const t = cleanText(v);
+        if (!t) return 'سایر';
+        if (t === 'آپارتمان') return 'آپارتمان';
+        if (t.includes('باغ') && t.includes('ویلا')) return 'باغ‌ویلا';
+        if (t.includes('ویلا')) return 'خانه ویلایی';
+        if (t.includes('باغ')) return 'باغچه';
+        if (t.includes('تجاری') || t.includes('مغازه')) return 'تجاری';
+        if (t.includes('زمین')) return 'زمین';
+        return t;
+      }
+
+      function todayJalali() {
+        const now = new Date();
+        let gy = now.getFullYear();
+        const gm = now.getMonth() + 1;
+        const gd = now.getDate();
+        const gdm = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+        const gy2 = gm > 2 ? gy + 1 : gy;
+        let days = 355666 + 365 * gy + Math.floor((gy2 + 3) / 4) - Math.floor((gy2 + 99) / 100) + Math.floor((gy2 + 399) / 400) + gd + gdm[gm - 1];
+        let jy = -1595 + 33 * Math.floor(days / 12053);
+        days %= 12053;
+        jy += 4 * Math.floor(days / 1461);
+        days %= 1461;
+        if (days > 365) {
+          jy += Math.floor((days - 1) / 365);
+          days = (days - 1) % 365;
+        }
+        const jm = days < 186 ? 1 + Math.floor(days / 31) : 7 + Math.floor((days - 186) / 30);
+        const jd = 1 + (days < 186 ? days % 31 : (days - 186) % 30);
+        return `${jy}/${String(jm).padStart(2, '0')}/${String(jd).padStart(2, '0')}`;
+      }
+
+      function escHtml(s) {
+        return String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      }
+
+      function showToast(msg) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+      }
+
+      async function copyToClipboard(text, successMsg) {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast(successMsg);
+        } catch {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          showToast(successMsg);
+        }
+      }
+
+      // ---- IndexedDB + localStorage persistence ----
+      function openDb() {
+        return new Promise((resolve, reject) => {
+          if (!('indexedDB' in window)) return reject(new Error('No IDB'));
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            if (!req.result.objectStoreNames.contains(STORE_NAME)) {
+              req.result.createObjectStore(STORE_NAME);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function saveAllData() {
+        const payload = JSON.stringify(cards);
+        try { localStorage.setItem(STORAGE_KEY, payload); } catch {}
+        try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch {}
+        try {
+          const db = await openDb();
+          const tx = db.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).put(cards, 'cards');
+          tx.objectStore(STORE_NAME).put(prefs, 'prefs');
+        } catch {}
+      }
+
+      async function loadAllData() {
+        try {
+          const p = localStorage.getItem(PREF_KEY);
+          if (p) prefs = { ...prefs, ...JSON.parse(p) };
+        } catch {}
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) cards = parsed;
+          }
+        } catch {}
+        try {
+          const db = await openDb();
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const store = tx.objectStore(STORE_NAME);
+          const dbCards = await new Promise((res) => {
+            const r = store.get('cards');
+            r.onsuccess = () => res(r.result);
+            r.onerror = () => res(null);
+          });
+          if (Array.isArray(dbCards) && dbCards.length > cards.length) {
+            cards = dbCards;
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cards)); } catch {}
+          }
+        } catch {}
+      }
+
+      // ---- Card Formatting & Filtering ----
+      function isArchivedStatus(status) {
+        const s = cleanText(status);
+        return s !== '' && s !== 'فعال';
+      }
+
+      function cardColorStyle(colorId) {
+        const valid = KEEP_COLORS.some((c) => c.id === colorId) ? colorId : 'default';
+        return `--c-bg:var(--k-${valid});--c-bd:var(--k-${valid}-bd);`;
+      }
+
+      function formatCardPrice(c) {
+        if (c.deal === 'رهن و اجاره') {
+          const parts = [];
+          if (c.priceMain) parts.push(`رهن ${c.priceMain}`);
+          if (c.priceSub && c.priceSub !== '0' && c.priceSub !== '0 میلیون') parts.push(`اجاره ${c.priceSub}`);
+          return parts.length ? parts.join(' | ') : 'توافقی';
+        }
+        return c.priceMain || (c.priceSub ? `متری ${c.priceSub}` : 'قیمت ثبت نشده');
+      }
+
+      function buildShareText(c, includeOwner) {
+        const lines = [];
+        const codeTxt = c.code ? `کد ${c.code}` : '';
+        lines.push(`🏠 ${c.deal} ${c.type}${codeTxt ? ` (${codeTxt})` : ''}`);
+        if (c.address) lines.push(`📍 ${c.address}`);
+        const specs = [];
+        if (c.area) specs.push(`${c.area} متر`);
+        if (c.rooms) specs.push(`${c.rooms} خواب`);
+        if (c.floor) specs.push(`طبقه ${c.floor}`);
+        if (specs.length) lines.push(`📐 ${specs.join(' · ')}`);
+        const feats = [];
+        if (c.parking === 'دارد') feats.push('پارکینگ');
+        if (c.elevator === 'دارد') feats.push('آسانسور');
+        if (c.storage === 'دارد') feats.push('انباری');
+        if (feats.length) lines.push(`✨ امکانات: ${feats.join('، ')}`);
+        if (c.deal === 'رهن و اجاره') {
+          lines.push(`💰 ${formatCardPrice(c)}`);
+        } else {
+          if (c.priceMain) lines.push(`💰 قیمت کل: ${c.priceMain}`);
+          if (c.priceSub) lines.push(`📊 متری: ${c.priceSub}`);
+          if (c.docs) lines.push(`📄 مدارک: ${c.docs}`);
+        }
+        if (c.desc) lines.push(`\n${c.desc}`);
+        if (includeOwner) {
+          if (c.owner || c.phone) lines.push(`\n👤 مالک: ${c.owner || '-'} | ${c.phone || '-'}`);
+          if (c.note) lines.push(`📝 یادداشت: ${c.note}`);
+        } else if (c.agent || c.agentPhone) {
+          lines.push(`\n📞 هماهنگی: ${[c.agent, c.agentPhone].filter(Boolean).join(' - ')}`);
+        }
+        return lines.join('\n');
+      }
+
+      function matchesFilters(c) {
+        if (prefs.statusFilter === 'active' && isArchivedStatus(c.status)) return false;
+        if (prefs.statusFilter === 'archive' && !isArchivedStatus(c.status)) return false;
+        if (prefs.dealFilter !== 'all' && c.deal !== prefs.dealFilter) return false;
+        if (prefs.typeFilter !== 'all') {
+          if (prefs.typeFilter === 'باغ') {
+            if (c.type !== 'باغچه' && c.type !== 'باغ‌ویلا') return false;
+          } else if (c.type !== prefs.typeFilter) {
+            return false;
+          }
+        }
+        if (prefs.labelFilter !== 'all') {
+          if (!Array.isArray(c.labels) || !c.labels.includes(prefs.labelFilter)) return false;
+        }
+        if (prefs.colorFilter !== 'all') {
+          if ((c.color || 'default') !== prefs.colorFilter) return false;
+        }
+        if (prefs.search.trim()) {
+          const q = toAsciiDigits(prefs.search).toLowerCase().trim();
+          const hay = toAsciiDigits([
+            c.code, c.deal, c.type, c.address, c.area, c.priceMain, c.priceSub,
+            c.owner, c.phone, c.agent, c.desc, c.note, c.docs, c.status, ...(c.labels || [])
+          ].join(' ')).toLowerCase();
+          const tokens = q.split(/\s+/).filter(Boolean);
+          for (const tok of tokens) {
+            if (!hay.includes(tok)) return false;
+          }
+        }
+        return true;
+      }
+
+      function getColumnCount() {
+        if (prefs.view === 'list') return 1;
+        const w = window.innerWidth;
+        if (w >= 1024) return 4;
+        if (w >= 720) return 3;
+        return 2;
+      }
+
+      function sortCards(arr) {
+        return [...arr].sort((a, b) => {
+          const ca = Number(a.createdAt || 0);
+          const cb = Number(b.createdAt || 0);
+          if (cb !== ca) return cb - ca;
+          return (Number(b.code) || 0) - (Number(a.code) || 0);
+        });
+      }
+
+      // ---- Rendering ----
+      function renderHeaderControls() {
+        document.documentElement.setAttribute('data-theme', prefs.theme);
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) metaTheme.setAttribute('content', prefs.theme === 'dark' ? '#202124' : '#f59e0b');
+
+        $('themeToggleBtn').innerHTML = prefs.theme === 'dark'
+          ? '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>'
+          : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+
+        $('viewToggleBtn').innerHTML = prefs.view === 'grid'
+          ? '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>'
+          : '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="11" width="7" height="10" rx="1.5"/></svg>';
+
+        $('emptyDot').classList.toggle('hidden', cards.length > 0);
+        $('clearSearchBtn').classList.toggle('hidden', !prefs.search);
+      }
+
+      function renderFilters() {
+        const activeCount = cards.filter((c) => !isArchivedStatus(c.status)).length;
+        const archiveCount = cards.length - activeCount;
+
+        const statusItems = [
+          { id: 'active', label: 'فعال', count: activeCount },
+          { id: 'all', label: 'همه', count: cards.length },
+          { id: 'archive', label: 'بایگانی', count: archiveCount }
+        ];
+        const dealItems = [
+          { id: 'all', label: 'همه معاملات' },
+          { id: 'فروش', label: 'فروش' },
+          { id: 'رهن و اجاره', label: 'رهن و اجاره' }
+        ];
+
+        $('statusFilterRow').innerHTML =
+          statusItems.map((it) => `
+            <button class="chip ${prefs.statusFilter === it.id ? 'active' : ''}" data-status-filter="${it.id}">
+              <span>${it.label}</span>
+              <span class="chip-count">${it.count}</span>
+            </button>
+          `).join('') +
+          '<span class="divider-v"></span>' +
+          dealItems.map((it) => `
+            <button class="chip ${prefs.dealFilter === it.id ? 'deal-active' : ''}" data-deal-filter="${it.id}">${it.label}</button>
+          `).join('');
+
+        const typeItems = [
+          { id: 'all', label: 'همه املاک' },
+          { id: 'آپارتمان', label: 'آپارتمان' },
+          { id: 'خانه ویلایی', label: 'ویلایی' },
+          { id: 'زمین', label: 'زمین' },
+          { id: 'باغ', label: 'باغ / باغچه' },
+          { id: 'تجاری', label: 'تجاری' }
+        ];
+
+        const usedLabels = new Set();
+        const usedColors = new Set();
+        cards.forEach((c) => {
+          (c.labels || []).forEach((l) => usedLabels.add(l));
+          if (c.color && c.color !== 'default') usedColors.add(c.color);
+        });
+
+        $('typeFilterRow').innerHTML =
+          typeItems.map((it) => `
+            <button class="chip ${prefs.typeFilter === it.id ? 'active' : ''}" data-type-filter="${it.id}">${it.label}</button>
+          `).join('') +
+          (usedLabels.size ? '<span class="divider-v"></span>' + [...usedLabels].map((lbl) => `
+            <button class="chip ${prefs.labelFilter === lbl ? 'active' : ''}" data-label-filter="${escHtml(lbl)}">#${escHtml(lbl)}</button>
+          `).join('') : '') +
+          (usedColors.size ? '<span class="divider-v"></span>' + [...usedColors].map((colId) => `
+            <button class="chip ${prefs.colorFilter === colId ? 'active' : ''}" data-color-filter="${colId}" title="فیلتر رنگ" style="padding:5px 8px;">
+              <span style="width:13px;height:13px;border-radius:50%;display:inline-block;background:var(--k-${colId});border:1.5px solid var(--k-${colId}-bd);"></span>
+            </button>
+          `).join('') : '');
+      }
+
+      function createCardElement(c) {
+        const el = document.createElement('article');
+        el.className = `card ${isArchivedStatus(c.status) ? 'is-archived' : ''}`;
+        el.setAttribute('style', cardColorStyle(c.color));
+        el.dataset.id = c.id;
+
+        const isRent = c.deal === 'رهن و اجاره';
+        const specs = [];
+        if (c.area) specs.push(`${escHtml(c.area)} متر`);
+        if (c.rooms) specs.push(`${escHtml(c.rooms)} خواب`);
+        if (c.floor) specs.push(`طبقه ${escHtml(c.floor)}`);
+
+        const chips = [];
+        if (c.parking === 'دارد') chips.push('<span class="mini-chip">پارکینگ</span>');
+        if (c.elevator === 'دارد') chips.push('<span class="mini-chip">آسانسور</span>');
+        if (c.storage === 'دارد') chips.push('<span class="mini-chip">انباری</span>');
+        if (c.docs) chips.push(`<span class="mini-chip">${escHtml(c.docs)}</span>`);
+        if (Array.isArray(c.labels)) {
+          c.labels.forEach((lbl) => chips.push(`<span class="mini-chip label-chip">#${escHtml(lbl)}</span>`));
+        }
+
+        const subPrice = !isRent && c.priceSub ? `<div class="card-subprice">متری ${escHtml(c.priceSub)}</div>` : '';
+        const photoHtml = c.photo && navigator.onLine
+          ? `<img class="card-thumb" src="${escHtml(c.photo)}" alt="" loading="lazy" onerror="this.remove()" />`
+          : '';
+
+        const paletteHtml = openPaletteId === c.id ? `
+          <div class="inline-palette" onclick="event.stopPropagation()">
+            ${KEEP_COLORS.map((col) => `
+              <button type="button" class="cdot ${c.color === col.id ? 'selected' : ''}"
+                style="background:var(--k-${col.id});"
+                title="${col.name}"
+                data-pick-color="${col.id}" data-card-id="${escHtml(c.id)}"></button>
+            `).join('')}
+          </div>
+        ` : '';
+
+        el.innerHTML = `
+          ${photoHtml}
+          <div class="card-top">
+            <div class="card-badges">
+              <span class="tag-deal ${isRent ? 'tag-rent' : 'tag-sale'}">${escHtml(c.deal)}</span>
+              <span class="tag-type">${escHtml(c.type)}</span>
+              ${c.code ? `<span class="tag-code">#${escHtml(c.code)}</span>` : ''}
+              ${isArchivedStatus(c.status) ? `<span class="tag-status">${escHtml(c.status)}</span>` : ''}
+            </div>
+            <button type="button" class="pin-btn ${c.pinned ? 'pinned' : ''}" title="پین" data-pin-id="${escHtml(c.id)}">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="${c.pinned ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
+                <path d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>
+              </svg>
+            </button>
+          </div>
+
+          <div>
+            <div class="card-price">${escHtml(formatCardPrice(c))}</div>
+            ${subPrice}
+          </div>
+
+          ${specs.length ? `<div class="card-specs">${specs.join(' · ')}</div>` : ''}
+          ${c.address ? `<div class="card-addr">${escHtml(c.address)}</div>` : ''}
+          ${chips.length ? `<div class="card-chips">${chips.join('')}</div>` : ''}
+          ${c.note ? `<div class="card-note">📝 ${escHtml(c.note)}</div>` : ''}
+          ${c.desc ? `<div class="card-desc">${escHtml(c.desc)}</div>` : ''}
+
+          ${paletteHtml}
+
+          <div class="card-footer">
+            <span class="card-owner">${c.owner ? escHtml(c.owner) : (c.date ? escHtml(c.date) : '—')}</span>
+            <div class="card-actions" onclick="event.stopPropagation()">
+              ${c.phone ? `<a class="act-btn call-btn" href="tel:${escHtml(c.phone)}" title="تماس با مالک">📞</a>` : ''}
+              <button type="button" class="act-btn" data-copy-id="${escHtml(c.id)}" title="کپی متن آگهی برای مشتری">📋</button>
+              <button type="button" class="act-btn" data-pal-id="${escHtml(c.id)}" title="تغییر رنگ کارت">🎨</button>
+            </div>
+          </div>
+        `;
+        return el;
+      }
+
+      function mountMasonry(container, list) {
+        container.innerHTML = '';
+        if (!list.length) return;
+        const colsCount = getColumnCount();
+        const cols = Array.from({ length: colsCount }, () => {
+          const div = document.createElement('div');
+          div.className = 'masonry-col';
+          return div;
+        });
+        const heights = new Array(colsCount).fill(0);
+        list.forEach((c) => {
+          let best = 0;
+          for (let i = 1; i < colsCount; i++) {
+            if (heights[i] < heights[best]) best = i;
+          }
+          const cardEl = createCardElement(c);
+          cols[best].appendChild(cardEl);
+          // Approximate weight for balanced Keep-style masonry without layout thrash
+          const weight = 120 + (c.address ? 34 : 0) + (c.desc ? Math.min(80, c.desc.length * 0.35) : 0) + (c.note ? 36 : 0) + (c.photo && navigator.onLine ? 110 : 0);
+          heights[best] += weight;
+        });
+        cols.forEach((col) => container.appendChild(col));
+      }
+
+      function renderAll() {
+        renderHeaderControls();
+        renderFilters();
+
+        const filtered = sortCards(cards.filter(matchesFilters));
+        const pinned = filtered.filter((c) => c.pinned);
+        const others = filtered.filter((c) => !c.pinned);
+
+        // Helpful smart banner if user filtered to 'فعال' while only archived cards match (e.g. رهن و اجاره)
+        const banner = $('autoSwitchBanner');
+        if (cards.length > 0 && filtered.length === 0 && prefs.statusFilter === 'active') {
+          const allMatchCount = cards.filter((c) => {
+            const old = prefs.statusFilter;
+            prefs.statusFilter = 'all';
+            const ok = matchesFilters(c);
+            prefs.statusFilter = old;
+            return ok;
+          }).length;
+          if (allMatchCount > 0) {
+            banner.innerHTML = `<span>فایل <b>فعال</b> با این فیلتر نیست، اما <b>${allMatchCount}</b> فایل در بایگانی موجود است.</span><button class="btn btn-sm" id="showAllNowBtn">نمایش همه</button>`;
+            banner.classList.remove('hidden');
+            $('showAllNowBtn').onclick = () => { prefs.statusFilter = 'all'; saveAllData(); renderAll(); };
+          } else {
+            banner.classList.add('hidden');
+          }
+        } else {
+          banner.classList.add('hidden');
+        }
+
+        if (filtered.length > 0) {
+          $('statusSummary').classList.remove('hidden');
+          $('countText').textContent = `${filtered.length} فایل نمایش داده شده`;
+        } else {
+          $('statusSummary').classList.add('hidden');
+        }
+
+        $('pinnedSection').classList.toggle('hidden', pinned.length === 0);
+        $('othersSection').classList.toggle('hidden', others.length === 0);
+        $('othersTitle').classList.toggle('hidden', pinned.length === 0 || others.length === 0);
+
+        mountMasonry($('pinnedGrid'), pinned);
+        mountMasonry($('othersGrid'), others);
+
+        const emptyBox = $('emptyState');
+        if (cards.length === 0) {
+          emptyBox.classList.remove('hidden');
+          emptyBox.innerHTML = `
+            <div class="empty-icon">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3L3 10.5V20a1 1 0 0 0 1 1h5.5v-6h5v6H20a1 1 0 0 0 1-1v-9.5L12 3z"/></svg>
+            </div>
+            <h2 class="empty-title">دفتر کارت‌های املاک خالی است</h2>
+            <p class="empty-desc">
+              فایل‌های فروش و رهن و اجاره را یک‌بار از فایل بک‌آپ <b>JSON</b>، اکسل <b>XLSX</b> یا <b>CSV</b> وارد کنید تا همیشه کاملاً آفلاین روی گوشی داشته باشید.
+            </p>
+            <div class="btn-stack">
+              <button type="button" class="btn btn-primary" id="emptyImportBtn">📥 وارد کردن فایل‌ها (JSON / XLSX / CSV)</button>
+              <button type="button" class="btn" id="emptyAddBtn">➕ ثبت فایل جدید</button>
+            </div>
+          `;
+          $('emptyImportBtn').onclick = openImportModal;
+          $('emptyAddBtn').onclick = () => openCardModal(null);
+        } else if (filtered.length === 0) {
+          emptyBox.classList.remove('hidden');
+          emptyBox.innerHTML = `
+            <h2 class="empty-title">فایلی با این فیلتر پیدا نشد</h2>
+            <p class="empty-desc">جستجو یا فیلتر وضعیت/نوع ملک را تغییر دهید.</p>
+            <button type="button" class="btn" id="resetFilterBtn">نمایش همه فایل‌ها</button>
+          `;
+          $('resetFilterBtn').onclick = () => {
+            prefs.statusFilter = 'all';
+            prefs.dealFilter = 'all';
+            prefs.typeFilter = 'all';
+            prefs.labelFilter = 'all';
+            prefs.colorFilter = 'all';
+            prefs.search = '';
+            $('searchInput').value = '';
+            saveAllData();
+            renderAll();
+          };
+        } else {
+          emptyBox.classList.add('hidden');
+        }
+      }
+
+      // ---- Card Modal ----
+      function syncModalTheme() {
+        const box = $('cardModalBox');
+        const col = modalDraft ? modalDraft.color : 'default';
+        box.setAttribute('style', `--m-bg:var(--k-${col});--m-bd:var(--k-${col}-bd);`);
+      }
+
+      function renderModalControls() {
+        if (!modalDraft) return;
+        syncModalTheme();
+
+        const isRent = modalDraft.deal === 'رهن و اجاره';
+        document.querySelectorAll('#cardModal .seg-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.deal === modalDraft.deal);
+        });
+        $('lblPriceMain').textContent = isRent ? 'مبلغ رهن' : 'قیمت کل';
+        $('fPriceMain').placeholder = isRent ? 'مثلاً 650 میلیون' : 'مثلاً 7.500 میلیارد';
+        $('lblPriceSub').textContent = isRent ? 'اجاره ماهانه' : 'قیمت متری';
+        $('fPriceSub').placeholder = isRent ? 'مثلاً 7 میلیون (یا خالی)' : 'مثلاً 75 میلیون';
+        $('lblOwner').textContent = isRent ? 'نام موجر' : 'نام مالک';
+
+        $('mPinBtn').innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="${modalDraft.pinned ? 'var(--accent)' : 'none'}" stroke="${modalDraft.pinned ? 'var(--accent)' : 'currentColor'}" stroke-width="2"><path d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>`;
+
+        $('togParking').classList.toggle('on', modalDraft.parking === 'دارد');
+        $('togElevator').classList.toggle('on', modalDraft.elevator === 'دارد');
+        $('togStorage').classList.toggle('on', modalDraft.storage === 'دارد');
+
+        const allLabels = [...new Set([...PRESET_LABELS, ...(modalDraft.labels || [])])];
+        $('labelChipsRow').innerHTML = allLabels.map((lbl) => `
+          <button type="button" class="t-pill ${(modalDraft.labels || []).includes(lbl) ? 'on' : ''}" data-mlabel="${escHtml(lbl)}">#${escHtml(lbl)}</button>
+        `).join('');
+
+        $('modalColorRow').innerHTML = KEEP_COLORS.map((col) => `
+          <button type="button" class="cdot ${modalDraft.color === col.id ? 'selected' : ''}"
+            style="background:var(--k-${col.id});flex-shrink:0;" title="${col.name}" data-mcolor="${col.id}"></button>
+        `).join('');
+
+        const photo = cleanText($('fPhoto').value);
+        if (photo && navigator.onLine) {
+          $('mPhotoPreview').src = photo;
+          $('mPhotoPreview').classList.remove('hidden');
+        } else {
+          $('mPhotoPreview').classList.add('hidden');
+        }
+
+        const phone = normalizePhone($('fPhone').value);
+        if (phone) {
+          $('mCallBtn').href = `tel:${phone}`;
+          $('mCallBtn').classList.remove('hidden');
+        } else {
+          $('mCallBtn').classList.add('hidden');
+        }
+      }
+
+      function suggestNextCode(deal) {
+        let maxCode = deal === 'رهن و اجاره' ? 100 : 1000;
+        cards.forEach((c) => {
+          if (c.deal === deal && /^\d+$/.test(c.code)) {
+            const n = Number(c.code);
+            if (n > maxCode) maxCode = n;
+          }
+        });
+        return String(maxCode + 1);
+      }
+
+      function openCardModal(cardId) {
+        editingId = cardId;
+        const existing = cardId ? cards.find((c) => c.id === cardId) : null;
+        if (existing) {
+          modalDraft = JSON.parse(JSON.stringify(existing));
+          $('modalTitle').textContent = 'ویرایش کارت ملک';
+          $('modalCodeBadge').textContent = existing.code ? `#${existing.code}` : '';
+          $('mDeleteBtn').classList.remove('hidden');
+        } else {
+          const defaultDeal = prefs.dealFilter === 'رهن و اجاره' ? 'رهن و اجاره' : 'فروش';
+          modalDraft = {
+            id: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            deal: defaultDeal,
+            code: suggestNextCode(defaultDeal),
+            type: 'آپارتمان',
+            address: '',
+            area: '',
+            rooms: '',
+            floor: '',
+            parking: 'ندارد',
+            elevator: 'ندارد',
+            storage: 'ندارد',
+            priceMain: '',
+            priceSub: '',
+            docs: '',
+            desc: '',
+            phone: '',
+            date: todayJalali(),
+            owner: '',
+            status: 'فعال',
+            agent: '',
+            agentPhone: '',
+            photo: '',
+            slug: '',
+            pinned: false,
+            color: 'default',
+            labels: [],
+            note: '',
+            createdAt: Date.now()
+          };
+          $('modalTitle').textContent = 'ثبت کارت جدید';
+          $('modalCodeBadge').textContent = `#${modalDraft.code}`;
+          $('mDeleteBtn').classList.add('hidden');
+        }
+
+        $('fCode').value = modalDraft.code || '';
+        $('fType').value = ['آپارتمان','خانه ویلایی','زمین','باغچه','باغ‌ویلا','تجاری','سایر'].includes(modalDraft.type) ? modalDraft.type : 'سایر';
+        $('fStatus').value = ['فعال','فروخته شد','رهن داده شد','غیرفعال'].includes(modalDraft.status) ? modalDraft.status : 'فعال';
+        $('fAddress').value = modalDraft.address || '';
+        $('fArea').value = modalDraft.area || '';
+        $('fRooms').value = modalDraft.rooms || '';
+        $('fFloor').value = modalDraft.floor || '';
+        $('fPriceMain').value = modalDraft.priceMain || '';
+        $('fPriceSub').value = modalDraft.priceSub || '';
+        $('fOwner').value = modalDraft.owner || '';
+        $('fPhone').value = modalDraft.phone || '';
+        $('fDesc').value = modalDraft.desc || '';
+        $('fNote').value = modalDraft.note || '';
+        $('fDocs').value = modalDraft.docs || '';
+        $('fDate').value = modalDraft.date || '';
+        $('fAgent').value = modalDraft.agent || '';
+        $('fAgentPhone').value = modalDraft.agentPhone || '';
+        $('fPhoto').value = modalDraft.photo || '';
+        $('customLabelInput').value = '';
+
+        renderModalControls();
+        $('cardModal').classList.add('open');
+      }
+
+      function pullModalFields() {
+        if (!modalDraft) return null;
+        return {
+          ...modalDraft,
+          code: toAsciiDigits(cleanText($('fCode').value)),
+          type: $('fType').value,
+          status: $('fStatus').value,
+          address: cleanText($('fAddress').value),
+          area: toAsciiDigits(cleanText($('fArea').value)),
+          rooms: toAsciiDigits(cleanText($('fRooms').value)),
+          floor: toAsciiDigits(cleanText($('fFloor').value)),
+          priceMain: cleanText($('fPriceMain').value),
+          priceSub: cleanText($('fPriceSub').value),
+          owner: cleanText($('fOwner').value),
+          phone: normalizePhone($('fPhone').value),
+          desc: cleanText($('fDesc').value),
+          note: cleanText($('fNote').value),
+          docs: cleanText($('fDocs').value),
+          date: toAsciiDigits(cleanText($('fDate').value)),
+          agent: cleanText($('fAgent').value),
+          agentPhone: normalizePhone($('fAgentPhone').value),
+          photo: cleanText($('fPhoto').value)
+        };
+      }
+
+      function saveModalCard() {
+        const updated = pullModalFields();
+        if (!updated) return;
+        if (!updated.address && !updated.priceMain && !updated.desc) {
+          showToast('حداقل آدرس، قیمت یا توضیح را وارد کنید');
+          return;
+        }
+        const idx = cards.findIndex((c) => c.id === updated.id);
+        if (idx >= 0) {
+          cards[idx] = updated;
+          showToast('کارت به‌روزرسانی شد');
+        } else {
+          cards.unshift(updated);
+          showToast('کارت جدید ذخیره شد');
+        }
+        saveAllData();
+        $('cardModal').classList.remove('open');
+        modalDraft = null;
+        renderAll();
+      }
+
+      // ---- Import / Export Engine (JSON + CSV/TSV + Pure-JS XLSX) ----
+      function mapRowToCard(obj, forcedDeal, rowIndex) {
+        // Normalize header lookup (trim spaces)
+        const d = {};
+        Object.keys(obj).forEach((k) => {
+          const ck = cleanText(k);
+          if (ck && !(ck in d)) d[ck] = obj[k];
+        });
+
+        let deal = forcedDeal || cleanText(d['فروش'] || d['رهن و اجاره'] || d['نوع معامله']);
+        if (!deal) {
+          deal = ('رهن' in d || 'کرایه' in d || 'موجر' in d) ? 'رهن و اجاره' : 'فروش';
+        }
+        if (deal !== 'رهن و اجاره') deal = 'فروش';
+
+        const code = toAsciiDigits(cleanText(d['کد'] || d['code'])).replace(/\.0$/, '');
+        const ptype = normalizeType(d['نوع ملک'] || d['type']);
+        const addr = cleanText(d['آدرس'] || d['address']);
+        const area = toAsciiDigits(cleanText(d['متراژ'] || d['area'])).replace(/\.0$/, '');
+        const rooms = toAsciiDigits(cleanText(d['خواب'] || d['rooms'])).replace(/\.0$/, '');
+        const floor = toAsciiDigits(cleanText(d['طبقه'] || d['floor'])).replace(/\.0$/, '');
+        const parking = cleanText(d['پارکینگ'] || d['parking']);
+        const elevator = cleanText(d['آسانسور'] || d['elevator']);
+        const storage = cleanText(d['انباری'] || d['storage']);
+        const priceMain = deal === 'رهن و اجاره'
+          ? cleanText(d['رهن'] || d['priceMain'])
+          : cleanText(d['قیمت کل'] || d['priceMain']);
+        const priceSub = deal === 'رهن و اجاره'
+          ? cleanText(d['کرایه'] || d['اجاره'] || d['priceSub'])
+          : cleanText(d['قیمت متری'] || d['priceSub']);
+        const docs = cleanText(d['مدارک'] || d['docs']);
+        const desc = cleanText(d['توضیحات'] || d['desc']);
+        const phone = normalizePhone(d['شماره تماس'] || d['phone']);
+        const date = toAsciiDigits(cleanText(d['تاریخ ثبت فایل'] || d['تاریخ ثبت'] || d['date']));
+        const owner = cleanText(d['نام صاحب ملک'] || d['موجر'] || d['نام مالک'] || d['owner']);
+        const status = cleanText(d['وضعیت'] || d['status']) || 'فعال';
+        const agent = cleanText(d['مشاور'] || d['agent']);
+        const agentPhone = normalizePhone(d['شماره مشاور'] || d['agentPhone']);
+        const photo = cleanText(d['عکس'] || d['photo']);
+        const slug = cleanText(d['اسلاگ'] || d['slug']);
+        const pinRaw = cleanText(d['پین'] || d['pinned']).toLowerCase();
+        const pinned = ['true', '1', 'بله', 'yes', 'pin', 'pinned'].includes(pinRaw);
+
+        if (!code && !addr && !priceMain && !desc) return null;
+
+        const idPrefix = deal === 'فروش' ? 's' : 'r';
+        const uid = `${idPrefix}_${code || 'row' + rowIndex}`;
+        return {
+          id: uid,
+          deal,
+          code,
+          type: ptype,
+          address: addr,
+          area,
+          rooms,
+          floor,
+          parking,
+          elevator,
+          storage,
+          priceMain,
+          priceSub,
+          docs,
+          desc,
+          phone,
+          date,
+          owner,
+          status,
+          agent,
+          agentPhone,
+          photo,
+          slug,
+          pinned,
+          color: 'default',
+          labels: [],
+          note: '',
+          createdAt: 1700000000000 + (deal === 'فروش' ? 100000 : 0) + (Number(code) || rowIndex)
+        };
+      }
+
+      function parseDelimitedText(text, forcedDeal) {
+        const clean = text.replace(/^\uFEFF/, '');
+        const firstLine = clean.split(/\r?\n/)[0] || '';
+        const tabCount = (firstLine.match(/\t/g) || []).length;
+        const commaCount = (firstLine.match(/,/g) || []).length;
+        const semiCount = (firstLine.match(/;/g) || []).length;
+        const delim = tabCount >= commaCount && tabCount >= semiCount && tabCount > 0 ? '\t'
+          : semiCount > commaCount ? ';' : ',';
+
+        const rows = [];
+        let row = [];
+        let cell = '';
+        let inQuotes = false;
+        for (let i = 0; i < clean.length; i++) {
+          const ch = clean[i];
+          if (inQuotes) {
+            if (ch === '"') {
+              if (clean[i + 1] === '"') { cell += '"'; i++; }
+              else inQuotes = false;
+            } else {
+              cell += ch;
+            }
+          } else {
+            if (ch === '"') inQuotes = true;
+            else if (ch === delim) { row.push(cell); cell = ''; }
+            else if (ch === '\r') {
+              if (clean[i + 1] === '\n') i++;
+              row.push(cell); rows.push(row); row = []; cell = '';
+            } else if (ch === '\n') {
+              row.push(cell); rows.push(row); row = []; cell = '';
+            } else {
+              cell += ch;
+            }
+          }
+        }
+        if (cell.length > 0 || row.length > 0) {
+          row.push(cell);
+          rows.push(row);
+        }
+
+        const nonEmpty = rows.filter((r) => r.some((v) => cleanText(v) !== ''));
+        if (nonEmpty.length < 2) return [];
+        const headers = nonEmpty[0].map(cleanText);
+        const imported = [];
+        for (let r = 1; r < nonEmpty.length; r++) {
+          const obj = {};
+          for (let c = 0; c < headers.length; c++) {
+            if (headers[c] && !(headers[c] in obj)) obj[headers[c]] = nonEmpty[r][c] || '';
+          }
+          const card = mapRowToCard(obj, forcedDeal, r + 1);
+          if (card) imported.push(card);
+        }
+        return imported;
+      }
+
+      // ---- Pure-JS ZIP Central Directory + XLSX Reader (handles data descriptors 0x0808) ----
+      function colRefToIndex(ref) {
+        const letters = (ref || '').replace(/\d+/g, '');
+        let idx = 0;
+        for (let i = 0; i < letters.length; i++) {
+          idx = idx * 26 + (letters.charCodeAt(i) - 64);
+        }
+        return Math.max(0, idx - 1);
+      }
+
+      async function unzipSelectedEntries(arrayBuffer, wantedFn) {
+        const bytes = new Uint8Array(arrayBuffer);
+        const dv = new DataView(arrayBuffer);
+        let eocd = -1;
+        const minOff = Math.max(0, bytes.length - 65557);
+        for (let i = bytes.length - 22; i >= minOff; i--) {
+          if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+        }
+        if (eocd < 0) throw new Error('فایل XLSX معتبر نیست');
+
+        const cdCount = dv.getUint16(eocd + 10, true);
+        const cdOffset = dv.getUint32(eocd + 16, true);
+        const dec = new TextDecoder('utf-8');
+        const out = {};
+
+        let p = cdOffset;
+        for (let i = 0; i < cdCount && p < bytes.length - 46; i++) {
+          if (dv.getUint32(p, true) !== 0x02014b50) break;
+          const compMethod = dv.getUint16(p + 10, true);
+          const compSize = dv.getUint32(p + 20, true);
+          const nameLen = dv.getUint16(p + 28, true);
+          const extraLen = dv.getUint16(p + 30, true);
+          const commentLen = dv.getUint16(p + 32, true);
+          const localOffset = dv.getUint32(p + 42, true);
+          const name = dec.decode(bytes.subarray(p + 46, p + 46 + nameLen));
+          p += 46 + nameLen + extraLen + commentLen;
+
+          if (!wantedFn(name)) continue;
+          if (dv.getUint32(localOffset, true) !== 0x04034b50) continue;
+          const lNameLen = dv.getUint16(localOffset + 26, true);
+          const lExtraLen = dv.getUint16(localOffset + 28, true);
+          const dataStart = localOffset + 30 + lNameLen + lExtraLen;
+          const slice = bytes.subarray(dataStart, dataStart + compSize);
+
+          if (compMethod === 0) {
+            out[name] = dec.decode(slice);
+          } else if (compMethod === 8) {
+            if (typeof DecompressionStream === 'undefined') {
+              throw new Error('مرورگر قدیمی است؛ لطفاً خروجی CSV یا JSON وارد کنید');
+            }
+            const ds = new DecompressionStream('deflate-raw');
+            const ab = await new Response(new Blob([slice]).stream().pipeThrough(ds)).arrayBuffer();
+            out[name] = dec.decode(new Uint8Array(ab));
+          }
+        }
+        return out;
+      }
+
+      async function parseXlsxBuffer(arrayBuffer) {
+        const metaEntries = await unzipSelectedEntries(
+          arrayBuffer,
+          (n) => n === 'xl/workbook.xml' || n === 'xl/_rels/workbook.xml.rels'
+        );
+        if (!metaEntries['xl/workbook.xml']) throw new Error('ساختار اکسل پیدا نشد');
+
+        const parser = new DOMParser();
+        const wbDoc = parser.parseFromString(metaEntries['xl/workbook.xml'], 'application/xml');
+        const relsDoc = metaEntries['xl/_rels/workbook.xml.rels']
+          ? parser.parseFromString(metaEntries['xl/_rels/workbook.xml.rels'], 'application/xml')
+          : null;
+
+        const ridToTarget = {};
+        if (relsDoc) {
+          const rels = relsDoc.getElementsByTagName('Relationship');
+          for (let i = 0; i < rels.length; i++) {
+            const id = rels[i].getAttribute('Id');
+            let target = rels[i].getAttribute('Target') || '';
+            if (target.startsWith('/')) target = target.slice(1);
+            if (!target.startsWith('xl/')) target = 'xl/' + target;
+            ridToTarget[id] = target;
+          }
+        }
+
+        const sheetEls = wbDoc.getElementsByTagName('sheet');
+        const targets = [];
+        for (let i = 0; i < sheetEls.length; i++) {
+          const sName = cleanText(sheetEls[i].getAttribute('name'));
+          const rid = sheetEls[i].getAttribute('r:id') || sheetEls[i].getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+          const target = ridToTarget[rid] || `xl/worksheets/sheet${i + 1}.xml`;
+          targets.push({ name: sName, target });
+        }
+
+        const realEstateTabs = targets.filter((t) => t.name === 'فروش' || t.name === 'رهن و اجاره');
+        const chosenTabs = realEstateTabs.length ? realEstateTabs : targets.slice(0, 3);
+        const wantedPaths = new Set(['xl/sharedStrings.xml', ...chosenTabs.map((t) => t.target)]);
+
+        const dataEntries = await unzipSelectedEntries(arrayBuffer, (n) => wantedPaths.has(n));
+        const sharedStrings = [];
+        if (dataEntries['xl/sharedStrings.xml']) {
+          const ssDoc = parser.parseFromString(dataEntries['xl/sharedStrings.xml'], 'application/xml');
+          const siEls = ssDoc.getElementsByTagName('si');
+          for (let i = 0; i < siEls.length; i++) {
+            const tEls = siEls[i].getElementsByTagName('t');
+            let str = '';
+            for (let j = 0; j < tEls.length; j++) str += tEls[j].textContent || '';
+            sharedStrings.push(str);
+          }
+        }
+
+        const allImported = [];
+        for (const tab of chosenTabs) {
+          const xml = dataEntries[tab.target];
+          if (!xml) continue;
+          const wsDoc = parser.parseFromString(xml, 'application/xml');
+          const rowEls = wsDoc.getElementsByTagName('row');
+          const rows = [];
+          for (let r = 0; r < rowEls.length; r++) {
+            const cells = rowEls[r].getElementsByTagName('c');
+            const rowArr = [];
+            for (let c = 0; c < cells.length; c++) {
+              const cellEl = cells[c];
+              const ref = cellEl.getAttribute('r');
+              const colIdx = ref ? colRefToIndex(ref) : c;
+              const t = cellEl.getAttribute('t');
+              let val = '';
+              if (t === 's') {
+                const vEl = cellEl.getElementsByTagName('v')[0];
+                const idx = vEl ? parseInt(vEl.textContent, 10) : -1;
+                val = idx >= 0 && idx < sharedStrings.length ? sharedStrings[idx] : '';
+              } else if (t === 'inlineStr') {
+                const tEls = cellEl.getElementsByTagName('t');
+                for (let j = 0; j < tEls.length; j++) val += tEls[j].textContent || '';
+              } else {
+                const vEl = cellEl.getElementsByTagName('v')[0];
+                val = vEl ? (vEl.textContent || '') : '';
+              }
+              rowArr[colIdx] = val;
+            }
+            if (rowArr.some((v) => cleanText(v) !== '')) rows.push(rowArr);
+          }
+
+          if (rows.length < 2) continue;
+          const headers = rows[0].map(cleanText);
+          const forcedDeal = tab.name === 'فروش' || tab.name === 'رهن و اجاره' ? tab.name : '';
+          for (let r = 1; r < rows.length; r++) {
+            const obj = {};
+            for (let c = 0; c < headers.length; c++) {
+              if (headers[c] && !(headers[c] in obj)) obj[headers[c]] = rows[r][c] || '';
+            }
+            const card = mapRowToCard(obj, forcedDeal, r + 1);
+            if (card) allImported.push(card);
+          }
+        }
+        return allImported;
+      }
+
+      function applyImportedCards(incoming, mergeMode) {
+        if (!incoming.length) {
+          showToast('هیچ ردیف معتبری در فایل پیدا نشد');
+          return;
+        }
+        let added = 0;
+        let updated = 0;
+        if (!mergeMode) {
+          cards = incoming;
+          added = incoming.length;
+        } else {
+          const mapByKey = new Map();
+          const cardKey = (c) => c.code ? `${c.deal}|${c.code}` : (c.address ? `${c.deal}|addr|${c.address}` : `id|${c.id}`);
+          cards.forEach((c, idx) => mapByKey.set(cardKey(c), idx));
+          incoming.forEach((inc) => {
+            const k = cardKey(inc);
+            if (mapByKey.has(k)) {
+              const i = mapByKey.get(k);
+              const old = cards[i];
+              cards[i] = {
+                ...inc,
+                id: old.id,
+                pinned: old.pinned || inc.pinned,
+                color: old.color && old.color !== 'default' ? old.color : (inc.color || 'default'),
+                labels: old.labels && old.labels.length ? old.labels : (inc.labels || []),
+                note: old.note || inc.note || ''
+              };
+              updated++;
+            } else {
+              cards.push(inc);
+              added++;
+            }
+          });
+        }
+
+        // Smart default: if active filter has 0 cards after import (e.g. only archived rentals), show all
+        const activeCount = cards.filter((c) => !isArchivedStatus(c.status)).length;
+        if (activeCount === 0 && cards.length > 0) prefs.statusFilter = 'all';
+
+        saveAllData();
+        renderAll();
+
+        const box = $('importResultBox');
+        box.textContent = mergeMode
+          ? `✅ انجام شد: ${added} فایل جدید اضافه و ${updated} فایل به‌روز شد (مجموع ${cards.length} کارت).`
+          : `✅ ${added} کارت جایگزین شد.`;
+        box.classList.remove('hidden');
+        updateImportButtonsVisibility();
+        showToast(`${incoming.length} فایل با موفقیت وارد شد`);
+      }
+
+      async function handleImportFile(file) {
+        if (!file) return;
+        const name = (file.name || '').toLowerCase();
+        const mergeMode = $('mergeImportCheck').checked;
+        const forcedDeal = name.includes('رهن') ? 'رهن و اجاره' : (name.includes('فروش') ? 'فروش' : '');
+        try {
+          let incoming = [];
+          if (name.endsWith('.json')) {
+            const text = await file.text();
+            const parsed = JSON.parse(text);
+            const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.cards) ? parsed.cards : []);
+            incoming = arr.map((c, idx) => ({
+              id: c.id || `${c.deal === 'رهن و اجاره' ? 'r' : 's'}_${c.code || idx}`,
+              deal: c.deal === 'رهن و اجاره' ? 'رهن و اجاره' : 'فروش',
+              code: toAsciiDigits(cleanText(c.code)),
+              type: normalizeType(c.type),
+              address: cleanText(c.address),
+              area: toAsciiDigits(cleanText(c.area)),
+              rooms: toAsciiDigits(cleanText(c.rooms)),
+              floor: toAsciiDigits(cleanText(c.floor)),
+              parking: cleanText(c.parking),
+              elevator: cleanText(c.elevator),
+              storage: cleanText(c.storage),
+              priceMain: cleanText(c.priceMain),
+              priceSub: cleanText(c.priceSub),
+              docs: cleanText(c.docs),
+              desc: cleanText(c.desc),
+              phone: normalizePhone(c.phone),
+              date: toAsciiDigits(cleanText(c.date)),
+              owner: cleanText(c.owner),
+              status: cleanText(c.status) || 'فعال',
+              agent: cleanText(c.agent),
+              agentPhone: normalizePhone(c.agentPhone),
+              photo: cleanText(c.photo),
+              slug: cleanText(c.slug),
+              pinned: !!c.pinned,
+              color: KEEP_COLORS.some((k) => k.id === c.color) ? c.color : 'default',
+              labels: Array.isArray(c.labels) ? c.labels : [],
+              note: cleanText(c.note),
+              createdAt: c.createdAt || (1700000000000 + idx)
+            }));
+          } else if (name.endsWith('.xlsx')) {
+            const buf = await file.arrayBuffer();
+            incoming = await parseXlsxBuffer(buf);
+          } else {
+            const text = await file.text();
+            incoming = parseDelimitedText(text, forcedDeal);
+          }
+          applyImportedCards(incoming, mergeMode);
+        } catch (err) {
+          showToast('خطا در خواندن فایل: ' + (err.message || 'فرمت نامعتبر'));
+        }
+      }
+
+      function downloadFile(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function exportJson() {
+        const payload = {
+          app: 'atlas-keep',
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          cards
+        };
+        downloadFile(`atlas-backup-${todayJalali().replace(/\//g, '-')}.json`, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
+        showToast('فایل بک‌آپ JSON دانلود شد');
+      }
+
+      function exportCsv() {
+        const headers = ['نوع معامله','کد','نوع ملک','آدرس','متراژ','خواب','طبقه','پارکینگ','آسانسور','انباری','قیمت کل / رهن','متری / کرایه','مدارک','وضعیت','نام مالک','شماره تماس','تاریخ ثبت','مشاور','شماره مشاور','یادداشت مشاور','برچسب‌ها','توضیحات'];
+        const csvEsc = (v) => `"${String(v || '').replace(/"/g, '""')}"`;
+        const lines = [headers.map(csvEsc).join(',')];
+        cards.forEach((c) => {
+          lines.push([
+            c.deal, c.code, c.type, c.address, c.area, c.rooms, c.floor,
+            c.parking, c.elevator, c.storage, c.priceMain, c.priceSub, c.docs,
+            c.status, c.owner, c.phone, c.date, c.agent, c.agentPhone,
+            c.note, (c.labels || []).join('، '), c.desc
+          ].map(csvEsc).join(','));
+        });
+        downloadFile(`atlas-files-${todayJalali().replace(/\//g, '-')}.csv`, '\uFEFF' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+        showToast('فایل اکسل CSV دانلود شد');
+      }
+
+      function updateImportButtonsVisibility() {
+        $('loadSampleBtn').classList.toggle('hidden', cards.length > 0);
+        $('clearAllBtn').classList.toggle('hidden', cards.length === 0);
+      }
+
+      function openImportModal() {
+        $('importResultBox').classList.add('hidden');
+        $('fileImportInput').value = '';
+        updateImportButtonsVisibility();
+        $('importModal').classList.add('open');
+      }
+
+      // ---- Event Wiring ----
+      function wireEvents() {
+        $('searchInput').addEventListener('input', (e) => {
+          prefs.search = e.target.value;
+          saveAllData();
+          renderAll();
+        });
+        $('clearSearchBtn').addEventListener('click', () => {
+          prefs.search = '';
+          $('searchInput').value = '';
+          saveAllData();
+          renderAll();
+        });
+        $('viewToggleBtn').addEventListener('click', () => {
+          prefs.view = prefs.view === 'grid' ? 'list' : 'grid';
+          saveAllData();
+          renderAll();
+        });
+        $('themeToggleBtn').addEventListener('click', () => {
+          prefs.theme = prefs.theme === 'dark' ? 'light' : 'dark';
+          saveAllData();
+          renderHeaderControls();
+        });
+        $('importOpenBtn').addEventListener('click', openImportModal);
+        $('fabAddBtn').addEventListener('click', () => openCardModal(null));
+
+        // Filter delegation
+        $('statusFilterRow').addEventListener('click', (e) => {
+          const sb = e.target.closest('[data-status-filter]');
+          if (sb) { prefs.statusFilter = sb.dataset.statusFilter; saveAllData(); renderAll(); return; }
+          const db = e.target.closest('[data-deal-filter]');
+          if (db) { prefs.dealFilter = db.dataset.dealFilter; saveAllData(); renderAll(); }
+        });
+        $('typeFilterRow').addEventListener('click', (e) => {
+          const tb = e.target.closest('[data-type-filter]');
+          if (tb) { prefs.typeFilter = tb.dataset.typeFilter; saveAllData(); renderAll(); return; }
+          const lb = e.target.closest('[data-label-filter]');
+          if (lb) {
+            const val = lb.dataset.labelFilter;
+            prefs.labelFilter = prefs.labelFilter === val ? 'all' : val;
+            saveAllData();
+            renderAll();
+            return;
+          }
+          const cb = e.target.closest('[data-color-filter]');
+          if (cb) {
+            const val = cb.dataset.colorFilter;
+            prefs.colorFilter = prefs.colorFilter === val ? 'all' : val;
+            saveAllData();
+            renderAll();
+          }
+        });
+
+        // Cards delegation
+        document.addEventListener('click', (e) => {
+          const pinBtn = e.target.closest('[data-pin-id]');
+          if (pinBtn) {
+            e.stopPropagation();
+            const card = cards.find((x) => x.id === pinBtn.dataset.pinId);
+            if (card) {
+              card.pinned = !card.pinned;
+              saveAllData();
+              renderAll();
+            }
+            return;
+          }
+          const copyBtn = e.target.closest('[data-copy-id]');
+          if (copyBtn) {
+            e.stopPropagation();
+            const card = cards.find((x) => x.id === copyBtn.dataset.copyId);
+            if (card) copyToClipboard(buildShareText(card, false), 'متن آگهی (بدون شماره مالک) کپی شد');
+            return;
+          }
+          const palBtn = e.target.closest('[data-pal-id]');
+          if (palBtn) {
+            e.stopPropagation();
+            const id = palBtn.dataset.palId;
+            openPaletteId = openPaletteId === id ? null : id;
+            renderAll();
+            return;
+          }
+          const pickCol = e.target.closest('[data-pick-color]');
+          if (pickCol) {
+            e.stopPropagation();
+            const card = cards.find((x) => x.id === pickCol.dataset.cardId);
+            if (card) {
+              card.color = pickCol.dataset.pickColor;
+              openPaletteId = null;
+              saveAllData();
+              renderAll();
+            }
+            return;
+          }
+          const cardEl = e.target.closest('.card');
+          if (cardEl && !e.target.closest('a, button')) {
+            openPaletteId = null;
+            openCardModal(cardEl.dataset.id);
+          } else if (openPaletteId && !e.target.closest('.inline-palette')) {
+            openPaletteId = null;
+            renderAll();
+          }
+        });
+
+        // Card Modal events
+        $('mCloseBtn').addEventListener('click', () => { $('cardModal').classList.remove('open'); modalDraft = null; });
+        $('cardModal').addEventListener('click', (e) => {
+          if (e.target === $('cardModal')) { $('cardModal').classList.remove('open'); modalDraft = null; }
+        });
+        document.querySelectorAll('#cardModal .seg-btn').forEach((b) => {
+          b.addEventListener('click', () => {
+            if (!modalDraft) return;
+            modalDraft.deal = b.dataset.deal;
+            if (!editingId) {
+              modalDraft.code = suggestNextCode(modalDraft.deal);
+              $('fCode').value = modalDraft.code;
+              $('modalCodeBadge').textContent = `#${modalDraft.code}`;
+            }
+            renderModalControls();
+          });
+        });
+        $('mPinBtn').addEventListener('click', () => {
+          if (!modalDraft) return;
+          modalDraft.pinned = !modalDraft.pinned;
+          renderModalControls();
+        });
+        $('togParking').addEventListener('click', () => {
+          if (!modalDraft) return;
+          modalDraft.parking = modalDraft.parking === 'دارد' ? 'ندارد' : 'دارد';
+          renderModalControls();
+        });
+        $('togElevator').addEventListener('click', () => {
+          if (!modalDraft) return;
+          modalDraft.elevator = modalDraft.elevator === 'دارد' ? 'ندارد' : 'دارد';
+          renderModalControls();
+        });
+        $('togStorage').addEventListener('click', () => {
+          if (!modalDraft) return;
+          modalDraft.storage = modalDraft.storage === 'دارد' ? 'ندارد' : 'دارد';
+          renderModalControls();
+        });
+        $('labelChipsRow').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-mlabel]');
+          if (!btn || !modalDraft) return;
+          const lbl = btn.dataset.mlabel;
+          modalDraft.labels = Array.isArray(modalDraft.labels) ? modalDraft.labels : [];
+          if (modalDraft.labels.includes(lbl)) modalDraft.labels = modalDraft.labels.filter((x) => x !== lbl);
+          else modalDraft.labels.push(lbl);
+          renderModalControls();
+        });
+        $('addLabelBtn').addEventListener('click', () => {
+          if (!modalDraft) return;
+          const val = cleanText($('customLabelInput').value).replace(/^#+/, '');
+          if (!val) return;
+          modalDraft.labels = Array.isArray(modalDraft.labels) ? modalDraft.labels : [];
+          if (!modalDraft.labels.includes(val)) modalDraft.labels.push(val);
+          $('customLabelInput').value = '';
+          renderModalControls();
+        });
+        $('modalColorRow').addEventListener('click', (e) => {
+          const dot = e.target.closest('[data-mcolor]');
+          if (!dot || !modalDraft) return;
+          modalDraft.color = dot.dataset.mcolor;
+          renderModalControls();
+        });
+        $('fPhone').addEventListener('input', renderModalControls);
+        $('fPhoto').addEventListener('input', renderModalControls);
+        $('fCode').addEventListener('input', () => {
+          const v = toAsciiDigits(cleanText($('fCode').value));
+          $('modalCodeBadge').textContent = v ? `#${v}` : '';
+        });
+        $('mCopyClientBtn').addEventListener('click', () => {
+          const temp = pullModalFields();
+          if (temp) copyToClipboard(buildShareText(temp, false), 'متن آگهی (بدون شماره مالک) کپی شد');
+        });
+        $('mCopyFullBtn').addEventListener('click', () => {
+          const temp = pullModalFields();
+          if (temp) copyToClipboard(buildShareText(temp, true), 'متن کامل (با مشخصات مالک) کپی شد');
+        });
+        $('mDeleteBtn').addEventListener('click', () => {
+          if (!editingId) return;
+          if (!confirm('این کارت از حافظه دستگاه حذف شود؟')) return;
+          cards = cards.filter((c) => c.id !== editingId);
+          saveAllData();
+          $('cardModal').classList.remove('open');
+          modalDraft = null;
+          showToast('کارت حذف شد');
+          renderAll();
+        });
+        $('mSaveBtn').addEventListener('click', saveModalCard);
+
+        // Import Modal events
+        $('impCloseBtn').addEventListener('click', () => $('importModal').classList.remove('open'));
+        $('importModal').addEventListener('click', (e) => {
+          if (e.target === $('importModal')) $('importModal').classList.remove('open');
+        });
+        $('fileImportInput').addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (file) handleImportFile(file);
+        });
+        $('pasteImportBtn').addEventListener('click', () => {
+          const txt = $('pasteImportText').value;
+          if (!cleanText(txt)) { showToast('متنی برای وارد کردن وجود ندارد'); return; }
+          const parsed = parseDelimitedText(txt, '');
+          applyImportedCards(parsed, $('mergeImportCheck').checked);
+          $('pasteImportText').value = '';
+        });
+        $('exportJsonBtn').addEventListener('click', exportJson);
+        $('exportCsvBtn').addEventListener('click', exportCsv);
+        $('loadSampleBtn').addEventListener('click', () => {
+          const samples = [
+            {
+              id: 'sample_1', deal: 'فروش', code: '1001', type: 'آپارتمان',
+              address: 'باغستان، خادم‌آباد، خیابان لاله ۵ غربی', area: '95', rooms: '2', floor: '2',
+              parking: 'دارد', elevator: 'دارد', storage: 'دارد',
+              priceMain: '6.800 میلیارد', priceSub: '71 میلیون', docs: 'سند تک‌برگ',
+              desc: 'واحد نورگیر، دو نبش و بسیار تمیز (فایل نمونه)', phone: '09120000001',
+              date: todayJalali(), owner: 'مالک نمونه ۱', status: 'فعال', agent: 'مشاور اطلس',
+              agentPhone: '', photo: '', slug: '', pinned: true, color: 'sand',
+              labels: ['فوری', 'اکازیون'], note: 'کلید نزد دفتر است', createdAt: Date.now()
+            },
+            {
+              id: 'sample_2', deal: 'رهن و اجاره', code: '101', type: 'خانه ویلایی',
+              address: 'باغستان، خادم‌آباد، بلوار ولیعصر', area: '120', rooms: '2', floor: 'همکف',
+              parking: 'دارد', elevator: 'ندارد', storage: 'دارد',
+              priceMain: '650 میلیون', priceSub: '5 میلیون', docs: '',
+              desc: 'حیاط اختصاصی و دسترسی عالی به خیابان اصلی (فایل نمونه)', phone: '09120000002',
+              date: todayJalali(), owner: 'موجر نمونه ۲', status: 'فعال', agent: 'مشاور اطلس',
+              agentPhone: '', photo: '', slug: '', pinned: false, color: 'mint',
+              labels: ['زیر قیمت'], note: 'قابل تبدیل تا ۷۵۰ رهن کامل', createdAt: Date.now() - 1000
+            }
+          ];
+          applyImportedCards(samples, true);
+          $('importModal').classList.remove('open');
+        });
+        $('clearAllBtn').addEventListener('click', () => {
+          if (!confirm('همه کارت‌ها از حافظه این دستگاه پاک شوند؟')) return;
+          cards = [];
+          saveAllData();
+          updateImportButtonsVisibility();
+          renderAll();
+          showToast('همه کارت‌ها پاک شدند');
+        });
+
+        let resizeTimer;
+        window.addEventListener('resize', () => {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(() => {
+            if (cards.length) renderAll();
+          }, 120);
+        });
+      }
+
+      // ---- Service Worker Registration ----
+      function registerSW() {
+        if (!('serviceWorker' in navigator)) return;
+        let hadController = !!navigator.serviceWorker.controller;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (hadController) window.location.reload();
+        });
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+
+      // ---- Init ----
+      async function init() {
+        await loadAllData();
+        $('searchInput').value = prefs.search || '';
+        wireEvents();
+        renderAll();
+        registerSW();
+
+        const qs = new URLSearchParams(window.location.search);
+        if (qs.get('new') === '1') openCardModal(null);
+        else if (qs.get('import') === '1') openImportModal();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
