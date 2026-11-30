@@ -162,6 +162,14 @@
     .chip.deal-active {
       background: var(--text); border-color: var(--text); color: var(--bg); font-weight: 700;
     }
+    .chip.price-chip {
+      min-width: 34px; justify-content: center; padding: 5px 10px;
+      font-variant-numeric: tabular-nums;
+    }
+    .price-label {
+      font-size: 11.5px; font-weight: 700; color: var(--text-3);
+      white-space: nowrap; padding-inline: 2px 3px; flex-shrink: 0;
+    }
     .chip-count {
       font-size: 11px; opacity: 0.85; background: rgba(128,128,128,0.14);
       padding: 1px 6px; border-radius: 999px;
@@ -467,6 +475,7 @@
     <div class="filters-shell">
       <div class="chip-row" id="statusFilterRow"></div>
       <div class="chip-row" id="typeFilterRow"></div>
+      <div class="chip-row" id="priceFilterRow"></div>
     </div>
   </header>
 
@@ -808,6 +817,7 @@
         statusFilter: 'active', // 'active' | 'all' | 'archive'
         dealFilter: 'all', // 'all' | 'فروش' | 'رهن و اجاره'
         typeFilter: 'all',
+        priceFilter: 'all',
         labelFilter: 'all',
         colorFilter: 'all',
         search: '',
@@ -1068,6 +1078,43 @@
         return lines.join('\n');
       }
 
+      function parseSaleBillions(c) {
+        if (!c || c.deal !== 'فروش') return null;
+        const raw = toAsciiDigits(cleanText(c.priceMain)).replace(/٫/g, '.');
+        if (!raw || raw.includes('متری')) return null;
+
+        if (raw.includes('میلیارد')) {
+          let numTxt = raw.replace(/(\d)[,/](\d{1,3})(?!\d)/g, '$1.$2');
+          while (/(\d),(\d{3})(?!\d)/.test(numTxt)) numTxt = numTxt.replace(/(\d),(\d{3})(?!\d)/g, '$1$2');
+          numTxt = numTxt.replace(/,/g, '');
+          const m = numTxt.match(/(\d+(?:\.\d+)?)/);
+          if (!m) return null;
+          const v = parseFloat(m[1]);
+          return Number.isFinite(v) ? Math.round(v * 10000) / 10000 : null;
+        }
+
+        if (raw.includes('میلیون')) {
+          let numTxt = raw;
+          while (/(\d),(\d{3})(?!\d)/.test(numTxt)) numTxt = numTxt.replace(/(\d),(\d{3})(?!\d)/g, '$1$2');
+          numTxt = numTxt.replace(/,/g, '').replace('/', '.');
+          const m = numTxt.match(/(\d+(?:\.\d+)?)/);
+          if (!m) return null;
+          const v = parseFloat(m[1]) / 1000;
+          return Number.isFinite(v) ? Math.round(v * 10000) / 10000 : null;
+        }
+
+        let numTxt = raw;
+        while (/(\d),(\d{3})(?!\d)/.test(numTxt)) numTxt = numTxt.replace(/(\d),(\d{3})(?!\d)/g, '$1$2');
+        numTxt = numTxt.replace(/(\d)[,/](\d{1,2})(?!\d)/g, '$1.$2').replace(/,/g, '');
+        const m = numTxt.match(/(\d+(?:\.\d+)?)/);
+        if (!m) return null;
+        let v = parseFloat(m[1]);
+        if (!Number.isFinite(v) || v <= 0) return null;
+        if (v >= 100000000) v = v / 1000000000;
+        else if (v >= 500) v = v / 1000;
+        return Math.round(v * 10000) / 10000;
+      }
+
       function matchesFilters(c) {
         if (prefs.statusFilter === 'active' && isArchivedStatus(c.status)) return false;
         if (prefs.statusFilter === 'archive' && !isArchivedStatus(c.status)) return false;
@@ -1077,6 +1124,16 @@
             if (c.type !== 'باغچه' && c.type !== 'باغ‌ویلا') return false;
           } else if (c.type !== prefs.typeFilter) {
             return false;
+          }
+        }
+        if (prefs.priceFilter !== 'all') {
+          const pMin = Number(prefs.priceFilter);
+          const val = parseSaleBillions(c);
+          if (val === null) return false;
+          if (pMin >= 20) {
+            if (val < 20) return false;
+          } else {
+            if (val < pMin || val > pMin + 1) return false;
           }
         }
         if (prefs.labelFilter !== 'all') {
@@ -1189,6 +1246,23 @@
               <span style="width:13px;height:13px;border-radius:50%;display:inline-block;background:var(--k-${colId});border:1.5px solid var(--k-${colId}-bd);"></span>
             </button>
           `).join('') : '');
+
+        const priceBuckets = [];
+        for (let p = 2; p <= 19; p++) {
+          priceBuckets.push({
+            id: String(p),
+            label: toFaDigits(p),
+            tip: `${toFaDigits(p)} تا ${toFaDigits(p + 1)} میلیارد تومان`
+          });
+        }
+        priceBuckets.push({ id: '20', label: toFaDigits(20) + '+', tip: '۲۰ میلیارد تومان به بالا' });
+
+        $('priceFilterRow').innerHTML =
+          '<span class="price-label">قیمت کل:</span>' +
+          `<button class="chip ${prefs.priceFilter === 'all' ? 'active' : ''}" data-price-filter="all">همه</button>` +
+          priceBuckets.map((it) => `
+            <button class="chip price-chip ${prefs.priceFilter === it.id ? 'active' : ''}" data-price-filter="${it.id}" title="${it.tip}">${it.label}</button>
+          `).join('');
       }
 
       function createCardElement(c) {
@@ -1366,6 +1440,7 @@
             prefs.statusFilter = 'all';
             prefs.dealFilter = 'all';
             prefs.typeFilter = 'all';
+            prefs.priceFilter = 'all';
             prefs.labelFilter = 'all';
             prefs.colorFilter = 'all';
             prefs.search = '';
@@ -2041,7 +2116,12 @@
           const sb = e.target.closest('[data-status-filter]');
           if (sb) { prefs.statusFilter = sb.dataset.statusFilter; saveAllData(); renderAll(); return; }
           const db = e.target.closest('[data-deal-filter]');
-          if (db) { prefs.dealFilter = db.dataset.dealFilter; saveAllData(); renderAll(); }
+          if (db) {
+            prefs.dealFilter = db.dataset.dealFilter;
+            if (prefs.dealFilter === 'رهن و اجاره') prefs.priceFilter = 'all';
+            saveAllData();
+            renderAll();
+          }
         });
         $('typeFilterRow').addEventListener('click', (e) => {
           const tb = e.target.closest('[data-type-filter]');
@@ -2061,6 +2141,21 @@
             saveAllData();
             renderAll();
           }
+        });
+        $('priceFilterRow').addEventListener('click', (e) => {
+          const pb = e.target.closest('[data-price-filter]');
+          if (!pb) return;
+          const val = pb.dataset.priceFilter;
+          if (val === 'all') {
+            prefs.priceFilter = 'all';
+          } else {
+            prefs.priceFilter = prefs.priceFilter === val ? 'all' : val;
+            if (prefs.priceFilter !== 'all' && prefs.dealFilter === 'رهن و اجاره') {
+              prefs.dealFilter = 'فروش';
+            }
+          }
+          saveAllData();
+          renderAll();
         });
 
         // Cards delegation
