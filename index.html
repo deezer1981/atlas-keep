@@ -432,19 +432,63 @@
     }
     .drop-zone:hover { border-color: var(--accent); }
     .story-preview-wrap {
-      display: flex; justify-content: center; align-items: center;
+      display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px;
       background: var(--surface-2); border-radius: 14px; padding: 10px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--border); cursor: zoom-in;
     }
+    .story-preview-wrap.zoomed { cursor: zoom-out; }
     .story-canvas {
-      max-height: 46vh; width: auto; max-width: 100%; aspect-ratio: 9 / 16;
+      max-height: 40vh; width: auto; max-width: 100%; aspect-ratio: 9 / 16;
       border-radius: 14px; box-shadow: var(--shadow-md); display: block;
+      transition: max-height 0.18s ease;
+    }
+    .story-preview-wrap.zoomed .story-canvas { max-height: 70vh; }
+    .slayout-bar {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      background: rgba(128,128,128,0.10); padding: 4px; border-radius: 12px;
+    }
+    .slayout-btn {
+      border: 0; background: transparent; padding: 7px 6px; border-radius: 9px;
+      font-size: 11.5px; font-weight: 700; cursor: pointer; color: var(--text-2);
+    }
+    .slayout-btn.active {
+      background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm);
     }
     .stheme-dot {
-      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
-      border: 2px solid var(--border); cursor: pointer; background: var(--surface);
+      padding: 5px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+      border: 1.5px solid var(--border); cursor: pointer; background: var(--surface);
+      display: inline-flex; align-items: center; gap: 5px;
     }
     .stheme-dot.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+    .st-swatch { width: 11px; height: 11px; border-radius: 50%; display: inline-block; border: 1px solid rgba(128,128,128,0.35); }
+    .st-section-box {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 13px; padding: 10px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .st-section-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      font-size: 12px; font-weight: 800; color: var(--text-2);
+    }
+    .st-thumbs { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .st-thumb-item {
+      position: relative; width: 56px; height: 56px; border-radius: 10px;
+      overflow: hidden; border: 2px solid var(--border); cursor: pointer; flex-shrink: 0;
+    }
+    .st-thumb-item.main { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+    .st-thumb-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .st-thumb-del {
+      position: absolute; top: 2px; left: 2px; width: 18px; height: 18px;
+      border-radius: 50%; border: 0; background: rgba(0,0,0,0.72); color: #fff;
+      font-size: 11px; line-height: 1; cursor: pointer; display: grid; place-items: center;
+    }
+    .st-mini-pill {
+      padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text-2);
+      cursor: pointer; white-space: nowrap;
+    }
+    .st-mini-pill.active {
+      background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); font-weight: 700;
+    }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -725,54 +769,134 @@
   <div id="storyModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="modal-head">
-        <span class="modal-title">ساخت عکس استوری (بدون اطلاعات مالک)</span>
+        <span class="modal-title">استودیو ساخت استوری (بدون اطلاعات مالک)</span>
         <button id="stCloseBtn" class="icon-btn" title="بستن">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>
         </button>
       </div>
       <div class="modal-body">
-        <div class="story-preview-wrap">
+        <div class="story-preview-wrap" id="stPreviewWrap" title="برای بزرگ‌نمایی کلیک کنید">
           <canvas id="storyCanvas" class="story-canvas" width="1080" height="1920"></canvas>
+          <span style="font-size:10.5px;color:var(--text-3);">برای بزرگ‌نمایی / کوچک‌نمایی روی پیش‌نمایش بزنید</span>
+        </div>
+
+        <!-- Template & Palette Picker -->
+        <div class="slayout-bar">
+          <button type="button" class="slayout-btn" data-slayout="luxury">🏛 کلاسیک لوکس</button>
+          <button type="button" class="slayout-btn" data-slayout="glass">🪟 تمام‌صفحه شیشه‌ای</button>
+          <button type="button" class="slayout-btn" data-slayout="magazine">📰 مجله‌ای مدرن</button>
         </div>
 
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;">
-          <button type="button" class="stheme-dot" data-stheme="gold">✨ طلایی</button>
-          <button type="button" class="stheme-dot" data-stheme="emerald">🌿 زمردی</button>
-          <button type="button" class="stheme-dot" data-stheme="ivory">🤍 سفید</button>
-          <button type="button" class="stheme-dot" data-stheme="navy">🌊 سرمه‌ای</button>
+          <button type="button" class="stheme-dot" data-stheme="gold"><span class="st-swatch" style="background:linear-gradient(135deg,#12141a,#fbbf24);"></span>طلایی شب</button>
+          <button type="button" class="stheme-dot" data-stheme="emerald"><span class="st-swatch" style="background:linear-gradient(135deg,#064e3b,#fde68a);"></span>زمردی</button>
+          <button type="button" class="stheme-dot" data-stheme="ivory"><span class="st-swatch" style="background:linear-gradient(135deg,#faf8f3,#d97706);"></span>سفید مجله‌ای</button>
+          <button type="button" class="stheme-dot" data-stheme="navy"><span class="st-swatch" style="background:linear-gradient(135deg,#0b1224,#38bdf8);"></span>سرمه‌ای</button>
         </div>
 
-        <div class="field">
-          <label>آدرس روی استوری (فقط محدوده و لاله چندم)</label>
-          <input id="stAddress" class="input" />
+        <!-- Photos Box (up to 3) -->
+        <div class="st-section-box">
+          <div class="st-section-head">
+            <span>🖼 عکس‌های استوری (۱ تا ۳ عکس)</span>
+            <label class="btn btn-sm" for="stPhotoInput" style="padding:4px 10px;font-size:11.5px;">➕ افزودن عکس</label>
+            <input id="stPhotoInput" type="file" accept="image/*" multiple class="hidden" />
+          </div>
+          <div id="stThumbsRow" class="st-thumbs hidden"></div>
         </div>
 
-        <div class="field">
-          <label>متن کوتاه زیر قیمت (اختیاری — بدون اطلاعات مالک)</label>
-          <input id="stTagline" class="input" placeholder="مثلاً: نورگیر عالی · دسترسی سریع · سند تک‌برگ" />
-        </div>
-
-        <div class="grid-2">
-          <div class="field">
-            <label>نام مشاور / دفتر</label>
-            <input id="stAgentName" class="input" placeholder="املاک اطلس" />
+        <!-- Main Card Content Inputs -->
+        <div class="st-section-box">
+          <div class="st-section-head">
+            <span>🏷 نشان ویژه و عنوان اصلی</span>
+          </div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;" id="stBadgeChips">
+            <button type="button" class="st-mini-pill" data-sbadge="">بدون نشان</button>
+            <button type="button" class="st-mini-pill" data-sbadge="فوری">فوری</button>
+            <button type="button" class="st-mini-pill" data-sbadge="زیر قیمت">زیر قیمت</button>
+            <button type="button" class="st-mini-pill" data-sbadge="اکازیون">اکازیون</button>
+            <button type="button" class="st-mini-pill" data-sbadge="نوساز">نوساز</button>
+            <button type="button" class="st-mini-pill" data-sbadge="کلید نخورده">کلید نخورده</button>
+            <button type="button" class="st-mini-pill" data-sbadge="قابل تهاتر">تهاتر</button>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label>متن نشان دلخواه</label>
+              <input id="stBadge" class="input" placeholder="مثلاً: فروش فوری" />
+            </div>
+            <div class="field">
+              <label>تیتر اصلی استوری</label>
+              <input id="stTitle" class="input" placeholder="مثلاً: آپارتمان ۹۵ متری خوش‌نقشه" />
+            </div>
           </div>
           <div class="field">
-            <label>شماره تماس استوری (مشاور)</label>
-            <input id="stAgentPhone" class="input ltr-num" type="tel" placeholder="0910..." />
+            <label>آدرس ایمن روی استوری (فقط محدوده و لاله چندم)</label>
+            <input id="stAddress" class="input" />
           </div>
         </div>
 
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-          <div style="display:flex;align-items:center;gap:6px;">
-            <label class="btn btn-sm" for="stPhotoInput">🖼 عکس از گالری</label>
-            <input id="stPhotoInput" type="file" accept="image/*" class="hidden" />
-            <button type="button" id="stClearPhotoBtn" class="btn btn-sm hidden">حذف عکس</button>
+        <!-- Price & Extra Specs Inputs -->
+        <div class="st-section-box">
+          <div class="st-section-head">
+            <span>💰 قیمت و مشخصات نمایشی</span>
           </div>
-          <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;">
-            <input id="stShowCode" type="checkbox" checked style="width:16px;height:16px;accent-color:var(--accent);" />
-            <span>نمایش کد فایل</span>
-          </label>
+          <div class="grid-2">
+            <div class="field">
+              <label>قیمت اصلی</label>
+              <input id="stPriceMain" class="input" placeholder="۶.۸۰۰ میلیارد تومان" />
+            </div>
+            <div class="field">
+              <label>زیرنویس قیمت / متری</label>
+              <input id="stPriceSub" class="input" placeholder="متری ۷۱ میلیون · قابل مذاکره" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label>سال ساخت / وضعیت بنا</label>
+              <input id="stBuildYear" class="input" placeholder="مثلاً: نوساز ۱۴۰۵ یا ۵ ساله" />
+            </div>
+            <div class="field">
+              <label>مدارک و امکانات کلیدی</label>
+              <input id="stHighlights" class="input" placeholder="سند تک‌برگ · پارکینگ · آسانسور" />
+            </div>
+          </div>
+          <div class="field">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+              <label>توضیحات تکمیلی استوری (مزایا، شرایط پرداخت، رهن و...)</label>
+              <button type="button" id="stAutoDescBtn" style="border:0;background:transparent;color:var(--accent-ink);font-size:11px;font-weight:700;cursor:pointer;">✨ استخراج از آگهی</button>
+            </div>
+            <textarea id="stDesc" class="textarea" rows="3" style="min-height:68px;" placeholder="مثلاً: دو نبش و غرق نور، کابینت های‌گلس، دسترسی عالی، قابلیت رهن تا ۸۰۰ میلیون (بدون نام و شماره مالک)"></textarea>
+          </div>
+        </div>
+
+        <!-- Bottom Contact Bar & Toggles -->
+        <div class="st-section-box">
+          <div class="st-section-head">
+            <span>📞 اطلاعات تماس مشاور (پایین استوری)</span>
+          </div>
+          <div class="grid-3">
+            <div class="field">
+              <label>نام دفتر / مشاور</label>
+              <input id="stAgentName" class="input" placeholder="املاک اطلس" />
+            </div>
+            <div class="field">
+              <label>شماره مشاور</label>
+              <input id="stAgentPhone" class="input ltr-num" type="tel" placeholder="0910..." />
+            </div>
+            <div class="field">
+              <label>آیدی اینستاگرام</label>
+              <input id="stInsta" class="input ltr-num" placeholder="@atlas.amlak" />
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-top:2px;">
+            <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;">
+              <input id="stShowCode" type="checkbox" checked style="width:16px;height:16px;accent-color:var(--accent);" />
+              <span>نمایش کد فایل</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;">
+              <input id="stShowSpecs" type="checkbox" checked style="width:16px;height:16px;accent-color:var(--accent);" />
+              <span>نمایش باکس مشخصات (متراژ/خواب/طبقه...)</span>
+            </label>
+          </div>
         </div>
       </div>
       <div class="modal-foot">
@@ -821,16 +945,17 @@
         labelFilter: 'all',
         colorFilter: 'all',
         search: '',
+        storyLayout: 'luxury',
         storyTheme: 'gold',
         storyAgentName: 'املاک اطلس',
-        storyAgentPhone: ''
+        storyAgentPhone: '',
+        storyInsta: ''
       };
       let openPaletteId = null;
       let editingId = null;
       let modalDraft = null;
       let storyCard = null;
-      let storyImgObj = null;
-      let storyLocalUrl = '';
+      let storyPhotos = []; // [{ img, url, isBlob }]
       let toastTimer = null;
 
       const $ = (id) => document.getElementById(id);
@@ -2371,6 +2496,17 @@
         $('storyModal').addEventListener('click', (e) => {
           if (e.target === $('storyModal')) closeStoryModal();
         });
+        $('stPreviewWrap').addEventListener('click', () => {
+          $('stPreviewWrap').classList.toggle('zoomed');
+        });
+        document.querySelectorAll('[data-slayout]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            prefs.storyLayout = btn.dataset.slayout;
+            saveAllData();
+            updateStoryThemeButtons();
+            renderStoryCanvas();
+          });
+        });
         document.querySelectorAll('[data-stheme]').forEach((btn) => {
           btn.addEventListener('click', () => {
             prefs.storyTheme = btn.dataset.stheme;
@@ -2379,9 +2515,27 @@
             renderStoryCanvas();
           });
         });
-        ['stAddress', 'stTagline', 'stShowCode'].forEach((id) => {
+        $('stBadgeChips').addEventListener('click', (e) => {
+          const b = e.target.closest('[data-sbadge]');
+          if (!b) return;
+          $('stBadge').value = b.dataset.sbadge;
+          updateStoryBadgeChips();
+          renderStoryCanvas();
+        });
+        $('stBadge').addEventListener('input', () => {
+          updateStoryBadgeChips();
+          renderStoryCanvas();
+        });
+        ['stTitle', 'stAddress', 'stPriceMain', 'stPriceSub', 'stBuildYear', 'stHighlights', 'stDesc', 'stShowCode', 'stShowSpecs'].forEach((id) => {
           $(id).addEventListener('input', renderStoryCanvas);
           $(id).addEventListener('change', renderStoryCanvas);
+        });
+        $('stAutoDescBtn').addEventListener('click', () => {
+          if (!storyCard) return;
+          const auto = extractSafeStoryDesc(storyCard);
+          if (!auto) { showToast('نکته تکمیلی دیگری در متن آگهی نبود'); return; }
+          $('stDesc').value = auto;
+          renderStoryCanvas();
         });
         $('stAgentName').addEventListener('input', () => {
           prefs.storyAgentName = cleanText($('stAgentName').value) || 'املاک اطلس';
@@ -2393,58 +2547,120 @@
           saveAllData();
           renderStoryCanvas();
         });
-        $('stPhotoInput').addEventListener('change', (e) => {
-          const f = e.target.files && e.target.files[0];
-          if (!f) return;
-          if (storyLocalUrl) URL.revokeObjectURL(storyLocalUrl);
-          storyLocalUrl = URL.createObjectURL(f);
-          loadStoryImage(storyLocalUrl, false);
-        });
-        $('stClearPhotoBtn').addEventListener('click', () => {
-          storyImgObj = null;
-          if (storyLocalUrl) { URL.revokeObjectURL(storyLocalUrl); storyLocalUrl = ''; }
-          $('stClearPhotoBtn').classList.add('hidden');
+        $('stInsta').addEventListener('input', () => {
+          prefs.storyInsta = cleanText($('stInsta').value);
+          saveAllData();
           renderStoryCanvas();
+        });
+        $('stPhotoInput').addEventListener('change', (e) => {
+          const files = Array.from(e.target.files || []);
+          if (!files.length) return;
+          const space = Math.max(0, 3 - storyPhotos.length);
+          if (!space) { showToast('حداکثر ۳ عکس مجاز است'); e.target.value = ''; return; }
+          files.slice(0, space).forEach((f) => {
+            const url = URL.createObjectURL(f);
+            loadStoryImage(url, false, true);
+          });
+          e.target.value = '';
+        });
+        $('stThumbsRow').addEventListener('click', (e) => {
+          const del = e.target.closest('[data-del-photo]');
+          if (del) {
+            e.stopPropagation();
+            const idx = Number(del.dataset.delPhoto);
+            const removed = storyPhotos.splice(idx, 1)[0];
+            if (removed && removed.isBlob) URL.revokeObjectURL(removed.url);
+            renderStoryThumbs();
+            renderStoryCanvas();
+            return;
+          }
+          const item = e.target.closest('[data-main-photo]');
+          if (item) {
+            const idx = Number(item.dataset.mainPhoto);
+            if (idx > 0 && idx < storyPhotos.length) {
+              const [picked] = storyPhotos.splice(idx, 1);
+              storyPhotos.unshift(picked);
+              renderStoryThumbs();
+              renderStoryCanvas();
+            }
+          }
         });
         $('stDownloadBtn').addEventListener('click', downloadStoryPng);
         $('stShareBtn').addEventListener('click', shareStoryPng);
       }
 
-      // ---- 1080x1920 Story Image Maker (Zero Owner Info, Laleh-only Address) ----
+      // ---- 1080x1920 Story Studio Engine (Zero Owner Info, Laleh-only Address) ----
       const STORY_THEMES = {
         gold: {
-          bg1: '#12141a', bg2: '#1f232e', orb1: 'rgba(245,158,11,0.18)', orb2: 'rgba(251,191,36,0.10)',
-          cardBg: 'rgba(255,255,255,0.065)', cardBd: 'rgba(251,191,36,0.34)',
-          pillBg: 'rgba(255,255,255,0.08)', pillBd: 'rgba(255,255,255,0.14)',
-          priceBg: 'rgba(245,158,11,0.16)', priceBd: 'rgba(251,191,36,0.50)',
+          bg1: '#0f1117', bg2: '#1d2230', orb1: 'rgba(245,158,11,0.22)', orb2: 'rgba(251,191,36,0.12)',
+          cardBg: 'rgba(255,255,255,0.065)', cardBd: 'rgba(251,191,36,0.38)',
+          glassBg: 'rgba(13,17,28,0.80)', glassBd: 'rgba(251,191,36,0.42)',
+          pillBg: 'rgba(255,255,255,0.085)', pillBd: 'rgba(255,255,255,0.16)',
+          priceBg: 'rgba(245,158,11,0.16)', priceBd: 'rgba(251,191,36,0.58)',
           accent: '#fbbf24', accentInk: '#111827', text: '#ffffff', muted: '#cbd5e1',
-          dealSale: '#10b981', dealRent: '#6366f1', footerBg: 'rgba(255,255,255,0.08)'
+          dealSale: '#10b981', dealRent: '#6366f1', footerBg: 'rgba(255,255,255,0.075)',
+          isLight: false
         },
         emerald: {
-          bg1: '#032724', bg2: '#064e3b', orb1: 'rgba(52,211,153,0.18)', orb2: 'rgba(253,230,138,0.10)',
-          cardBg: 'rgba(255,255,255,0.075)', cardBd: 'rgba(110,231,183,0.34)',
-          pillBg: 'rgba(255,255,255,0.09)', pillBd: 'rgba(255,255,255,0.16)',
-          priceBg: 'rgba(16,185,129,0.22)', priceBd: 'rgba(110,231,183,0.48)',
+          bg1: '#02221f', bg2: '#064e3b', orb1: 'rgba(52,211,153,0.22)', orb2: 'rgba(253,230,138,0.12)',
+          cardBg: 'rgba(255,255,255,0.075)', cardBd: 'rgba(110,231,183,0.38)',
+          glassBg: 'rgba(2,34,31,0.82)', glassBd: 'rgba(110,231,183,0.45)',
+          pillBg: 'rgba(255,255,255,0.095)', pillBd: 'rgba(255,255,255,0.18)',
+          priceBg: 'rgba(16,185,129,0.22)', priceBd: 'rgba(110,231,183,0.52)',
           accent: '#fde68a', accentInk: '#064e3b', text: '#ffffff', muted: '#d1fae5',
-          dealSale: '#34d399', dealRent: '#818cf8', footerBg: 'rgba(0,0,0,0.22)'
+          dealSale: '#10b981', dealRent: '#818cf8', footerBg: 'rgba(0,0,0,0.24)',
+          isLight: false
         },
         ivory: {
-          bg1: '#faf8f3', bg2: '#efeae0', orb1: 'rgba(245,158,11,0.14)', orb2: 'rgba(217,119,6,0.08)',
-          cardBg: '#ffffff', cardBd: 'rgba(217,119,6,0.28)',
+          bg1: '#faf8f3', bg2: '#ede6d8', orb1: 'rgba(245,158,11,0.16)', orb2: 'rgba(217,119,6,0.09)',
+          cardBg: '#ffffff', cardBd: 'rgba(217,119,6,0.30)',
+          glassBg: 'rgba(255,253,248,0.90)', glassBd: 'rgba(217,119,6,0.42)',
           pillBg: '#f8fafc', pillBd: '#e2e8f0',
           priceBg: '#fef3c7', priceBd: '#f59e0b',
           accent: '#d97706', accentInk: '#ffffff', text: '#111827', muted: '#4b5563',
-          dealSale: '#059669', dealRent: '#4f46e5', footerBg: '#ffffff'
+          dealSale: '#059669', dealRent: '#4f46e5', footerBg: '#ffffff',
+          isLight: true
         },
         navy: {
-          bg1: '#0b1224', bg2: '#172554', orb1: 'rgba(56,189,248,0.18)', orb2: 'rgba(251,191,36,0.10)',
-          cardBg: 'rgba(255,255,255,0.075)', cardBd: 'rgba(125,211,252,0.34)',
-          pillBg: 'rgba(255,255,255,0.09)', pillBd: 'rgba(255,255,255,0.16)',
-          priceBg: 'rgba(56,189,248,0.16)', priceBd: 'rgba(125,211,252,0.46)',
+          bg1: '#091021', bg2: '#172554', orb1: 'rgba(56,189,248,0.22)', orb2: 'rgba(251,191,36,0.12)',
+          cardBg: 'rgba(255,255,255,0.075)', cardBd: 'rgba(125,211,252,0.38)',
+          glassBg: 'rgba(9,16,33,0.82)', glassBd: 'rgba(125,211,252,0.44)',
+          pillBg: 'rgba(255,255,255,0.095)', pillBd: 'rgba(255,255,255,0.18)',
+          priceBg: 'rgba(56,189,248,0.16)', priceBd: 'rgba(125,211,252,0.50)',
           accent: '#38bdf8', accentInk: '#0f172a', text: '#ffffff', muted: '#cbd5e1',
-          dealSale: '#10b981', dealRent: '#818cf8', footerBg: 'rgba(255,255,255,0.08)'
+          dealSale: '#10b981', dealRent: '#818cf8', footerBg: 'rgba(255,255,255,0.08)',
+          isLight: false
         }
       };
+
+      function sanitizeStoryUserText(s) {
+        return cleanText(s).replace(/09\d{9}/g, '***').replace(/مالک\s*[:：]?/g, '');
+      }
+
+      function buildDefaultStoryTitle(c) {
+        const t = c.type || 'ملک';
+        const area = c.area ? ` ${toFaDigits(c.area)} متری` : '';
+        const rooms = c.rooms ? ` ${toFaDigits(c.rooms)} خوابه` : '';
+        return `${t}${area}${rooms}`.trim();
+      }
+
+      function extractSafeStoryDesc(c) {
+        const raw = cleanText(c && c.desc);
+        if (!raw) return '';
+        const segs = raw.split(/[\n.؛]+/).map((x) => x.trim()).filter(Boolean);
+        const keep = [];
+        for (const seg of segs) {
+          if (seg.length < 6) continue;
+          if (/مالک|تلفن|09\d|شماره|نام صاحب|پلاک|قطعه|زنگ/.test(seg)) continue;
+          if (/شهریار|باغستان|خادم|لاله\s|بلوار|باباسلمان|بالابان/.test(seg)) continue;
+          if (/ثبت فایل|برای بازدید|تماس بگیرید|استعلام قیمت|قیمت کل|متری\s+[\d۰-۹]+/.test(seg)) continue;
+          if (/^(پارکینگ|آسانسور|انباری)\s+(دارد|ندارد)/.test(seg)) continue;
+          if (/^مدارک(\s|$|:|：)/.test(seg)) continue;
+          keep.push(seg);
+          if (keep.length >= 3) break;
+        }
+        return keep.join(' · ');
+      }
 
       function roundRectPath(ctx, x, y, w, h, r) {
         const rad = Math.min(r, w / 2, h / 2);
@@ -2461,22 +2677,145 @@
         ctx.closePath();
       }
 
-      function wrapRtlLines(ctx, text, maxWidth) {
-        const words = String(text || '').trim().split(/\s+/).filter(Boolean);
-        if (!words.length) return [];
-        const lines = [];
-        let cur = words[0];
-        for (let i = 1; i < words.length; i++) {
-          const test = cur + ' ' + words[i];
-          if (ctx.measureText(test).width <= maxWidth) {
-            cur = test;
-          } else {
-            lines.push(cur);
-            cur = words[i];
+      function drawStoryIcon(ctx, kind, cx, cy, sz, color) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = Math.max(2, sz * 0.11);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        const r = sz * 0.42;
+        if (kind === 'home') {
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - r);
+          ctx.lineTo(cx - r, cy - r * 0.1);
+          ctx.lineTo(cx - r * 0.72, cy - r * 0.1);
+          ctx.lineTo(cx - r * 0.72, cy + r * 0.9);
+          ctx.lineTo(cx + r * 0.72, cy + r * 0.9);
+          ctx.lineTo(cx + r * 0.72, cy - r * 0.1);
+          ctx.lineTo(cx + r, cy - r * 0.1);
+          ctx.closePath();
+          ctx.fill();
+        } else if (kind === 'pin') {
+          ctx.beginPath();
+          ctx.arc(cx, cy - r * 0.2, r * 0.55, Math.PI, 0, false);
+          ctx.quadraticCurveTo(cx + r * 0.55, cy + r * 0.35, cx, cy + r);
+          ctx.quadraticCurveTo(cx - r * 0.55, cy + r * 0.35, cx - r * 0.55, cy - r * 0.2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(cx, cy - r * 0.2, r * 0.18, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (kind === 'phone') {
+          ctx.beginPath();
+          ctx.moveTo(cx - r * 0.65, cy - r * 0.65);
+          ctx.quadraticCurveTo(cx - r * 0.9, cy + r * 0.15, cx - r * 0.1, cy + r * 0.75);
+          ctx.quadraticCurveTo(cx + r * 0.5, cy + r * 0.9, cx + r * 0.75, cy + r * 0.45);
+          ctx.lineTo(cx + r * 0.38, cy + r * 0.18);
+          ctx.lineTo(cx + r * 0.15, cy + r * 0.36);
+          ctx.quadraticCurveTo(cx - r * 0.2, cy + r * 0.15, cx - r * 0.36, cy - r * 0.2);
+          ctx.lineTo(cx - r * 0.18, cy - r * 0.42);
+          ctx.closePath();
+          ctx.stroke();
+        } else if (kind === 'insta') {
+          roundRectPath(ctx, cx - r * 0.85, cy - r * 0.85, r * 1.7, r * 1.7, r * 0.45);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(cx, cy, r * 0.38, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(cx + r * 0.48, cy - r * 0.48, r * 0.11, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (kind === 'area') {
+          roundRectPath(ctx, cx - r * 0.82, cy - r * 0.82, r * 1.64, r * 1.64, r * 0.22);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(cx - r * 0.42, cy + r * 0.42);
+          ctx.lineTo(cx + r * 0.42, cy - r * 0.42);
+          ctx.moveTo(cx + r * 0.05, cy - r * 0.42);
+          ctx.lineTo(cx + r * 0.42, cy - r * 0.42);
+          ctx.lineTo(cx + r * 0.42, cy - r * 0.05);
+          ctx.stroke();
+        } else if (kind === 'bed') {
+          ctx.beginPath();
+          ctx.moveTo(cx - r * 0.85, cy + r * 0.45);
+          ctx.lineTo(cx - r * 0.85, cy - r * 0.45);
+          ctx.moveTo(cx - r * 0.85, cy + r * 0.15);
+          ctx.lineTo(cx + r * 0.85, cy + r * 0.15);
+          ctx.lineTo(cx + r * 0.85, cy + r * 0.45);
+          ctx.stroke();
+          roundRectPath(ctx, cx - r * 0.65, cy - r * 0.28, r * 0.52, r * 0.32, r * 0.1);
+          ctx.stroke();
+          roundRectPath(ctx, cx - r * 0.05, cy - r * 0.22, r * 0.85, r * 0.28, r * 0.1);
+          ctx.stroke();
+        } else if (kind === 'floor') {
+          for (let i = -1; i <= 1; i++) {
+            ctx.beginPath();
+            ctx.moveTo(cx - r * 0.78, cy + i * r * 0.48);
+            ctx.lineTo(cx + r * 0.78, cy + i * r * 0.48);
+            ctx.stroke();
           }
+        } else if (kind === 'docs') {
+          roundRectPath(ctx, cx - r * 0.68, cy - r * 0.85, r * 1.36, r * 1.7, r * 0.18);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(cx - r * 0.36, cy - r * 0.25); ctx.lineTo(cx + r * 0.36, cy - r * 0.25);
+          ctx.moveTo(cx - r * 0.36, cy + r * 0.18); ctx.lineTo(cx + r * 0.36, cy + r * 0.18);
+          ctx.stroke();
+        } else if (kind === 'year') {
+          roundRectPath(ctx, cx - r * 0.78, cy - r * 0.68, r * 1.56, r * 1.44, r * 0.22);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(cx - r * 0.78, cy - r * 0.15); ctx.lineTo(cx + r * 0.78, cy - r * 0.15);
+          ctx.moveTo(cx - r * 0.36, cy - r * 0.9); ctx.lineTo(cx - r * 0.36, cy - r * 0.46);
+          ctx.moveTo(cx + r * 0.36, cy - r * 0.9); ctx.lineTo(cx + r * 0.36, cy - r * 0.46);
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.arc(cx, cy, r * 0.78, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(cx - r * 0.34, cy + r * 0.02);
+          ctx.lineTo(cx - r * 0.08, cy + r * 0.30);
+          ctx.lineTo(cx + r * 0.38, cy - r * 0.26);
+          ctx.stroke();
         }
-        lines.push(cur);
-        return lines;
+        ctx.restore();
+      }
+
+      function drawCoverImage(ctx, img, x, y, w, h, r) {
+        ctx.save();
+        roundRectPath(ctx, x, y, w, h, r);
+        ctx.clip();
+        const scale = Math.max(w / img.width, h / img.height);
+        const sw = w / scale;
+        const sh = h / scale;
+        const sx = (img.width - sw) / 2;
+        const sy = (img.height - sh) / 2;
+        ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+        ctx.restore();
+      }
+
+      function wrapRtlMultiLines(ctx, text, maxWidth, maxLines) {
+        const paras = String(text || '').split(/\n+/).map((p) => p.trim()).filter(Boolean);
+        const lines = [];
+        for (const p of paras) {
+          const words = p.split(/\s+/).filter(Boolean);
+          if (!words.length) continue;
+          let cur = words[0];
+          for (let i = 1; i < words.length; i++) {
+            const test = cur + ' ' + words[i];
+            if (ctx.measureText(test).width <= maxWidth) {
+              cur = test;
+            } else {
+              lines.push(cur);
+              cur = words[i];
+              if (lines.length >= maxLines) break;
+            }
+          }
+          if (lines.length < maxLines) lines.push(cur);
+          if (lines.length >= maxLines) break;
+        }
+        return lines.slice(0, maxLines);
       }
 
       function drawFitText(ctx, text, x, y, maxWidth, baseSize, minSize, weight, align) {
@@ -2492,67 +2831,259 @@
       }
 
       function updateStoryThemeButtons() {
+        document.querySelectorAll('[data-slayout]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.slayout === (prefs.storyLayout || 'luxury'));
+        });
         document.querySelectorAll('[data-stheme]').forEach((b) => {
-          b.classList.toggle('active', b.dataset.stheme === prefs.storyTheme);
+          b.classList.toggle('active', b.dataset.stheme === (prefs.storyTheme || 'gold'));
         });
       }
 
-      function loadStoryImage(url, useCors) {
-        if (!url) {
-          storyImgObj = null;
-          $('stClearPhotoBtn').classList.add('hidden');
-          renderStoryCanvas();
+      function updateStoryBadgeChips() {
+        const val = cleanText($('stBadge').value);
+        document.querySelectorAll('[data-sbadge]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.sbadge === val);
+        });
+      }
+
+      function renderStoryThumbs() {
+        const row = $('stThumbsRow');
+        if (!storyPhotos.length) {
+          row.classList.add('hidden');
+          row.innerHTML = '';
           return;
         }
+        row.classList.remove('hidden');
+        row.innerHTML = storyPhotos.map((p, i) => `
+          <div class="st-thumb-item ${i === 0 ? 'main' : ''}" data-main-photo="${i}" title="${i === 0 ? 'عکس اصلی' : 'انتخاب به عنوان عکس اصلی'}">
+            <img src="${escHtml(p.url)}" alt="" />
+            <button type="button" class="st-thumb-del" data-del-photo="${i}" title="حذف">×</button>
+          </div>
+        `).join('') + (storyPhotos.length > 1 ? '<span style="font-size:10.5px;color:var(--text-3);">برای تغییر عکس اصلی روی عکس بزنید</span>' : '');
+      }
+
+      function loadStoryImage(url, useCors, isBlob) {
+        if (!url) return;
         const img = new Image();
         if (useCors) img.crossOrigin = 'anonymous';
         img.onload = () => {
-          storyImgObj = img;
-          $('stClearPhotoBtn').classList.remove('hidden');
-          renderStoryCanvas();
+          if (storyPhotos.length < 3) {
+            storyPhotos.push({ img, url, isBlob: !!isBlob });
+            renderStoryThumbs();
+            renderStoryCanvas();
+          }
         };
         img.onerror = () => {
-          storyImgObj = null;
-          $('stClearPhotoBtn').classList.add('hidden');
-          renderStoryCanvas();
+          if (isBlob) URL.revokeObjectURL(url);
         };
         img.src = url;
       }
 
+      function clearStoryPhotos() {
+        storyPhotos.forEach((p) => { if (p.isBlob) URL.revokeObjectURL(p.url); });
+        storyPhotos = [];
+      }
+
       function openStoryModal(card) {
         storyCard = card;
-        storyImgObj = null;
-        if (storyLocalUrl) { URL.revokeObjectURL(storyLocalUrl); storyLocalUrl = ''; }
+        clearStoryPhotos();
         $('stPhotoInput').value = '';
+        $('stPreviewWrap').classList.remove('zoomed');
+
+        const isRent = card.deal === 'رهن و اجاره';
+        const firstLabel = Array.isArray(card.labels) && card.labels.length ? card.labels[0] : '';
+        $('stBadge').value = firstLabel;
+        $('stTitle').value = buildDefaultStoryTitle(card);
         $('stAddress').value = shortenAddressForStory(card.address);
-        const autoTagParts = [];
-        if (card.docs) autoTagParts.push(card.docs);
-        if (card.parking === 'دارد') autoTagParts.push('پارکینگ');
-        if (card.elevator === 'دارد') autoTagParts.push('آسانسور');
-        if (card.storage === 'دارد') autoTagParts.push('انباری');
-        $('stTagline').value = autoTagParts.slice(0, 3).join(' · ');
+
+        if (isRent) {
+          const hasRent = card.priceSub && card.priceSub !== '0' && card.priceSub !== '0 میلیون';
+          $('stPriceMain').value = hasRent ? `رهن ${toFaDigits(card.priceMain || 'توافقی')}` : `رهن کامل ${toFaDigits(card.priceMain || 'توافقی')}`;
+          $('stPriceSub').value = hasRent ? `اجاره ماهیانه: ${toFaDigits(card.priceSub)}` : 'بدون اجاره ماهیانه';
+        } else {
+          let pm = toFaDigits(card.priceMain || 'توافقی');
+          if (pm !== 'توافقی' && !pm.includes('تومان') && !pm.includes('متری')) pm += ' تومان';
+          $('stPriceMain').value = pm;
+          $('stPriceSub').value = card.priceSub ? `متری ${toFaDigits(card.priceSub)} تومان` : '';
+        }
+
+        $('stBuildYear').value = '';
+        const hl = [];
+        if (card.docs) hl.push(card.docs);
+        if (card.parking === 'دارد') hl.push('پارکینگ');
+        if (card.elevator === 'دارد') hl.push('آسانسور');
+        if (card.storage === 'دارد') hl.push('انباری');
+        $('stHighlights').value = hl.join(' · ');
+
+        $('stDesc').value = extractSafeStoryDesc(card);
         $('stAgentName').value = card.agent || prefs.storyAgentName || 'املاک اطلس';
         $('stAgentPhone').value = card.agentPhone || prefs.storyAgentPhone || '';
+        $('stInsta').value = prefs.storyInsta || '';
         $('stShowCode').checked = !!card.code;
+        $('stShowSpecs').checked = true;
 
         const canShareFiles = !!(navigator.share && navigator.canShare);
         $('stShareBtn').classList.toggle('hidden', !canShareFiles);
         updateStoryThemeButtons();
+        updateStoryBadgeChips();
+        renderStoryThumbs();
         $('storyModal').classList.add('open');
 
         if (card.photo && navigator.onLine) {
-          loadStoryImage(card.photo, true);
-        } else {
-          $('stClearPhotoBtn').classList.add('hidden');
-          renderStoryCanvas();
+          loadStoryImage(card.photo, true, false);
         }
+        renderStoryCanvas();
       }
 
       function closeStoryModal() {
         $('storyModal').classList.remove('open');
-        if (storyLocalUrl) { URL.revokeObjectURL(storyLocalUrl); storyLocalUrl = ''; }
+        clearStoryPhotos();
         storyCard = null;
-        storyImgObj = null;
+      }
+
+      function buildStorySpecsList(c) {
+        const specs = [];
+        const buildYr = sanitizeStoryUserText($('stBuildYear').value);
+        if (c.area) specs.push({ icon: 'area', k: 'متراژ', v: `${toFaDigits(c.area)} متر` });
+        if (c.rooms) specs.push({ icon: 'bed', k: 'تعداد خواب', v: `${toFaDigits(c.rooms)} خواب` });
+        if (c.floor) specs.push({ icon: 'floor', k: 'طبقه', v: toFaDigits(c.floor) });
+        if (buildYr) specs.push({ icon: 'year', k: 'سال ساخت', v: toFaDigits(buildYr) });
+        if (c.docs) specs.push({ icon: 'docs', k: 'مدارک', v: c.docs });
+        const isLand = c.type === 'زمین' || c.type === 'باغچه';
+        if (!isLand || c.parking === 'دارد') specs.push({ icon: 'check', k: 'پارکینگ', v: c.parking === 'دارد' ? 'دارد' : 'ندارد' });
+        if (!isLand || c.elevator === 'دارد') specs.push({ icon: 'check', k: 'آسانسور', v: c.elevator === 'دارد' ? 'دارد' : 'ندارد' });
+        if (specs.length < 6 && (!isLand || c.storage === 'دارد')) specs.push({ icon: 'check', k: 'انباری', v: c.storage === 'دارد' ? 'دارد' : 'ندارد' });
+        return specs.slice(0, 6);
+      }
+
+      function drawPhotoStage(ctx, imgs, x, y, w, h, r, bdColor, badgeText, th) {
+        const g = 18;
+        if (imgs.length === 1) {
+          drawCoverImage(ctx, imgs[0].img, x, y, w, h, r);
+          roundRectPath(ctx, x, y, w, h, r);
+          ctx.strokeStyle = bdColor; ctx.lineWidth = 3; ctx.stroke();
+        } else if (imgs.length === 2) {
+          const w1 = Math.round(w * 0.58);
+          const w2 = w - w1 - g;
+          drawCoverImage(ctx, imgs[0].img, x + w2 + g, y, w1, h, r);
+          drawCoverImage(ctx, imgs[1].img, x, y, w2, h, r);
+          roundRectPath(ctx, x + w2 + g, y, w1, h, r); ctx.strokeStyle = bdColor; ctx.lineWidth = 2.5; ctx.stroke();
+          roundRectPath(ctx, x, y, w2, h, r); ctx.stroke();
+        } else {
+          const w1 = Math.round(w * 0.60);
+          const w2 = w - w1 - g;
+          const h2 = Math.round((h - g) / 2);
+          drawCoverImage(ctx, imgs[0].img, x + w2 + g, y, w1, h, r);
+          drawCoverImage(ctx, imgs[1].img, x, y, w2, h2, Math.max(16, r - 10));
+          drawCoverImage(ctx, imgs[2].img, x, y + h2 + g, w2, h2, Math.max(16, r - 10));
+          roundRectPath(ctx, x + w2 + g, y, w1, h, r); ctx.strokeStyle = bdColor; ctx.lineWidth = 2.5; ctx.stroke();
+          roundRectPath(ctx, x, y, w2, h2, Math.max(16, r - 10)); ctx.stroke();
+          roundRectPath(ctx, x, y + h2 + g, w2, h2, Math.max(16, r - 10)); ctx.stroke();
+        }
+
+        if (badgeText) {
+          ctx.font = 'bold 28px Vazirmatn, Tahoma, sans-serif';
+          const bw = Math.min(380, Math.max(150, ctx.measureText(badgeText).width + 52));
+          roundRectPath(ctx, x + w - bw - 22, y + 22, bw, 56, 28);
+          ctx.fillStyle = th.accent;
+          ctx.fill();
+          ctx.fillStyle = th.accentInk;
+          ctx.textAlign = 'center';
+          drawFitText(ctx, badgeText, x + w - bw / 2 - 22, y + 51, bw - 24, 28, 20, 'bold', 'center');
+        }
+      }
+
+      function drawStoryHeaderBar(ctx, W, padX, y, th, isRent, code, showCode, badgeText, showBadgeInHeader) {
+        roundRectPath(ctx, W - padX - 76, y, 76, 76, 22);
+        ctx.fillStyle = th.accent;
+        ctx.fill();
+        drawStoryIcon(ctx, 'home', W - padX - 38, y + 38, 44, th.accentInk);
+
+        ctx.fillStyle = th.text;
+        ctx.font = 'bold 38px Vazirmatn, Tahoma, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText('املاک اطلس', W - padX - 96, y + 25);
+        ctx.fillStyle = th.muted;
+        ctx.font = '600 22px Vazirmatn, Tahoma, sans-serif';
+        ctx.fillText('فایل منتخب مشاوران', W - padX - 96, y + 60);
+
+        let leftX = padX;
+        const dealLabel = isRent ? 'رهن و اجاره' : 'فروش ویژه';
+        ctx.font = 'bold 26px Vazirmatn, Tahoma, sans-serif';
+        const dealW = Math.max(176, ctx.measureText(dealLabel).width + 48);
+        roundRectPath(ctx, leftX, y + 8, dealW, 58, 29);
+        ctx.fillStyle = isRent ? th.dealRent : th.dealSale;
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.fillText(dealLabel, leftX + dealW / 2, y + 38);
+        leftX += dealW + 12;
+
+        if (showCode && code) {
+          const codeTxt = `کد ${toFaDigits(code)}`;
+          ctx.font = 'bold 25px Vazirmatn, Tahoma, sans-serif';
+          const codeW = Math.max(124, ctx.measureText(codeTxt).width + 40);
+          roundRectPath(ctx, leftX, y + 8, codeW, 58, 29);
+          ctx.fillStyle = th.pillBg;
+          ctx.fill();
+          ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = th.text;
+          ctx.fillText(codeTxt, leftX + codeW / 2, y + 38);
+          leftX += codeW + 12;
+        }
+
+        if (showBadgeInHeader && badgeText) {
+          ctx.font = 'bold 24px Vazirmatn, Tahoma, sans-serif';
+          const bw = Math.min(240, Math.max(110, ctx.measureText(badgeText).width + 38));
+          if (leftX + bw < W - padX - 320) {
+            roundRectPath(ctx, leftX, y + 8, bw, 58, 29);
+            ctx.fillStyle = th.accent;
+            ctx.fill();
+            ctx.fillStyle = th.accentInk;
+            drawFitText(ctx, badgeText, leftX + bw / 2, y + 38, bw - 20, 24, 18, 'bold', 'center');
+          }
+        }
+      }
+
+      function drawStoryFooterBar(ctx, W, padX, innerW, footerTop, th) {
+        const footerH = 180;
+        roundRectPath(ctx, padX, footerTop, innerW, footerH, 34);
+        ctx.fillStyle = th.footerBg;
+        ctx.fill();
+        ctx.strokeStyle = th.cardBd;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        const agentName = sanitizeStoryUserText($('stAgentName').value) || 'املاک اطلس';
+        const agentPhone = normalizePhone($('stAgentPhone').value);
+        const instaRaw = cleanText($('stInsta').value).replace(/\s+/g, '');
+        const insta = instaRaw ? (instaRaw.startsWith('@') ? instaRaw : '@' + instaRaw) : '';
+
+        ctx.fillStyle = th.muted;
+        ctx.font = '600 24px Vazirmatn, Tahoma, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText('جهت هماهنگی و بازدید تماس بگیرید', W - padX - 36, footerTop + (insta ? 42 : 58));
+
+        ctx.fillStyle = th.text;
+        drawFitText(ctx, agentName, W - padX - 36, footerTop + (insta ? 92 : 114), 450, 38, 26, 'bold', 'right');
+
+        if (insta) {
+          drawStoryIcon(ctx, 'insta', W - padX - 50, footerTop + 142, 26, th.accent);
+          ctx.fillStyle = th.accent;
+          drawFitText(ctx, `\u2066${insta}\u2069`, W - padX - 76, footerTop + 142, 410, 26, 20, 'bold', 'right');
+        }
+
+        const phoneText = agentPhone ? `\u2066${agentPhone}\u2069` : 'پیام در دایرکت';
+        ctx.font = 'bold 34px Vazirmatn, Tahoma, sans-serif';
+        const pBtnW = Math.min(410, Math.max(296, ctx.measureText(phoneText).width + 106));
+        roundRectPath(ctx, padX + 26, footerTop + 40, pBtnW, 100, 28);
+        ctx.fillStyle = th.accent;
+        ctx.fill();
+
+        drawStoryIcon(ctx, 'phone', padX + 26 + pBtnW - 44, footerTop + 90, 32, th.accentInk);
+        ctx.fillStyle = th.accentInk;
+        ctx.textAlign = 'center';
+        drawFitText(ctx, phoneText, padX + 26 + (pBtnW - 44) / 2, footerTop + 91, pBtnW - 86, 34, 24, 'bold', 'center');
       }
 
       function renderStoryCanvas() {
@@ -2562,290 +3093,433 @@
         const ctx = canvas.getContext('2d');
         const W = 1080, H = 1920;
         const th = STORY_THEMES[prefs.storyTheme] || STORY_THEMES.gold;
+        const layout = prefs.storyLayout || 'luxury';
         const isRent = c.deal === 'رهن و اجاره';
+
+        const badgeText = sanitizeStoryUserText($('stBadge').value);
+        const titleTxt = sanitizeStoryUserText($('stTitle').value) || buildDefaultStoryTitle(c);
+        const safeAddr = cleanText($('stAddress').value) || shortenAddressForStory(c.address);
+        const priceMain = sanitizeStoryUserText($('stPriceMain').value) || 'توافقی';
+        const priceSub = sanitizeStoryUserText($('stPriceSub').value);
+        const highlights = sanitizeStoryUserText($('stHighlights').value);
+        const descText = sanitizeStoryUserText($('stDesc').value);
+        const showCode = $('stShowCode').checked;
+        const showSpecs = $('stShowSpecs').checked;
+        const specs = showSpecs ? buildStorySpecsList(c) : [];
 
         ctx.save();
         ctx.direction = 'rtl';
         ctx.textBaseline = 'middle';
 
-        // 1. Background + soft orbs
+        const padX = 64;
+        const innerW = W - padX * 2;
+        const footerTop = 1672;
+
+        // ---- Background ----
         const bgGrad = ctx.createLinearGradient(0, 0, W, H);
         bgGrad.addColorStop(0, th.bg1);
         bgGrad.addColorStop(1, th.bg2);
         ctx.fillStyle = bgGrad;
         ctx.fillRect(0, 0, W, H);
 
-        ctx.fillStyle = th.orb1;
-        ctx.beginPath(); ctx.arc(920, 220, 360, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = th.orb2;
-        ctx.beginPath(); ctx.arc(160, 1520, 420, 0, Math.PI * 2); ctx.fill();
+        if (layout === 'glass' && storyPhotos.length > 0) {
+          // Full-bleed hero photo in upper 66% fading into background
+          const heroPhotoH = 1280;
+          ctx.save();
+          const img = storyPhotos[0].img;
+          const sc = Math.max(W / img.width, heroPhotoH / img.height);
+          const sw = W / sc, sh = heroPhotoH / sc;
+          ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, W, heroPhotoH);
+          const topVig = ctx.createLinearGradient(0, 0, 0, 260);
+          topVig.addColorStop(0, 'rgba(0,0,0,0.68)');
+          topVig.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = topVig;
+          ctx.fillRect(0, 0, W, 260);
 
-        // 2. Top Brand Header
-        const padX = 72;
-        const innerW = W - padX * 2;
-        roundRectPath(ctx, W - padX - 78, 92, 78, 78, 22);
-        ctx.fillStyle = th.accent;
-        ctx.fill();
-        // Mini house inside brand badge
-        ctx.fillStyle = th.accentInk;
-        ctx.beginPath();
-        ctx.moveTo(W - padX - 39, 108);
-        ctx.lineTo(W - padX - 62, 130);
-        ctx.lineTo(W - padX - 56, 130);
-        ctx.lineTo(W - padX - 56, 154);
-        ctx.lineTo(W - padX - 22, 154);
-        ctx.lineTo(W - padX - 22, 130);
-        ctx.lineTo(W - padX - 16, 130);
-        ctx.closePath();
-        ctx.fill();
+          const botVig = ctx.createLinearGradient(0, 480, 0, heroPhotoH);
+          botVig.addColorStop(0, 'rgba(0,0,0,0)');
+          botVig.addColorStop(0.55, th.isLight ? 'rgba(250,248,243,0.72)' : 'rgba(9,13,24,0.74)');
+          botVig.addColorStop(1, th.bg1);
+          ctx.fillStyle = botVig;
+          ctx.fillRect(0, 480, W, heroPhotoH - 480);
+          ctx.restore();
+        } else {
+          ctx.fillStyle = th.orb1;
+          ctx.beginPath(); ctx.arc(920, 210, 380, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = th.orb2;
+          ctx.beginPath(); ctx.arc(150, 1520, 440, 0, Math.PI * 2); ctx.fill();
+          // Subtle architectural grid lines
+          ctx.save();
+          ctx.strokeStyle = th.isLight ? 'rgba(0,0,0,0.035)' : 'rgba(255,255,255,0.035)';
+          ctx.lineWidth = 1.5;
+          for (let gx = 120; gx < W; gx += 180) {
+            ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+          }
+          for (let gy = 180; gy < H; gy += 180) {
+            ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+          }
+          ctx.restore();
+        }
 
-        ctx.fillStyle = th.text;
-        ctx.font = 'bold 40px Vazirmatn, Tahoma, sans-serif';
-        ctx.textAlign = 'right';
-        ctx.fillText('املاک اطلس', W - padX - 98, 118);
-        ctx.fillStyle = th.muted;
-        ctx.font = '600 24px Vazirmatn, Tahoma, sans-serif';
-        ctx.fillText('فایل منتخب مشاوران', W - padX - 98, 156);
-
-        // Deal pill + optional Code pill on left
-        const dealLabel = isRent ? 'رهن و اجاره' : 'فروش ویژه';
-        ctx.font = 'bold 28px Vazirmatn, Tahoma, sans-serif';
-        const dealW = Math.max(190, ctx.measureText(dealLabel).width + 52);
-        roundRectPath(ctx, padX, 100, dealW, 62, 31);
-        ctx.fillStyle = isRent ? th.dealRent : th.dealSale;
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.textAlign = 'center';
-        ctx.fillText(dealLabel, padX + dealW / 2, 132);
-
-        if ($('stShowCode').checked && c.code) {
-          const codeTxt = `کد ${toFaDigits(c.code)}`;
-          ctx.font = 'bold 26px Vazirmatn, Tahoma, sans-serif';
-          const codeW = Math.max(130, ctx.measureText(codeTxt).width + 44);
-          roundRectPath(ctx, padX + dealW + 14, 100, codeW, 62, 31);
-          ctx.fillStyle = th.pillBg;
-          ctx.fill();
+        // ---- Magazine Outer Frame ----
+        if (layout === 'magazine') {
+          roundRectPath(ctx, 32, 32, W - 64, H - 64, 34);
           ctx.strokeStyle = th.cardBd;
           ctx.lineWidth = 2;
           ctx.stroke();
-          ctx.fillStyle = th.text;
-          ctx.fillText(codeTxt, padX + dealW + 14 + codeW / 2, 132);
         }
 
-        // 3. Hero Photo OR Typographic Banner
-        let curY = 210;
-        if (storyImgObj) {
-          const photoH = 575;
-          ctx.save();
-          roundRectPath(ctx, padX, curY, innerW, photoH, 38);
-          ctx.clip();
-          const scale = Math.max(innerW / storyImgObj.width, photoH / storyImgObj.height);
-          const sw = innerW / scale;
-          const sh = photoH / scale;
-          const sx = (storyImgObj.width - sw) / 2;
-          const sy = (storyImgObj.height - sh) / 2;
-          ctx.drawImage(storyImgObj, sx, sy, sw, sh, padX, curY, innerW, photoH);
-
-          const ov = ctx.createLinearGradient(0, curY + photoH - 200, 0, curY + photoH);
-          ov.addColorStop(0, 'rgba(0,0,0,0)');
-          ov.addColorStop(1, 'rgba(0,0,0,0.72)');
-          ctx.fillStyle = ov;
-          ctx.fillRect(padX, curY + photoH - 200, innerW, 200);
-          ctx.restore();
-
-          roundRectPath(ctx, padX, curY, innerW, photoH, 38);
-          ctx.strokeStyle = th.cardBd;
-          ctx.lineWidth = 3;
-          ctx.stroke();
-
-          const heroBadge = `${c.type}${c.area ? ` ${toFaDigits(c.area)} متری` : ''}`;
-          ctx.font = 'bold 34px Vazirmatn, Tahoma, sans-serif';
-          ctx.textAlign = 'right';
-          ctx.fillStyle = '#ffffff';
-          ctx.fillText(heroBadge, W - padX - 34, curY + photoH - 46);
-
-          curY += photoH + 34;
+        // ---- Header ----
+        if (layout === 'glass' && storyPhotos.length > 0) {
+          // Dark overlay compatible header colors
+          const hdrTh = { ...th, text: '#ffffff', muted: '#e2e8f0', pillBg: 'rgba(0,0,0,0.45)', cardBd: 'rgba(255,255,255,0.35)' };
+          drawStoryHeaderBar(ctx, W, padX, 74, hdrTh, isRent, c.code, showCode, badgeText, false);
         } else {
-          const heroH = 310;
-          roundRectPath(ctx, padX, curY, innerW, heroH, 38);
-          ctx.fillStyle = th.cardBg;
-          ctx.fill();
-          ctx.strokeStyle = th.cardBd;
-          ctx.lineWidth = 3;
-          ctx.stroke();
+          drawStoryHeaderBar(ctx, W, padX, 74, th, isRent, c.code, showCode, badgeText, storyPhotos.length === 0 || layout === 'magazine');
+        }
+
+        let curY = 184;
+
+        // ==================== LAYOUT 1: LUXURY ====================
+        if (layout === 'luxury') {
+          if (storyPhotos.length > 0) {
+            const pH = 490;
+            drawPhotoStage(ctx, storyPhotos, padX, curY, innerW, pH, 34, th.cardBd, badgeText, th);
+            curY += pH + 26;
+          } else {
+            const heroH = 228;
+            roundRectPath(ctx, padX, curY, innerW, heroH, 34);
+            ctx.fillStyle = th.cardBg; ctx.fill();
+            ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2.5; ctx.stroke();
+
+            ctx.fillStyle = th.accent;
+            ctx.font = 'bold 26px Vazirmatn, Tahoma, sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillText(badgeText ? `★ ${badgeText}` : (isRent ? 'پیشنهاد ویژه رهن و اجاره' : 'پیشنهاد ویژه سرمایه‌گذاری و سکونت'), W - padX - 40, curY + 56);
+
+            ctx.fillStyle = th.text;
+            drawFitText(ctx, titleTxt, W - padX - 40, curY + 124, innerW - 80, 58, 36, 'bold', 'right');
+
+            drawStoryIcon(ctx, 'pin', W - padX - 54, curY + 186, 28, th.accent);
+            ctx.fillStyle = th.muted;
+            drawFitText(ctx, safeAddr, W - padX - 82, curY + 186, innerW - 120, 30, 22, '600', 'right');
+            curY += heroH + 24;
+          }
+
+          const cardH = footerTop - curY - 24;
+          roundRectPath(ctx, padX, curY, innerW, cardH, 34);
+          ctx.fillStyle = th.cardBg; ctx.fill();
+          ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2.5; ctx.stroke();
+
+          const cp = 38;
+          let iy = curY + 42;
+
+          if (storyPhotos.length > 0) {
+            ctx.fillStyle = th.text;
+            drawFitText(ctx, titleTxt, W - padX - cp, iy + 6, innerW - cp * 2, 42, 28, 'bold', 'right');
+            iy += 54;
+            drawStoryIcon(ctx, 'pin', W - padX - cp - 14, iy + 4, 28, th.accent);
+            ctx.fillStyle = th.muted;
+            drawFitText(ctx, safeAddr, W - padX - cp - 42, iy + 4, innerW - cp * 2 - 48, 28, 20, '600', 'right');
+            iy += 44;
+          }
+
+          // Price Ribbon
+          const priceH = priceSub ? 156 : 126;
+          roundRectPath(ctx, padX + cp, iy, innerW - cp * 2, priceH, 26);
+          ctx.fillStyle = th.priceBg; ctx.fill();
+          ctx.strokeStyle = th.priceBd; ctx.lineWidth = 2.5; ctx.stroke();
 
           ctx.fillStyle = th.accent;
-          ctx.font = 'bold 28px Vazirmatn, Tahoma, sans-serif';
-          ctx.textAlign = 'right';
-          ctx.fillText(isRent ? 'پیشنهاد رهن و اجاره' : 'پیشنهاد ویژه فروش', W - padX - 42, curY + 70);
-
-          const titleTxt = c.type || 'ملک';
-          drawFitText(ctx, titleTxt, W - padX - 42, curY + 150, innerW - 220, 68, 44, 'bold', 'right');
-
-          const subHero = [c.area ? `${toFaDigits(c.area)} متری` : '', c.rooms ? `${toFaDigits(c.rooms)} خواب` : '', c.floor ? `طبقه ${toFaDigits(c.floor)}` : ''].filter(Boolean).join('  ·  ') || 'مشخصات کامل در کارت زیر';
-          ctx.fillStyle = th.muted;
-          drawFitText(ctx, subHero, W - padX - 42, curY + 232, innerW - 84, 34, 24, '600', 'right');
-
-          curY += heroH + 34;
-        }
-
-        // 4. Main Info Card
-        const footerTop = 1650;
-        const cardH = footerTop - curY - 32;
-        roundRectPath(ctx, padX, curY, innerW, cardH, 38);
-        ctx.fillStyle = th.cardBg;
-        ctx.fill();
-        ctx.strokeStyle = th.cardBd;
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
-
-        const cardPad = 42;
-        let iy = curY + 56;
-
-        // Safe Address (only up to Laleh X!)
-        const safeAddr = cleanText($('stAddress').value) || shortenAddressForStory(c.address);
-        ctx.font = 'bold 34px Vazirmatn, Tahoma, sans-serif';
-        const addrLines = wrapRtlLines(ctx, `📍 ${safeAddr}`, innerW - cardPad * 2).slice(0, 2);
-        ctx.fillStyle = th.text;
-        ctx.textAlign = 'right';
-        addrLines.forEach((ln) => {
-          ctx.fillText(ln, W - padX - cardPad, iy);
-          iy += 50;
-        });
-        iy += 14;
-
-        // Price Highlight Box
-        const priceBoxH = 196;
-        roundRectPath(ctx, padX + cardPad, iy, innerW - cardPad * 2, priceBoxH, 28);
-        ctx.fillStyle = th.priceBg;
-        ctx.fill();
-        ctx.strokeStyle = th.priceBd;
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
-
-        let pLabel = 'قیمت کل';
-        let pMain = toFaDigits(c.priceMain || 'توافقی');
-        let pSub = c.priceSub ? `متری ${toFaDigits(c.priceSub)}` : '';
-        if (isRent) {
-          const hasRent = c.priceSub && c.priceSub !== '0' && c.priceSub !== '0 میلیون';
-          pLabel = hasRent ? 'مبلغ رهن و اجاره' : 'رهن کامل';
-          pMain = c.priceMain ? toFaDigits(c.priceMain) : 'توافقی';
-          if (hasRent) {
-            pMain = `رهن ${toFaDigits(c.priceMain || '۰')}`;
-            pSub = `اجاره ماهیانه: ${toFaDigits(c.priceSub)}`;
-          } else {
-            pSub = 'بدون اجاره ماهیانه';
-          }
-        }
-        if (pMain !== 'توافقی' && !pMain.includes('تومان') && !pMain.includes('متری')) {
-          pMain += ' تومان';
-        }
-        if (pSub && !pSub.includes('تومان') && !pSub.includes('بدون')) {
-          pSub += ' تومان';
-        }
-
-        ctx.fillStyle = th.accent;
-        ctx.font = 'bold 28px Vazirmatn, Tahoma, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(pLabel, W / 2, iy + 44);
-
-        ctx.fillStyle = th.text;
-        drawFitText(ctx, pMain, W / 2, iy + 106, innerW - cardPad * 2 - 44, 56, 32, 'bold', 'center');
-
-        if (pSub) {
-          ctx.fillStyle = th.muted;
-          drawFitText(ctx, pSub, W / 2, iy + 160, innerW - cardPad * 2 - 44, 28, 22, '600', 'center');
-        }
-
-        iy += priceBoxH + 34;
-
-        // Specs Grid (2 cols x up to 3 rows)
-        const specs = [];
-        if (c.area) specs.push({ k: 'متراژ', v: `${toFaDigits(c.area)} متر` });
-        if (c.rooms) specs.push({ k: 'خواب', v: `${toFaDigits(c.rooms)} خواب` });
-        if (c.floor) specs.push({ k: 'طبقه', v: toFaDigits(c.floor) });
-        if (c.docs) specs.push({ k: 'مدارک', v: c.docs });
-        const isLand = c.type === 'زمین' || c.type === 'باغچه';
-        if (!isLand || c.parking === 'دارد') specs.push({ k: 'پارکینگ', v: c.parking === 'دارد' ? 'دارد ✓' : 'ندارد' });
-        if (!isLand || c.elevator === 'دارد') specs.push({ k: 'آسانسور', v: c.elevator === 'دارد' ? 'دارد ✓' : 'ندارد' });
-        if (specs.length < 6 && (!isLand || c.storage === 'دارد')) specs.push({ k: 'انباری', v: c.storage === 'دارد' ? 'دارد ✓' : 'ندارد' });
-
-        const gridCols = 2;
-        const gap = 18;
-        const cellW = (innerW - cardPad * 2 - gap) / gridCols;
-        const cellH = 88;
-        const visibleSpecs = specs.slice(0, 6);
-
-        visibleSpecs.forEach((sp, idx) => {
-          const row = Math.floor(idx / gridCols);
-          const col = idx % gridCols;
-          const bx = W - padX - cardPad - cellW - col * (cellW + gap);
-          const by = iy + row * (cellH + gap);
-          if (by + cellH > curY + cardH - 30) return;
-
-          roundRectPath(ctx, bx, by, cellW, cellH, 20);
-          ctx.fillStyle = th.pillBg;
-          ctx.fill();
-          ctx.strokeStyle = th.pillBd;
-          ctx.lineWidth = 1.5;
-          ctx.stroke();
-
-          ctx.fillStyle = th.muted;
-          ctx.font = '600 24px Vazirmatn, Tahoma, sans-serif';
-          ctx.textAlign = 'right';
-          ctx.fillText(sp.k, bx + cellW - 22, by + 29);
+          ctx.font = 'bold 25px Vazirmatn, Tahoma, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(isRent ? 'شرایط رهن و اجاره' : 'قیمت کل ملک', W / 2, iy + 34);
 
           ctx.fillStyle = th.text;
-          drawFitText(ctx, sp.v, bx + cellW - 22, by + 61, cellW - 44, 28, 20, 'bold', 'right');
-        });
+          drawFitText(ctx, priceMain, W / 2, iy + (priceSub ? 82 : 84), innerW - cp * 2 - 40, 50, 30, 'bold', 'center');
+          if (priceSub) {
+            ctx.fillStyle = th.muted;
+            drawFitText(ctx, priceSub, W / 2, iy + 128, innerW - cp * 2 - 40, 26, 20, '600', 'center');
+          }
+          iy += priceH + 24;
 
-        const rowsUsed = Math.ceil(visibleSpecs.length / gridCols);
-        iy += rowsUsed * (cellH + gap) + 12;
+          // Spec Grid
+          if (specs.length > 0) {
+            const cols = specs.length >= 5 ? 3 : 2;
+            const gap = 14;
+            const cellW = (innerW - cp * 2 - gap * (cols - 1)) / cols;
+            const cellH = 82;
+            specs.forEach((sp, idx) => {
+              const row = Math.floor(idx / cols);
+              const col = idx % cols;
+              const bx = W - padX - cp - cellW - col * (cellW + gap);
+              const by = iy + row * (cellH + gap);
+              if (by + cellH > curY + cardH - 22) return;
+              roundRectPath(ctx, bx, by, cellW, cellH, 18);
+              ctx.fillStyle = th.pillBg; ctx.fill();
+              ctx.strokeStyle = th.pillBd; ctx.lineWidth = 1.5; ctx.stroke();
 
-        // Safe optional tagline inside remaining card space
-        const tagline = cleanText($('stTagline').value);
-        if (tagline && iy + 46 < curY + cardH - 18) {
+              drawStoryIcon(ctx, sp.icon, bx + cellW - 28, by + cellH / 2, 28, th.accent);
+              ctx.fillStyle = th.muted;
+              ctx.font = '600 20px Vazirmatn, Tahoma, sans-serif';
+              ctx.textAlign = 'right';
+              ctx.fillText(sp.k, bx + cellW - 54, by + 26);
+              ctx.fillStyle = th.text;
+              drawFitText(ctx, sp.v, bx + cellW - 54, by + 56, cellW - 68, 24, 17, 'bold', 'right');
+            });
+            iy += Math.ceil(specs.length / cols) * (cellH + gap) + 10;
+          }
+
+          // Highlights strip + Description Box in remaining space
+          if (highlights && iy + 54 < curY + cardH - 20) {
+            roundRectPath(ctx, padX + cp, iy, innerW - cp * 2, 52, 16);
+            ctx.fillStyle = th.pillBg; ctx.fill();
+            ctx.strokeStyle = th.pillBd; ctx.lineWidth = 1.5; ctx.stroke();
+            ctx.fillStyle = th.accent;
+            drawFitText(ctx, `★ ${highlights}`, W / 2, iy + 27, innerW - cp * 2 - 28, 23, 17, 'bold', 'center');
+            iy += 66;
+          }
+
+          const remH = curY + cardH - 24 - iy;
+          if (descText && remH >= 88) {
+            roundRectPath(ctx, padX + cp, iy, innerW - cp * 2, remH, 22);
+            ctx.fillStyle = th.pillBg; ctx.fill();
+            ctx.strokeStyle = th.cardBd; ctx.lineWidth = 1.5; ctx.stroke();
+            // Right accent bar
+            roundRectPath(ctx, W - padX - cp - 8, iy + 18, 6, remH - 36, 3);
+            ctx.fillStyle = th.accent; ctx.fill();
+
+            ctx.fillStyle = th.accent;
+            ctx.font = 'bold 23px Vazirmatn, Tahoma, sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillText('توضیحات و مزایای ملک:', W - padX - cp - 28, iy + 32);
+
+            const maxL = Math.max(1, Math.min(4, Math.floor((remH - 64) / 36)));
+            ctx.fillStyle = th.text;
+            ctx.font = '500 24px Vazirmatn, Tahoma, sans-serif';
+            const dLines = wrapRtlMultiLines(ctx, descText, innerW - cp * 2 - 56, maxL);
+            dLines.forEach((ln, li) => {
+              ctx.fillText(ln, W - padX - cp - 28, iy + 72 + li * 38);
+            });
+          }
+
+        // ==================== LAYOUT 2: GLASS FULLBLEED ====================
+        } else if (layout === 'glass') {
+          if (storyPhotos.length > 1) {
+            // Extra thumbnails tucked neatly top-left over the hero photo
+            const tw = 152, thH = 114, tg = 14;
+            storyPhotos.slice(1).forEach((p, idx) => {
+              const tx = padX + idx * (tw + tg);
+              drawCoverImage(ctx, p.img, tx, 180, tw, thH, 20);
+              roundRectPath(ctx, tx, 180, tw, thH, 20);
+              ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 3; ctx.stroke();
+            });
+          }
+
+          if (badgeText && storyPhotos.length > 0) {
+            ctx.font = 'bold 28px Vazirmatn, Tahoma, sans-serif';
+            const bw = Math.min(360, Math.max(160, ctx.measureText(badgeText).width + 54));
+            roundRectPath(ctx, W - padX - bw, 184, bw, 58, 29);
+            ctx.fillStyle = th.accent; ctx.fill();
+            ctx.fillStyle = th.accentInk;
+            drawFitText(ctx, badgeText, W - padX - bw / 2, 214, bw - 24, 28, 20, 'bold', 'center');
+          }
+
+          const panelTop = storyPhotos.length > 0 ? 640 : 206;
+          const panelH = footerTop - panelTop - 26;
+          roundRectPath(ctx, padX, panelTop, innerW, panelH, 38);
+          ctx.fillStyle = th.glassBg; ctx.fill();
+          ctx.strokeStyle = th.glassBd; ctx.lineWidth = 3; ctx.stroke();
+
+          const gp = 40;
+          let gy = panelTop + 48;
+          if (storyPhotos.length === 0) {
+            ctx.fillStyle = th.accent;
+            ctx.font = 'bold 25px Vazirmatn, Tahoma, sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillText(badgeText ? `★ ${badgeText}` : (isRent ? 'پیشنهاد ویژه رهن و اجاره' : 'پیشنهاد ویژه فروش'), W - padX - gp, gy);
+            gy += 46;
+          }
+
+          ctx.fillStyle = th.text;
+          drawFitText(ctx, titleTxt, W - padX - gp, gy, innerW - gp * 2, 50, 32, 'bold', 'right');
+          gy += 54;
+
+          drawStoryIcon(ctx, 'pin', W - padX - gp - 14, gy, 28, th.accent);
           ctx.fillStyle = th.muted;
-          ctx.font = '600 28px Vazirmatn, Tahoma, sans-serif';
-          const tagLines = wrapRtlLines(ctx, `✨ ${tagline}`, innerW - cardPad * 2).slice(0, 2);
+          drawFitText(ctx, safeAddr, W - padX - gp - 44, gy, innerW - gp * 2 - 50, 28, 20, '600', 'right');
+          gy += 46;
+
+          // Glass Price Box
+          const gPriceH = priceSub ? 148 : 118;
+          roundRectPath(ctx, padX + gp, gy, innerW - gp * 2, gPriceH, 24);
+          ctx.fillStyle = th.priceBg; ctx.fill();
+          ctx.strokeStyle = th.priceBd; ctx.lineWidth = 2.5; ctx.stroke();
+          ctx.fillStyle = th.text;
+          drawFitText(ctx, priceMain, W / 2, gy + (priceSub ? 56 : 60), innerW - gp * 2 - 36, 50, 30, 'bold', 'center');
+          if (priceSub) {
+            ctx.fillStyle = th.accent;
+            drawFitText(ctx, priceSub, W / 2, gy + 108, innerW - gp * 2 - 36, 26, 20, 'bold', 'center');
+          }
+          gy += gPriceH + 24;
+
+          // Compact Spec Pills (3 cols)
+          if (specs.length > 0) {
+            const cols = 3;
+            const gap = 14;
+            const cw = (innerW - gp * 2 - gap * 2) / cols;
+            const ch = 80;
+            specs.forEach((sp, idx) => {
+              const rIdx = Math.floor(idx / cols);
+              const cIdx = idx % cols;
+              const bx = W - padX - gp - cw - cIdx * (cw + gap);
+              const by = gy + rIdx * (ch + gap);
+              if (by + ch > panelTop + panelH - 22) return;
+              roundRectPath(ctx, bx, by, cw, ch, 18);
+              ctx.fillStyle = th.pillBg; ctx.fill();
+              ctx.strokeStyle = th.pillBd; ctx.lineWidth = 1.5; ctx.stroke();
+              ctx.fillStyle = th.muted;
+              ctx.font = '600 20px Vazirmatn, Tahoma, sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText(sp.k, bx + cw / 2, by + 26);
+              ctx.fillStyle = th.text;
+              drawFitText(ctx, sp.v, bx + cw / 2, by + 56, cw - 20, 24, 17, 'bold', 'center');
+            });
+            gy += Math.ceil(specs.length / cols) * (ch + gap) + 14;
+          }
+
+          if (highlights && gy + 50 < panelTop + panelH - 24) {
+            ctx.fillStyle = th.accent;
+            drawFitText(ctx, highlights, W / 2, gy + 18, innerW - gp * 2, 24, 18, 'bold', 'center');
+            gy += 46;
+          }
+
+          const remG = panelTop + panelH - 26 - gy;
+          if (descText && remG >= 72) {
+            roundRectPath(ctx, padX + gp, gy, innerW - gp * 2, remG, 20);
+            ctx.fillStyle = th.pillBg; ctx.fill();
+            ctx.fillStyle = th.accent;
+            roundRectPath(ctx, W - padX - gp - 8, gy + 14, 6, remG - 28, 3);
+            ctx.fill();
+            ctx.fillStyle = th.text;
+            ctx.font = '500 24px Vazirmatn, Tahoma, sans-serif';
+            ctx.textAlign = 'right';
+            const maxGL = Math.max(1, Math.min(4, Math.floor((remG - 24) / 38)));
+            const gLines = wrapRtlMultiLines(ctx, descText, innerW - gp * 2 - 44, maxGL);
+            const startY = gy + (remG - (gLines.length - 1) * 38) / 2;
+            gLines.forEach((ln, li) => ctx.fillText(ln, W - padX - gp - 26, startY + li * 38));
+          }
+
+        // ==================== LAYOUT 3: MAGAZINE EDITORIAL ====================
+        } else {
+          // Big Headline + Address first
+          ctx.fillStyle = th.text;
+          drawFitText(ctx, titleTxt, W - padX, curY + 26, innerW, 56, 34, 'bold', 'right');
+          curY += 68;
+
+          drawStoryIcon(ctx, 'pin', W - padX - 14, curY + 6, 28, th.accent);
+          ctx.fillStyle = th.muted;
+          drawFitText(ctx, safeAddr, W - padX - 44, curY + 6, innerW - 50, 29, 21, '600', 'right');
+          curY += 40;
+
+          // Thin accent divider
+          ctx.fillStyle = th.accent;
+          ctx.fillRect(W - padX - 180, curY, 180, 4);
+          ctx.fillStyle = th.cardBd;
+          ctx.fillRect(padX, curY + 1, innerW - 190, 2);
+          curY += 26;
+
+          if (storyPhotos.length > 0) {
+            const mPH = 430;
+            drawPhotoStage(ctx, storyPhotos, padX, curY, innerW, mPH, 22, th.cardBd, '', th);
+            curY += mPH + 24;
+          }
+
+          // Price Block
+          const mpH = priceSub ? 152 : 122;
+          roundRectPath(ctx, padX, curY, innerW, mpH, 22);
+          ctx.fillStyle = th.priceBg; ctx.fill();
+          ctx.strokeStyle = th.priceBd; ctx.lineWidth = 2.5; ctx.stroke();
+          ctx.fillStyle = th.accent;
+          ctx.font = 'bold 24px Vazirmatn, Tahoma, sans-serif';
           ctx.textAlign = 'center';
-          tagLines.forEach((ln) => {
-            if (iy + 24 < curY + cardH - 16) {
-              ctx.fillText(ln, W / 2, iy + 18);
-              iy += 42;
+          ctx.fillText(isRent ? 'رهن و اجاره' : 'ارزش کل ملک', W / 2, curY + 34);
+          ctx.fillStyle = th.text;
+          drawFitText(ctx, priceMain, W / 2, curY + (priceSub ? 82 : 80), innerW - 44, 52, 30, 'bold', 'center');
+          if (priceSub) {
+            ctx.fillStyle = th.muted;
+            drawFitText(ctx, priceSub, W / 2, curY + 124, innerW - 44, 25, 19, '600', 'center');
+          }
+          curY += mpH + 22;
+
+          // Structured Spec Table
+          if (specs.length > 0) {
+            const cols = 2;
+            const rowH = 74;
+            const rowsCnt = Math.ceil(specs.length / cols);
+            const tblH = rowsCnt * rowH;
+            if (curY + tblH < footerTop - 30) {
+              roundRectPath(ctx, padX, curY, innerW, tblH, 20);
+              ctx.fillStyle = th.cardBg; ctx.fill();
+              ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2; ctx.stroke();
+              const cw = innerW / 2;
+              specs.forEach((sp, idx) => {
+                const rIdx = Math.floor(idx / 2);
+                const cIdx = idx % 2;
+                const bx = cIdx === 0 ? padX + cw : padX;
+                const by = curY + rIdx * rowH;
+                if (rIdx > 0) {
+                  ctx.fillStyle = th.pillBd;
+                  ctx.fillRect(padX + 16, by, innerW - 32, 1.5);
+                }
+                if (cIdx === 0) {
+                  ctx.fillStyle = th.pillBd;
+                  ctx.fillRect(padX + cw, by + 12, 1.5, rowH - 24);
+                }
+                drawStoryIcon(ctx, sp.icon, bx + cw - 34, by + rowH / 2, 26, th.accent);
+                ctx.fillStyle = th.muted;
+                ctx.font = '600 22px Vazirmatn, Tahoma, sans-serif';
+                ctx.textAlign = 'right';
+                ctx.fillText(sp.k, bx + cw - 62, by + rowH / 2);
+                ctx.fillStyle = th.text;
+                drawFitText(ctx, sp.v, bx + 22, by + rowH / 2, cw - 150, 24, 18, 'bold', 'left');
+              });
+              curY += tblH + 22;
             }
-          });
+          }
+
+          if (highlights && curY + 52 < footerTop - 24) {
+            roundRectPath(ctx, padX, curY, innerW, 50, 14);
+            ctx.fillStyle = th.pillBg; ctx.fill();
+            ctx.strokeStyle = th.pillBd; ctx.lineWidth = 1.5; ctx.stroke();
+            ctx.fillStyle = th.accent;
+            drawFitText(ctx, highlights, W / 2, curY + 26, innerW - 32, 23, 18, 'bold', 'center');
+            curY += 64;
+          }
+
+          const remM = footerTop - 24 - curY;
+          if (descText && remM >= 80) {
+            roundRectPath(ctx, padX, curY, innerW, remM, 20);
+            ctx.fillStyle = th.cardBg; ctx.fill();
+            ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2; ctx.stroke();
+            roundRectPath(ctx, W - padX - 10, curY + 18, 6, remM - 36, 3);
+            ctx.fillStyle = th.accent; ctx.fill();
+
+            ctx.fillStyle = th.accent;
+            ctx.font = 'bold 24px Vazirmatn, Tahoma, sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillText('توضیحات تکمیلی:', W - padX - 30, curY + 34);
+
+            ctx.fillStyle = th.text;
+            ctx.font = '500 25px Vazirmatn, Tahoma, sans-serif';
+            const maxML = Math.max(1, Math.min(5, Math.floor((remM - 64) / 40)));
+            const mLines = wrapRtlMultiLines(ctx, descText, innerW - 60, maxML);
+            mLines.forEach((ln, li) => ctx.fillText(ln, W - padX - 30, curY + 76 + li * 40));
+          }
         }
 
-        // 5. Bottom Footer Contact Bar (Agent/Office ONLY - Never Owner!)
-        const footerH = 166;
-        roundRectPath(ctx, padX, footerTop, innerW, footerH, 34);
-        ctx.fillStyle = th.footerBg;
-        ctx.fill();
-        ctx.strokeStyle = th.cardBd;
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
-
-        const agentName = cleanText($('stAgentName').value) || 'املاک اطلس';
-        const agentPhone = normalizePhone($('stAgentPhone').value);
-
-        ctx.fillStyle = th.muted;
-        ctx.font = '600 26px Vazirmatn, Tahoma, sans-serif';
-        ctx.textAlign = 'right';
-        ctx.fillText('جهت هماهنگی و بازدید تماس بگیرید', W - padX - 36, footerTop + 56);
-
-        ctx.fillStyle = th.text;
-        drawFitText(ctx, agentName, W - padX - 36, footerTop + 108, 460, 38, 26, 'bold', 'right');
-
-        const phoneText = agentPhone ? `\u2066${agentPhone}\u2069 📞` : '📩 پیام در دایرکت';
-        ctx.font = 'bold 34px Vazirmatn, Tahoma, sans-serif';
-        const pBtnW = Math.min(410, Math.max(290, ctx.measureText(phoneText).width + 64));
-        roundRectPath(ctx, padX + 28, footerTop + 36, pBtnW, 94, 26);
-        ctx.fillStyle = th.accent;
-        ctx.fill();
-        ctx.fillStyle = th.accentInk;
-        ctx.textAlign = 'center';
-        drawFitText(ctx, phoneText, padX + 28 + pBtnW / 2, footerTop + 84, pBtnW - 28, 34, 24, 'bold', 'center');
+        // ---- Bottom Agency Dock ----
+        drawStoryFooterBar(ctx, W, padX, innerW, footerTop, th);
 
         ctx.restore();
       }
@@ -2881,8 +3555,9 @@
           setTimeout(() => URL.revokeObjectURL(url), 1200);
           showToast('عکس استوری دانلود شد');
         } catch {
-          // If external image tainted canvas, retry cleanly without external photo
-          storyImgObj = null;
+          // If external image tainted canvas, keep local gallery photos and retry cleanly
+          storyPhotos = storyPhotos.filter((p) => p.isBlob);
+          renderStoryThumbs();
           renderStoryCanvas();
           const blob = await canvasToPngBlob($('storyCanvas'));
           const url = URL.createObjectURL(blob);
