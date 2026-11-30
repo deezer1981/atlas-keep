@@ -144,9 +144,16 @@
       display: grid; place-items: center; color: #fff;
       box-shadow: 0 2px 6px rgba(245, 158, 11, 0.35);
     }
+    .search-form {
+      flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; margin: 0;
+    }
     .search-input {
       flex: 1; min-width: 0; border: 0; outline: 0; background: transparent;
       font-size: 14px; padding: 6px 4px;
+    }
+    .secret-masked {
+      -webkit-text-security: disc;
+      text-security: disc;
     }
     .search-input::placeholder { color: var(--text-3); }
     .icon-btn {
@@ -257,7 +264,7 @@
       font-size: 15px; font-weight: 800; color: var(--text); line-height: 1.35;
     }
     .card-subprice {
-      font-size: 11.5px; color: var(--text-2); font-weight: 500;
+      font-size: 12px; color: var(--text); opacity: 0.78; font-weight: 600;
     }
     .card-specs {
       font-size: 12.5px; font-weight: 600; color: var(--text);
@@ -599,10 +606,12 @@
           <path d="M12 3L3 10.5V20a1 1 0 0 0 1 1h5.5v-6h5v6H20a1 1 0 0 0 1-1v-9.5L12 3z"/>
         </svg>
       </div>
-      <input id="searchInput" class="search-input" type="search" placeholder="جستجو در کد، آدرس، متراژ، قیمت، مالک..." autocomplete="off" />
-      <button id="clearSearchBtn" class="icon-btn hidden" title="پاک کردن جستجو" aria-label="پاک کردن جستجو">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>
-      </button>
+      <form class="search-form" role="search" autocomplete="off" onsubmit="return false;">
+        <input id="searchInput" name="atlas_card_search_q" class="search-input" type="search" placeholder="جستجو در کد، آدرس، متراژ، قیمت، مالک..." autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" />
+        <button id="clearSearchBtn" type="button" class="icon-btn hidden" title="پاک کردن جستجو" aria-label="پاک کردن جستجو">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </form>
       <button id="viewToggleBtn" class="icon-btn" title="تغییر نمای ستونی / فهرستی" aria-label="تغییر نما"></button>
       <button id="themeToggleBtn" class="icon-btn" title="تم روشن / تیره" aria-label="تم"></button>
       <button id="importOpenBtn" class="icon-btn" title="اتصال شیت، وارد کردن و بک‌آپ" aria-label="اتصال شیت، وارد کردن و بک‌آپ">
@@ -850,12 +859,12 @@
           </div>
           <div class="field">
             <label for="gsUrlInput">لینک Web App اسکریپت Google Sheets (/exec)</label>
-            <input id="gsUrlInput" type="url" class="input ltr-num" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" />
+            <input id="gsUrlInput" name="atlas_gs_endpoint" type="url" class="input ltr-num" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" />
           </div>
           <div class="field">
             <label for="gsSecretInput">رمز امنیتی (Secret Token)</label>
             <div class="gs-secret-row">
-              <input id="gsSecretInput" type="password" class="input ltr-num" placeholder="رمز دلخواه مطابق کد Apps Script" autocomplete="off" />
+              <input id="gsSecretInput" name="atlas_gs_token" type="text" class="input ltr-num secret-masked" placeholder="رمز دلخواه مطابق کد Apps Script" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" />
               <button type="button" id="gsToggleSecretBtn" class="btn btn-sm" title="نمایش / مخفی کردن رمز" aria-label="نمایش یا مخفی کردن رمز">👁</button>
             </div>
           </div>
@@ -1143,6 +1152,16 @@
               <input id="stInsta" class="input ltr-num" placeholder="@atlas.amlak" />
             </div>
           </div>
+          <div class="grid-2">
+            <div class="field">
+              <label>آدرس سایت (اختیاری)</label>
+              <input id="stSite" class="input ltr-num" placeholder="atlasamlak.ir" />
+            </div>
+            <div class="field">
+              <label>یوتیوب (اختیاری)</label>
+              <input id="stYoutube" class="input ltr-num" placeholder="@atlasamlak" />
+            </div>
+          </div>
           <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-top:2px;">
             <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;">
               <input id="stShowCode" type="checkbox" checked style="width:16px;height:16px;accent-color:var(--accent);" />
@@ -1222,6 +1241,8 @@
         storyAgentName: 'املاک اطلس',
         storyAgentPhone: '',
         storyInsta: '',
+        storySite: '',
+        storyYoutube: '',
         sheetSyncUrl: '',
         sheetSyncSecret: '',
         sheetAutoPull: true,
@@ -1589,6 +1610,15 @@
           try { localStorage.setItem(SHEET_KEY, JSON.stringify(bestSheetCfg)); } catch {}
           try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch {}
         }
+
+        if (isSheetExecSearchNoise(prefs.search)) {
+          prefs.search = '';
+          try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch {}
+        }
+      }
+
+      function isSheetExecSearchNoise(v) {
+        return /^https?:\/\/script\.google\.com\/macros\//i.test(cleanText(v));
       }
 
       // ---- Card Formatting & Filtering ----
@@ -3094,9 +3124,12 @@
       }
 
       async function saveSheetInputsToPrefs(explicit = false) {
-        const nextUrl = cleanText($('gsUrlInput').value);
-        const nextSec = cleanText($('gsSecretInput').value);
+        const nextUrlRaw = cleanText($('gsUrlInput').value);
+        const nextSecRaw = cleanText($('gsSecretInput').value);
         const nextAuto = $('gsAutoPullCheck').checked;
+        // Passive events (blur/pagehide/change) must never erase an already saved URL/secret if an input glitches empty
+        const nextUrl = (!explicit && !nextUrlRaw && prefs.sheetSyncUrl) ? prefs.sheetSyncUrl : nextUrlRaw;
+        const nextSec = (!explicit && !nextSecRaw && prefs.sheetSyncSecret) ? prefs.sheetSyncSecret : nextSecRaw;
         const changed = nextUrl !== (prefs.sheetSyncUrl || '') ||
           nextSec !== (prefs.sheetSyncSecret || '') ||
           nextAuto !== (prefs.sheetAutoPull !== false);
@@ -3242,7 +3275,7 @@
         $('fileImportInput').value = '';
         $('gsUrlInput').value = prefs.sheetSyncUrl || '';
         $('gsSecretInput').value = prefs.sheetSyncSecret || '';
-        $('gsSecretInput').type = 'password';
+        $('gsSecretInput').classList.add('secret-masked');
         $('gsAutoPullCheck').checked = prefs.sheetAutoPull !== false;
         updateStorageWarningUi();
         updateImportButtonsVisibility();
@@ -3260,9 +3293,28 @@
         }
       }
 
+      function scrubSearchAutofill() {
+        const inp = $('searchInput');
+        if (!inp) return;
+        if (isSheetExecSearchNoise(inp.value)) {
+          inp.value = '';
+          if (isSheetExecSearchNoise(prefs.search)) {
+            prefs.search = '';
+            saveAllData();
+          }
+          renderAll();
+        }
+      }
+
       // ---- Event Wiring ----
       function wireEvents() {
         $('searchInput').addEventListener('input', (e) => {
+          if (isSheetExecSearchNoise(e.target.value)) {
+            e.target.value = '';
+            prefs.search = '';
+            renderAll();
+            return;
+          }
           prefs.search = e.target.value;
           saveAllData();
           renderAll();
@@ -3552,8 +3604,7 @@
         $('gsSecretInput').addEventListener('paste', () => setTimeout(() => saveSheetInputsToPrefs(false), 0));
         $('gsAutoPullCheck').addEventListener('change', () => saveSheetInputsToPrefs(true));
         $('gsToggleSecretBtn').addEventListener('click', () => {
-          const inp = $('gsSecretInput');
-          inp.type = inp.type === 'password' ? 'text' : 'password';
+          $('gsSecretInput').classList.toggle('secret-masked');
         });
         $('gsSaveBtn').addEventListener('click', saveSheetSettingsExplicit);
         $('gsPullBtn').addEventListener('click', async () => {
@@ -3732,6 +3783,16 @@
         });
         $('stInsta').addEventListener('input', () => {
           prefs.storyInsta = cleanText($('stInsta').value);
+          saveAllData();
+          renderStoryCanvas();
+        });
+        $('stSite').addEventListener('input', () => {
+          prefs.storySite = cleanText($('stSite').value);
+          saveAllData();
+          renderStoryCanvas();
+        });
+        $('stYoutube').addEventListener('input', () => {
+          prefs.storyYoutube = cleanText($('stYoutube').value);
           saveAllData();
           renderStoryCanvas();
         });
@@ -4090,8 +4151,11 @@
           ctx.stroke();
           ctx.restore();
 
-          ctx.fillStyle = th.muted;
-          drawFitText(ctx, subTxt, x + w / 2, y + 168, w - 48, 29, 20, '600', 'center');
+          ctx.save();
+          ctx.globalAlpha *= 0.88;
+          ctx.fillStyle = th.text;
+          drawFitText(ctx, subTxt, x + w / 2, y + 168, w - 48, 31, 21, 'bold', 'center');
+          ctx.restore();
         }
         if (anim) {
           const sp1 = shimmerProg(anim, 2.3, 0.95);
@@ -4164,6 +4228,26 @@
           ctx.stroke();
           ctx.beginPath();
           ctx.arc(cx + r * 0.48, cy - r * 0.48, r * 0.11, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (kind === 'web') {
+          ctx.beginPath();
+          ctx.arc(cx, cy, r * 0.82, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, r * 0.38, r * 0.82, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(cx - r * 0.80, cy);
+          ctx.lineTo(cx + r * 0.80, cy);
+          ctx.stroke();
+        } else if (kind === 'youtube') {
+          roundRectPath(ctx, cx - r * 0.92, cy - r * 0.64, r * 1.84, r * 1.28, r * 0.34);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(cx - r * 0.22, cy - r * 0.32);
+          ctx.lineTo(cx + r * 0.36, cy);
+          ctx.lineTo(cx - r * 0.22, cy + r * 0.32);
+          ctx.closePath();
           ctx.fill();
         } else if (kind === 'area') {
           roundRectPath(ctx, cx - r * 0.82, cy - r * 0.82, r * 1.64, r * 1.64, r * 0.22);
@@ -4654,6 +4738,8 @@
         $('stAgentName').value = card.agent || prefs.storyAgentName || 'املاک اطلس';
         $('stAgentPhone').value = card.agentPhone || prefs.storyAgentPhone || '';
         $('stInsta').value = prefs.storyInsta || '';
+        $('stSite').value = prefs.storySite || '';
+        $('stYoutube').value = prefs.storyYoutube || '';
         $('stShowCode').checked = !!card.code;
         $('stShowSpecs').checked = true;
 
@@ -4861,6 +4947,22 @@
         });
       }
 
+      function formatSocialHandle(raw, kind) {
+        let s = cleanText(raw).replace(/\s+/g, '');
+        if (!s) return '';
+        s = s.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/+$/, '');
+        if (kind === 'insta') {
+          s = s.replace(/^(instagram\.com|instagr\.am)\//i, '');
+          return s.startsWith('@') || s.includes('/') ? s : '@' + s;
+        }
+        if (kind === 'youtube') {
+          s = s.replace(/^(youtube\.com|youtu\.be)\//i, '');
+          if (!s) return '';
+          return s.startsWith('@') || s.includes('/') ? s : '@' + s;
+        }
+        return s;
+      }
+
       function drawStoryFooterBar(ctx, W, padX, innerW, footerTop, th, anim) {
         const footerH = 180;
         const seg = animSeg(anim, 1.85, 0.65);
@@ -4874,22 +4976,13 @@
 
           const agentName = sanitizeStoryUserText($('stAgentName').value) || 'املاک اطلس';
           const agentPhone = normalizePhone($('stAgentPhone').value);
-          const instaRaw = cleanText($('stInsta').value).replace(/\s+/g, '');
-          const insta = instaRaw ? (instaRaw.startsWith('@') ? instaRaw : '@' + instaRaw) : '';
-
-          ctx.fillStyle = th.muted;
-          ctx.font = storyFont('600', 24);
-          ctx.textAlign = 'right';
-          ctx.fillText('جهت هماهنگی و بازدید تماس بگیرید', W - padX - 36, footerTop + (insta ? 42 : 58));
-
-          ctx.fillStyle = th.text;
-          drawFitText(ctx, agentName, W - padX - 36, footerTop + (insta ? 92 : 114), 480, 38, 26, 'bold', 'right');
-
-          if (insta) {
-            drawStoryIcon(ctx, 'insta', W - padX - 50, footerTop + 142, 26, th.accent);
-            ctx.fillStyle = th.accent;
-            drawFitText(ctx, `\u2066${insta}\u2069`, W - padX - 76, footerTop + 142, 430, 26, 20, 'bold', 'right');
-          }
+          const insta = formatSocialHandle($('stInsta').value, 'insta');
+          const site = formatSocialHandle($('stSite').value, 'web');
+          const youtube = formatSocialHandle($('stYoutube').value, 'youtube');
+          const socials = [];
+          if (insta) socials.push({ kind: 'insta', text: insta });
+          if (site) socials.push({ kind: 'web', text: site });
+          if (youtube) socials.push({ kind: 'youtube', text: youtube });
 
           const phoneText = agentPhone ? `\u2066${agentPhone}\u2069` : 'پیام در دایرکت';
           let phoneFontSize = 34;
@@ -4906,6 +4999,56 @@
           const btnX = padX + 26;
           const btnY = footerTop + 40;
           const btnH = 100;
+
+          const rightEdge = W - padX - 36;
+          const rightColW = Math.max(410, rightEdge - (btnX + pBtnW + 22));
+          const multiSocial = socials.length > 1;
+
+          ctx.fillStyle = th.muted;
+          ctx.font = storyFont('600', multiSocial ? 20 : 24);
+          ctx.textAlign = 'right';
+          ctx.fillText('جهت هماهنگی و بازدید تماس بگیرید', rightEdge, footerTop + (socials.length === 0 ? 58 : (multiSocial ? 30 : 42)));
+
+          ctx.fillStyle = th.text;
+          drawFitText(
+            ctx,
+            agentName,
+            rightEdge,
+            footerTop + (socials.length === 0 ? 114 : (multiSocial ? 70 : 92)),
+            rightColW,
+            multiSocial ? 34 : 38,
+            24,
+            'bold',
+            'right'
+          );
+
+          const drawSocialItem = (item, xRight, yMid, maxW, fs) => {
+            const icSize = Math.round(fs * 0.96);
+            drawStoryIcon(ctx, item.kind, xRight - icSize * 0.52, yMid, icSize, th.accent);
+            ctx.fillStyle = th.accent;
+            const textRight = xRight - icSize - 8;
+            drawFitText(ctx, `\u2066${item.text}\u2069`, textRight, yMid, Math.max(60, maxW - icSize - 8), fs, 16, 'bold', 'right');
+          };
+
+          if (socials.length === 1) {
+            drawSocialItem(socials[0], rightEdge, footerTop + 142, rightColW, 26);
+          } else if (socials.length === 2) {
+            ctx.font = storyFont('bold', 22);
+            const w0 = ctx.measureText(socials[0].text).width + 36;
+            const w1 = ctx.measureText(socials[1].text).width + 36;
+            if (w0 + w1 + 18 <= rightColW) {
+              drawSocialItem(socials[0], rightEdge, footerTop + 132, w0, 22);
+              drawSocialItem(socials[1], rightEdge - w0 - 18, footerTop + 132, rightColW - w0 - 18, 22);
+            } else {
+              drawSocialItem(socials[0], rightEdge, footerTop + 114, rightColW, 22);
+              drawSocialItem(socials[1], rightEdge, footerTop + 150, rightColW, 22);
+            }
+          } else if (socials.length === 3) {
+            const halfW = Math.floor((rightColW - 16) / 2);
+            drawSocialItem(socials[0], rightEdge, footerTop + 114, halfW, 21);
+            drawSocialItem(socials[1], rightEdge - halfW - 16, footerTop + 114, halfW, 21);
+            drawSocialItem(socials[2], rightEdge, footerTop + 150, rightColW, 21);
+          }
 
           // Subtle gentle CTA pulse at t~3.4s and t~dur-1.5s
           let ctaPulse = 1;
@@ -5018,23 +5161,77 @@
           ctx.fillStyle = botVig;
           ctx.fillRect(0, 480, W, heroPhotoH - 480);
           ctx.restore();
+
+          if (anim) {
+            ctx.save();
+            const gMotes = [
+              { x: 180, y: 1380, r: 9, spd: 14, ph: 0.4 },
+              { x: 460, y: 1520, r: 12, spd: 11, ph: 1.9 },
+              { x: 760, y: 1440, r: 8, spd: 16, ph: 3.1 },
+              { x: 930, y: 1580, r: 11, spd: 12, ph: 4.5 }
+            ];
+            gMotes.forEach((m) => {
+              const my = 1280 + ((m.y - 1280 - anim.t * m.spd) % 580 + 580) % 580;
+              const mx = m.x + Math.sin(anim.t * 0.45 + m.ph) * 18;
+              ctx.globalAlpha = 0.045 + 0.02 * Math.sin(anim.t * 0.6 + m.ph);
+              ctx.fillStyle = th.accent;
+              ctx.beginPath(); ctx.arc(mx, my, m.r, 0, Math.PI * 2); ctx.fill();
+            });
+            ctx.restore();
+          }
         } else {
-          const orbDx = anim ? Math.sin(anim.t * 0.7) * 28 : 0;
-          const orbDy = anim ? Math.cos(anim.t * 0.55) * 24 : 0;
+          const orbDx = anim ? Math.sin(anim.t * 0.38) * 38 : 0;
+          const orbDy = anim ? Math.cos(anim.t * 0.30) * 30 : 0;
+          const orbPulse1 = anim ? Math.sin(anim.t * 0.42) * 26 : 0;
+          const orbPulse2 = anim ? Math.cos(anim.t * 0.36) * 30 : 0;
+
           ctx.fillStyle = th.orb1;
-          ctx.beginPath(); ctx.arc(920 + orbDx, 210 + orbDy, 380, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(920 + orbDx, 210 + orbDy, 380 + orbPulse1, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = th.orb2;
-          ctx.beginPath(); ctx.arc(150 - orbDx, 1520 - orbDy, 440, 0, Math.PI * 2); ctx.fill();
-          // Subtle architectural grid lines
+          ctx.beginPath(); ctx.arc(150 - orbDx, 1520 - orbDy, 440 + orbPulse2, 0, Math.PI * 2); ctx.fill();
+
+          // Gentle mid-canvas ambient glow
           ctx.save();
-          ctx.strokeStyle = th.isLight ? 'rgba(0,0,0,0.035)' : 'rgba(255,255,255,0.035)';
+          ctx.globalAlpha = 0.32;
+          ctx.fillStyle = th.orb1;
+          const midX = 520 + (anim ? Math.cos(anim.t * 0.28) * 55 : 0);
+          const midY = 920 + (anim ? Math.sin(anim.t * 0.24) * 45 : 0);
+          ctx.beginPath(); ctx.arc(midX, midY, 270 + orbPulse1 * 0.6, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+
+          // Subtle architectural grid lines with calm continuous drift
+          ctx.save();
+          ctx.strokeStyle = th.isLight ? 'rgba(0,0,0,0.036)' : 'rgba(255,255,255,0.038)';
           ctx.lineWidth = 1.5;
-          for (let gx = 120; gx < W; gx += 180) {
+          const gShiftX = anim ? ((anim.t * 14) % 180) : 0;
+          const gShiftY = anim ? ((anim.t * 10) % 180) : 0;
+          for (let gx = -60 + gShiftX; gx < W + 180; gx += 180) {
             ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
           }
-          for (let gy = 180; gy < H; gy += 180) {
+          for (let gy = gShiftY; gy < H + 180; gy += 180) {
             ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
           }
+          ctx.restore();
+
+          // Soft calm ambient light motes (non-cluttered, 4%–7.5% opacity)
+          ctx.save();
+          const motes = [
+            { x: 140, y: 310, r: 9, spd: 13, ph: 0.2 },
+            { x: 890, y: 490, r: 12, spd: 11, ph: 1.4 },
+            { x: 310, y: 760, r: 7, spd: 16, ph: 2.3 },
+            { x: 780, y: 1030, r: 13, spd: 10, ph: 3.6 },
+            { x: 190, y: 1290, r: 10, spd: 14, ph: 4.4 },
+            { x: 640, y: 1470, r: 8, spd: 15, ph: 5.1 },
+            { x: 920, y: 1640, r: 11, spd: 12, ph: 2.9 }
+          ];
+          motes.forEach((m) => {
+            const tNow = anim ? anim.t : 0;
+            const my = ((m.y - tNow * m.spd) % H + H) % H;
+            const mx = m.x + Math.sin(tNow * 0.42 + m.ph) * 22;
+            ctx.globalAlpha = 0.045 + (anim ? 0.025 * Math.sin(tNow * 0.55 + m.ph) : 0);
+            ctx.fillStyle = th.accent;
+            ctx.beginPath(); ctx.arc(mx, my, m.r, 0, Math.PI * 2); ctx.fill();
+          });
           ctx.restore();
         }
 
@@ -6312,6 +6509,10 @@
         $('searchInput').value = prefs.search || '';
         wireEvents();
         renderAll();
+        scrubSearchAutofill();
+        setTimeout(scrubSearchAutofill, 250);
+        setTimeout(scrubSearchAutofill, 900);
+        window.addEventListener('pageshow', scrubSearchAutofill);
         if (prefs.applyFontToApp) ensureStoryFontLoaded(getStoryFontId());
         registerSW();
 
