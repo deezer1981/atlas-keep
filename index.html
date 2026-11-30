@@ -506,6 +506,43 @@
       height: 100%; width: 0%; background: linear-gradient(90deg, #10b981, #fbbf24);
       border-radius: 999px; transition: width 0.08s linear;
     }
+    .sync-cluster {
+      display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+    .sync-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 3px 9px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text-2); font-size: 11.5px; font-weight: 600; cursor: pointer;
+    }
+    .sync-pill:hover { background: var(--surface-2); color: var(--text); }
+    .sync-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); flex-shrink: 0;
+    }
+    .sync-dot.ok { background: #10b981; }
+    .sync-dot.busy { background: #f59e0b; animation: pulseDot 1s infinite; }
+    .sync-dot.err { background: var(--danger); }
+    @keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+    .sync-mini-btn {
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      border-radius: 999px; padding: 3px 9px; font-size: 11.5px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .sync-mini-btn:hover { background: var(--surface-2); }
+    .sync-mini-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .ro-badge {
+      font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+      background: var(--emerald-bg); color: var(--emerald);
+    }
+    .badge-dot.ok { background: #10b981; }
+    .badge-dot.err { background: var(--danger); }
+    .gs-guide-ol {
+      padding-inline-start: 18px; margin: 8px 0;
+      display: flex; flex-direction: column; gap: 5px;
+      font-size: 12px; line-height: 1.65; color: var(--text-2);
+    }
+    .gs-secret-row { display: flex; align-items: center; gap: 6px; }
+    .gs-secret-row .input { flex: 1; min-width: 0; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -523,7 +560,7 @@
       </button>
       <button id="viewToggleBtn" class="icon-btn" title="تغییر نمای ستونی / فهرستی" aria-label="تغییر نما"></button>
       <button id="themeToggleBtn" class="icon-btn" title="تم روشن / تیره" aria-label="تم"></button>
-      <button id="importOpenBtn" class="icon-btn" title="وارد کردن و بک‌آپ" aria-label="وارد کردن و بک‌آپ">
+      <button id="importOpenBtn" class="icon-btn" title="اتصال شیت، وارد کردن و بک‌آپ" aria-label="اتصال شیت، وارد کردن و بک‌آپ">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
           <polyline points="7 10 12 15 17 10"/>
@@ -544,7 +581,13 @@
     <div id="autoSwitchBanner" class="notice-banner hidden"></div>
     <div id="statusSummary" class="status-line hidden">
       <span id="countText"></span>
-      <span id="offlineTag">ذخیره آفلاین روی دستگاه</span>
+      <div class="sync-cluster">
+        <button type="button" id="syncStatusBtn" class="sync-pill" title="تنظیمات اتصال به Google Sheets">
+          <span id="syncDot" class="sync-dot"></span>
+          <span id="offlineTag">ذخیره آفلاین روی دستگاه</span>
+        </button>
+        <button type="button" id="quickSyncNowBtn" class="sync-mini-btn hidden" title="دریافت فایل‌های جدید از شیت">🔄 همگام‌سازی</button>
+      </div>
     </div>
 
     <div id="pinnedSection" class="hidden">
@@ -745,13 +788,56 @@
   <div id="importModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="modal-head">
-        <span class="modal-title">وارد کردن فایل و بک‌آپ آفلاین</span>
+        <span class="modal-title">اتصال شیت، وارد کردن و بک‌آپ</span>
         <button id="impCloseBtn" class="icon-btn" title="بستن">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>
         </button>
       </div>
       <div class="modal-body">
-        <label class="drop-zone" for="fileImportInput">
+        <!-- Read-Only Live Google Sheets Sync -->
+        <div id="sheetSyncSection" class="st-section-box">
+          <div class="st-section-head">
+            <span>☁️ اتصال زنده به Google Sheets</span>
+            <span class="ro-badge">فقط خواندن</span>
+          </div>
+          <div style="font-size:12px;color:var(--text-2);line-height:1.6;">
+            تنظیمات فقط روی گوشی خودتان ذخیره می‌شود و در سورس اپ قرار نمی‌گیرد. حتی پس از بستن دسترسی عمومی شیت هم با رمز امنیتی کار می‌کند؛ فعلاً هیچ تغییری به شیت ارسال نمی‌شود (رنگ، پین و یادداشت‌های گوشی محفوظ می‌مانند).
+          </div>
+          <div class="field">
+            <label for="gsUrlInput">لینک Web App اسکریپت Google Sheets (/exec)</label>
+            <input id="gsUrlInput" type="url" class="input ltr-num" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="gsSecretInput">رمز امنیتی (Secret Token)</label>
+            <div class="gs-secret-row">
+              <input id="gsSecretInput" type="password" class="input ltr-num" placeholder="رمز دلخواه مطابق کد Apps Script" autocomplete="off" />
+              <button type="button" id="gsToggleSecretBtn" class="btn btn-sm" title="نمایش / مخفی کردن رمز" aria-label="نمایش یا مخفی کردن رمز">👁</button>
+            </div>
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;padding:2px 2px;">
+            <input id="gsAutoPullCheck" type="checkbox" checked style="width:16px;height:16px;accent-color:var(--accent);" />
+            <span>دریافت خودکار از شیت هنگام باز شدن اپ (در صورت اتصال اینترنت)</span>
+          </label>
+          <div class="grid-2">
+            <button type="button" id="gsPullBtn" class="btn btn-primary btn-sm">⬇️ دریافت الان از شیت</button>
+            <button type="button" id="gsTestBtn" class="btn btn-sm">🔌 تست اتصال</button>
+          </div>
+          <div id="gsSyncStatusBox" class="notice-banner hidden" style="margin:0;"></div>
+          <button type="button" id="gsDisconnectBtn" class="btn btn-sm btn-danger hidden">قطع اتصال شیت (پاک کردن لینک از گوشی)</button>
+
+          <details id="gsGuideDetails" style="font-size:12.5px;border-top:1px solid var(--border);padding-top:8px;">
+            <summary style="cursor:pointer;font-weight:700;color:var(--text-2);padding:2px 0;">راهنمای ۱ دقیقه‌ای ساخت لینک فقط‌خواندن (بدون دسترسی عمومی به شیت)</summary>
+            <ol class="gs-guide-ol">
+              <li><b>برای تداخل‌نداشتن با ربات تلگرام:</b> وارد <b>script.google.com</b> شوید و یک پروژه جدید بسازید (تا به اسکریپت فعلی شیت دست نخورد).</li>
+              <li>دکمه زیر را بزنید تا کد <b>فقط‌خواندن</b> همراه با رمز اختصاصی کپی شود؛ در خط اول آن (<code>ATLAS_SHEET_ID</code>) آیدی شیت خودتان را بگذارید. <span style="opacity:0.85;">(اگر در اسکریپت متصل به خود شیت می‌گذارید، خط اول را خالی بگذارید و به‌جای جایگزین کردن <code>doGet</code>، فقط فراخوانی <code>atlasReadOnlyGet_</code> را اول تابع فعلی اضافه کنید.)</span></li>
+              <li>از منوی <b>Deploy &gt; New deployment</b> نوع را <b>Web app</b> بگذارید؛ <b>Execute as</b> روی <b>Me</b> و <b>Who has access</b> روی <b>Anyone</b> باشد، سپس Deploy کنید.</li>
+              <li>لینک خروجی (منتهی به <code>/exec</code>) را در کادر بالا قرار دهید. حالا حتی با بستن لینک عمومی شیت هم اپ فایل‌ها را می‌خواند.</li>
+            </ol>
+            <button type="button" id="gsCopyScriptBtn" class="btn btn-sm" style="width:100%;">📋 کپی کد Google Apps Script (فقط خواندن)</button>
+          </details>
+        </div>
+
+        <label id="fileDropZone" class="drop-zone" for="fileImportInput">
           <div style="font-size:24px;margin-bottom:4px;">📥</div>
           <div style="font-size:13.5px;font-weight:800;margin-bottom:4px;">انتخاب فایل از گوشی یا کامپیوتر</div>
           <div style="font-size:12px;color:var(--text-2);line-height:1.5;">
@@ -1004,8 +1090,16 @@
         storyDuration: 8,
         storyAgentName: 'املاک اطلس',
         storyAgentPhone: '',
-        storyInsta: ''
+        storyInsta: '',
+        sheetSyncUrl: '',
+        sheetSyncSecret: '',
+        sheetAutoPull: true,
+        lastSheetSyncAt: '',
+        lastSheetSyncText: ''
       };
+      let sheetSyncBusy = false;
+      let sheetSyncState = 'idle'; // 'idle' | 'busy' | 'ok' | 'err'
+      let sheetSyncMsg = '';
       let openPaletteId = null;
       let editingId = null;
       let modalDraft = null;
@@ -1185,9 +1279,13 @@
       }
 
       async function loadAllData() {
+        let hasLsPrefs = false;
         try {
           const p = localStorage.getItem(PREF_KEY);
-          if (p) prefs = { ...prefs, ...JSON.parse(p) };
+          if (p) {
+            prefs = { ...prefs, ...JSON.parse(p) };
+            hasLsPrefs = true;
+          }
         } catch {}
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
@@ -1200,6 +1298,17 @@
           const db = await openDb();
           const tx = db.transaction(STORE_NAME, 'readonly');
           const store = tx.objectStore(STORE_NAME);
+          if (!hasLsPrefs) {
+            const dbPrefs = await new Promise((res) => {
+              const r = store.get('prefs');
+              r.onsuccess = () => res(r.result);
+              r.onerror = () => res(null);
+            });
+            if (dbPrefs && typeof dbPrefs === 'object') {
+              prefs = { ...prefs, ...dbPrefs };
+              try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch {}
+            }
+          }
           const dbCards = await new Promise((res) => {
             const r = store.get('cards');
             r.onsuccess = () => res(r.result);
@@ -1374,8 +1483,9 @@
           ? '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>'
           : '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="11" width="7" height="10" rx="1.5"/></svg>';
 
-        $('emptyDot').classList.toggle('hidden', cards.length > 0);
+        $('emptyDot').classList.toggle('hidden', cards.length > 0 && !prefs.sheetSyncUrl && sheetSyncState !== 'err');
         $('clearSearchBtn').classList.toggle('hidden', !prefs.search);
+        updateSyncUi();
       }
 
       function renderFilters() {
@@ -1607,14 +1717,16 @@
             </div>
             <h2 class="empty-title">دفتر کارت‌های املاک خالی است</h2>
             <p class="empty-desc">
-              فایل‌های فروش و رهن و اجاره را یک‌بار از فایل بک‌آپ <b>JSON</b>، اکسل <b>XLSX</b> یا <b>CSV</b> وارد کنید تا همیشه کاملاً آفلاین روی گوشی داشته باشید.
+              فایل‌های فروش و رهن و اجاره را مستقیم از <b>Google Sheets</b> (فقط خواندن) دریافت کنید یا از فایل <b>JSON / XLSX / CSV</b> وارد نمایید تا همیشه آفلاین روی گوشی داشته باشید.
             </p>
             <div class="btn-stack">
-              <button type="button" class="btn btn-primary" id="emptyImportBtn">📥 وارد کردن فایل‌ها (JSON / XLSX / CSV)</button>
+              <button type="button" class="btn btn-primary" id="emptySheetBtn">☁️ اتصال به Google Sheets (فقط خواندن)</button>
+              <button type="button" class="btn" id="emptyImportBtn">📥 وارد کردن فایل‌ها (JSON / XLSX / CSV)</button>
               <button type="button" class="btn" id="emptyAddBtn">➕ ثبت فایل جدید</button>
             </div>
           `;
-          $('emptyImportBtn').onclick = openImportModal;
+          $('emptySheetBtn').onclick = () => openImportModal('sheet');
+          $('emptyImportBtn').onclick = () => openImportModal('file');
           $('emptyAddBtn').onclick = () => openCardModal(null);
         } else if (filtered.length === 0) {
           emptyBox.classList.remove('hidden');
@@ -2340,11 +2452,490 @@
         $('clearAllBtn').classList.toggle('hidden', cards.length === 0);
       }
 
-      function openImportModal() {
+      // ---- Read-Only Google Sheets Sync (Zero Write-Back) ----
+      function formatSyncTimeFa(iso) {
+        if (!iso) return '';
+        try {
+          return new Date(iso).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
+        } catch {
+          return '';
+        }
+      }
+
+      function generateLocalSecret() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+        const buf = new Uint8Array(16);
+        if (window.crypto && crypto.getRandomValues) {
+          crypto.getRandomValues(buf);
+        } else {
+          for (let i = 0; i < buf.length; i++) buf[i] = Math.floor(Math.random() * 256);
+        }
+        return 'atlas_' + Array.from(buf, (b) => chars[b % chars.length]).join('');
+      }
+
+      function buildAtlasReadOnlyScript(secretVal) {
+        const sec = JSON.stringify(secretVal || 'CHANGE_THIS_SECRET');
+        return [
+          '// === Atlas Keep: Read-Only Google Sheets Endpoint ===',
+          '// این اسکریپت فقط «خواندنی» است و هیچ دستوری برای تغییر، افزودن یا حذف در شیت ندارد.',
+          '// توصیه: در script.google.com یک پروژه جدید بسازید (تا اسکریپت فعلی ربات تغییر نکند)',
+          '// و آیدی شیت خود را در ATLAS_SHEET_ID قرار دهید.',
+          "const ATLAS_SHEET_ID = ''; // در پروژه جدا: آیدی شیت را بگذارید | در اسکریپت متصل به شیت: خالی بماند",
+          `const ATLAS_READ_SECRET = ${sec}; // رمز امنیتی اختصاصی اپ`,
+          "const ATLAS_TABS = ['فروش', 'رهن و اجاره'];",
+          '',
+          'function doGet(e) {',
+          '  return atlasReadOnlyGet_(e);',
+          '}',
+          '',
+          '// اگر این کد را کنار اسکریپت فعلی ربات می‌گذارید، به جای تغییر دادن کل doGet،',
+          '// فقط خط زیر را در ابتدای تابع doGet فعلی‌تان اضافه کنید:',
+          "// if (e && e.parameter && (e.parameter.action === 'atlas_read' || e.parameter.action === 'atlas_ping')) return atlasReadOnlyGet_(e);",
+          'function atlasReadOnlyGet_(e) {',
+          '  const p = (e && e.parameter) || {};',
+          "  const secret = String(p.secret || '').trim();",
+          "  if (!ATLAS_READ_SECRET || ATLAS_READ_SECRET === 'CHANGE_THIS_SECRET') {",
+          "    return atlasJsonOut_({ ok: false, error: 'please_set_secret_in_script' });",
+          '  }',
+          '  if (secret !== ATLAS_READ_SECRET) {',
+          "    return atlasJsonOut_({ ok: false, error: 'unauthorized' });",
+          '  }',
+          '',
+          '  let ss;',
+          '  try {',
+          '    ss = ATLAS_SHEET_ID',
+          '      ? SpreadsheetApp.openById(ATLAS_SHEET_ID)',
+          '      : SpreadsheetApp.getActiveSpreadsheet();',
+          '  } catch (err) {',
+          "    return atlasJsonOut_({ ok: false, error: 'cannot_open_sheet' });",
+          '  }',
+          "  if (!ss) return atlasJsonOut_({ ok: false, error: 'sheet_not_found' });",
+          '',
+          "  const action = String(p.action || 'atlas_read').trim();",
+          "  if (action === 'atlas_ping' || action === 'ping') {",
+          '    const foundTabs = ATLAS_TABS.filter((name) => !!ss.getSheetByName(name));',
+          '    return atlasJsonOut_({',
+          '      ok: true,',
+          "      mode: 'read-only',",
+          '      sheetTitle: ss.getName(),',
+          '      tabs: foundTabs',
+          '    });',
+          '  }',
+          '',
+          '  const tabsData = {};',
+          '  let totalRows = 0;',
+          '  ATLAS_TABS.forEach((tabName) => {',
+          '    const sh = ss.getSheetByName(tabName);',
+          '    if (!sh) return;',
+          '    const values = sh.getDataRange().getDisplayValues();',
+          '    if (!values || values.length < 2) {',
+          '      tabsData[tabName] = [];',
+          '      return;',
+          '    }',
+          "    const headers = values[0].map((h) => String(h || '').replace(/\\s+/g, ' ').trim());",
+          '    const rows = [];',
+          '    for (let r = 1; r < values.length; r++) {',
+          '      const rowArr = values[r];',
+          '      const obj = {};',
+          '      let hasAny = false;',
+          '      for (let c = 0; c < headers.length; c++) {',
+          '        const key = headers[c];',
+          '        if (!key) continue;',
+          "        const val = String(rowArr[c] == null ? '' : rowArr[c]).trim();",
+          "        if (val !== '') {",
+          '          hasAny = true;',
+          '          if (!(key in obj)) obj[key] = val;',
+          '        }',
+          '      }',
+          '      if (hasAny) rows.push(obj);',
+          '    }',
+          '    tabsData[tabName] = rows;',
+          '    totalRows += rows.length;',
+          '  });',
+          '',
+          '  return atlasJsonOut_({',
+          '    ok: true,',
+          "    mode: 'read-only',",
+          '    sheetTitle: ss.getName(),',
+          '    totalRows: totalRows,',
+          '    fetchedAt: new Date().toISOString(),',
+          '    tabs: tabsData',
+          '  });',
+          '}',
+          '',
+          'function atlasJsonOut_(obj) {',
+          '  return ContentService',
+          '    .createTextOutput(JSON.stringify(obj))',
+          '    .setMimeType(ContentService.MimeType.JSON);',
+          '}'
+        ].join('\n');
+      }
+
+      function validateSheetUrl(raw) {
+        const url = cleanText(raw);
+        if (!url) return { ok: false, error: 'لطفاً ابتدا لینک Web App شیت را وارد کنید' };
+        let parsed;
+        try {
+          parsed = new URL(url);
+        } catch {
+          return { ok: false, error: 'فرمت لینک معتبر نیست (باید با https:// شروع شود)' };
+        }
+        if (parsed.protocol !== 'https:' && parsed.hostname !== 'localhost' && parsed.hostname !== '127.0.0.1') {
+          return { ok: false, error: 'لینک شیت باید با https:// باشد' };
+        }
+        if (parsed.hostname === 'script.google.com' && !parsed.pathname.endsWith('/exec')) {
+          return { ok: false, error: 'لینک باید آدرس خروجی Deploy باشد که به /exec ختم می‌شود' };
+        }
+        return { ok: true, url: parsed.toString() };
+      }
+
+      function buildSheetEndpointUrl(baseUrl, action, secret) {
+        const u = new URL(baseUrl);
+        u.searchParams.set('action', action);
+        if (secret) u.searchParams.set('secret', secret);
+        u.searchParams.set('_t', String(Date.now()));
+        return u.toString();
+      }
+
+      function mapSheetErrorMessage(errCode) {
+        switch (errCode) {
+          case 'unauthorized':
+            return 'رمز امنیتی (Secret) با کد Google Apps Script مطابقت ندارد.';
+          case 'please_set_secret_in_script':
+            return 'در کد Apps Script هنوز رمز امنیتی اختصاصی تنظیم نشده است.';
+          case 'cannot_open_sheet':
+            return 'اسکریپت نتوانست شیت را باز کند؛ آیدی ATLAS_SHEET_ID و دسترسی سازنده را بررسی کنید.';
+          case 'sheet_not_found':
+            return 'گوگل‌شیت پیدا نشد؛ اگر پروژه جدا ساخته‌اید ATLAS_SHEET_ID را پر کنید.';
+          default:
+            return errCode ? `خطا از شیت: ${errCode}` : 'خطای نامشخص در ارتباط با شیت';
+        }
+      }
+
+      async function fetchSheetJson(baseUrl, action, secret) {
+        const endpoint = buildSheetEndpointUrl(baseUrl, action, secret);
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 25000);
+        let res;
+        try {
+          res = await fetch(endpoint, { method: 'GET', redirect: 'follow', signal: ctrl.signal });
+        } catch (err) {
+          clearTimeout(timer);
+          if (err && err.name === 'AbortError') {
+            throw new Error('زمان انتظار تمام شد؛ اینترنت یا وضعیت Google Apps Script را بررسی کنید.');
+          }
+          throw new Error('خطای شبکه در اتصال به Google Sheets؛ اینترنت و دسترسی Anyone را بررسی کنید.');
+        }
+        clearTimeout(timer);
+
+        const rawText = await res.text();
+        if (!res.ok) {
+          throw new Error(`پاسخ ناموفق سرور (HTTP ${res.status})`);
+        }
+        let data;
+        try {
+          data = JSON.parse(rawText);
+        } catch {
+          throw new Error('پاسخ معتبر JSON دریافت نشد؛ در Deploy باید Execute as روی Me و Who has access روی Anyone باشد.');
+        }
+        if (!data || data.ok === false) {
+          throw new Error(mapSheetErrorMessage(data && data.error));
+        }
+        return data;
+      }
+
+      function extractCardsFromSheetPayload(data) {
+        const out = [];
+        if (data && data.tabs && typeof data.tabs === 'object') {
+          Object.keys(data.tabs).forEach((tabName) => {
+            const tabVal = data.tabs[tabName];
+            const forcedDeal = tabName === 'رهن و اجاره' || tabName.includes('رهن') ? 'رهن و اجاره'
+              : (tabName === 'فروش' || tabName.includes('فروش') ? 'فروش' : '');
+
+            let rowObjects = [];
+            if (Array.isArray(tabVal)) {
+              rowObjects = tabVal;
+            } else if (tabVal && Array.isArray(tabVal.headers) && Array.isArray(tabVal.rows)) {
+              const hdrs = tabVal.headers.map(cleanText);
+              rowObjects = tabVal.rows.map((cells) => {
+                const obj = {};
+                for (let c = 0; c < hdrs.length; c++) {
+                  if (hdrs[c] && !(hdrs[c] in obj) && cells[c] != null) obj[hdrs[c]] = cells[c];
+                }
+                return obj;
+              });
+            }
+
+            rowObjects.forEach((obj, idx) => {
+              if (!obj || typeof obj !== 'object') return;
+              const card = mapRowToCard(obj, forcedDeal, idx + 2);
+              if (card) out.push(card);
+            });
+          });
+        } else if (data && Array.isArray(data.items)) {
+          data.items.forEach((obj, idx) => {
+            if (!obj || typeof obj !== 'object') return;
+            const card = mapRowToCard(obj, '', idx + 2);
+            if (card) out.push(card);
+          });
+        }
+        return out;
+      }
+
+      function mergeSheetCardsReadOnly(incoming) {
+        const cardKey = (c) => c.code ? `${c.deal}|${c.code}` : (c.address ? `${c.deal}|addr|${c.address}` : `id|${c.id}`);
+        const sheetFields = [
+          'type', 'address', 'area', 'rooms', 'floor', 'parking', 'elevator', 'storage',
+          'priceMain', 'priceSub', 'docs', 'desc', 'phone', 'date', 'owner', 'status',
+          'agent', 'agentPhone'
+        ];
+        const mapByKey = new Map();
+        cards.forEach((c, idx) => mapByKey.set(cardKey(c), idx));
+
+        let added = 0;
+        let updated = 0;
+        let unchanged = 0;
+
+        incoming.forEach((inc) => {
+          const k = cardKey(inc);
+          if (mapByKey.has(k)) {
+            const idx = mapByKey.get(k);
+            const old = cards[idx];
+            const nextPinned = !!(old.pinned || inc.pinned);
+            const nextPhoto = inc.photo || old.photo || '';
+            const nextSlug = inc.slug || old.slug || '';
+
+            let changed = nextPinned !== !!old.pinned ||
+              nextPhoto !== (old.photo || '') ||
+              nextSlug !== (old.slug || '');
+            if (!changed) {
+              for (const f of sheetFields) {
+                if ((inc[f] || '') !== (old[f] || '')) {
+                  changed = true;
+                  break;
+                }
+              }
+            }
+
+            cards[idx] = {
+              ...inc,
+              id: old.id,
+              pinned: nextPinned,
+              photo: nextPhoto,
+              slug: nextSlug,
+              color: old.color && old.color !== 'default' ? old.color : (inc.color || 'default'),
+              labels: Array.isArray(old.labels) && old.labels.length ? old.labels : (inc.labels || []),
+              note: old.note || inc.note || '',
+              createdAt: old.createdAt || inc.createdAt
+            };
+            if (changed) updated++;
+            else unchanged++;
+          } else {
+            cards.push(inc);
+            mapByKey.set(k, cards.length - 1);
+            added++;
+          }
+        });
+
+        const activeCount = cards.filter((c) => !isArchivedStatus(c.status)).length;
+        if (activeCount === 0 && cards.length > 0) prefs.statusFilter = 'all';
+
+        return { added, updated, unchanged, total: incoming.length };
+      }
+
+      function updateSyncUi() {
+        const hasUrl = !!cleanText(prefs.sheetSyncUrl);
+        const dot = $('syncDot');
+        const label = $('offlineTag');
+        const quickBtn = $('quickSyncNowBtn');
+        const topDot = $('emptyDot');
+
+        if (dot && label) {
+          dot.classList.remove('ok', 'busy', 'err');
+          if (!hasUrl) {
+            label.textContent = 'ذخیره آفلاین (اتصال به شیت)';
+          } else if (sheetSyncBusy) {
+            dot.classList.add('busy');
+            label.textContent = 'در حال دریافت از شیت...';
+          } else if (!navigator.onLine) {
+            const t = formatSyncTimeFa(prefs.lastSheetSyncAt);
+            label.textContent = t ? `آفلاین · شیت ${t}` : 'آفلاین · متصل به شیت';
+          } else if (sheetSyncState === 'err') {
+            dot.classList.add('err');
+            label.textContent = 'خطا در اتصال شیت';
+          } else {
+            dot.classList.add('ok');
+            const t = formatSyncTimeFa(prefs.lastSheetSyncAt);
+            label.textContent = t ? `فقط‌خواندن شیت · ${t}` : 'متصل به شیت (فقط‌خواندن)';
+          }
+        }
+
+        if (quickBtn) {
+          quickBtn.classList.toggle('hidden', !hasUrl);
+          quickBtn.disabled = sheetSyncBusy;
+          quickBtn.textContent = sheetSyncBusy ? '⏳ در حال دریافت...' : '🔄 همگام‌سازی';
+        }
+
+        if (topDot) {
+          topDot.classList.remove('ok', 'err');
+          if (sheetSyncState === 'err' && hasUrl) {
+            topDot.classList.remove('hidden');
+            topDot.classList.add('err');
+          } else if (hasUrl && sheetSyncState === 'ok') {
+            topDot.classList.remove('hidden');
+            topDot.classList.add('ok');
+          } else {
+            topDot.classList.toggle('hidden', cards.length > 0);
+          }
+        }
+
+        const pullBtn = $('gsPullBtn');
+        const testBtn = $('gsTestBtn');
+        const discBtn = $('gsDisconnectBtn');
+        const statusBox = $('gsSyncStatusBox');
+        if (pullBtn) pullBtn.disabled = sheetSyncBusy;
+        if (testBtn) testBtn.disabled = sheetSyncBusy;
+        if (discBtn) {
+          const anyUrl = hasUrl || !!cleanText($('gsUrlInput')?.value);
+          discBtn.classList.toggle('hidden', !anyUrl);
+        }
+        if (statusBox) {
+          const msg = sheetSyncMsg || (hasUrl ? prefs.lastSheetSyncText : '');
+          if (msg) {
+            statusBox.textContent = msg;
+            statusBox.classList.remove('hidden');
+          } else {
+            statusBox.classList.add('hidden');
+          }
+        }
+      }
+
+      function saveSheetInputsToPrefs() {
+        prefs.sheetSyncUrl = cleanText($('gsUrlInput').value);
+        prefs.sheetSyncSecret = cleanText($('gsSecretInput').value);
+        prefs.sheetAutoPull = $('gsAutoPullCheck').checked;
+        saveAllData();
+        updateSyncUi();
+      }
+
+      async function testSheetConnection() {
+        saveSheetInputsToPrefs();
+        const chk = validateSheetUrl(prefs.sheetSyncUrl);
+        if (!chk.ok) {
+          sheetSyncState = 'err';
+          sheetSyncMsg = `⚠️ ${chk.error}`;
+          updateSyncUi();
+          showToast(chk.error);
+          return;
+        }
+        if (!navigator.onLine) {
+          showToast('اینترنت متصل نیست');
+          return;
+        }
+        sheetSyncBusy = true;
+        sheetSyncState = 'busy';
+        sheetSyncMsg = '⏳ در حال بررسی اتصال فقط‌خواندن به شیت...';
+        updateSyncUi();
+        try {
+          const data = await fetchSheetJson(chk.url, 'atlas_ping', prefs.sheetSyncSecret);
+          const tabsStr = Array.isArray(data.tabs) && data.tabs.length ? data.tabs.join(' و ') : 'تب‌های اصلی پیدا نشدند';
+          sheetSyncState = 'ok';
+          sheetSyncMsg = `✅ اتصال برقرار است: «${cleanText(data.sheetTitle) || 'Google Sheet'}» (${tabsStr}) — حالت فقط‌خواندن`;
+          showToast('اتصال فقط‌خواندن به شیت برقرار شد ✓');
+        } catch (err) {
+          sheetSyncState = 'err';
+          sheetSyncMsg = `❌ ${err.message || 'خطا در اتصال به شیت'}`;
+          showToast(err.message || 'اتصال برقرار نشد');
+        } finally {
+          sheetSyncBusy = false;
+          updateSyncUi();
+        }
+      }
+
+      async function pullFromSheet({ silent = false } = {}) {
+        if (sheetSyncBusy) return;
+        const urlToUse = cleanText(prefs.sheetSyncUrl);
+        const chk = validateSheetUrl(urlToUse);
+        if (!chk.ok) {
+          if (!silent) {
+            sheetSyncState = 'err';
+            sheetSyncMsg = `⚠️ ${chk.error}`;
+            updateSyncUi();
+            showToast(chk.error);
+          }
+          return;
+        }
+        if (!navigator.onLine) {
+          if (!silent) showToast('اینترنت متصل نیست؛ نسخه آفلاین روی دستگاه نمایش داده می‌شود');
+          return;
+        }
+
+        sheetSyncBusy = true;
+        sheetSyncState = 'busy';
+        if (!silent) sheetSyncMsg = '⏳ در حال دریافت فایل‌ها از Google Sheets...';
+        updateSyncUi();
+
+        try {
+          const data = await fetchSheetJson(chk.url, 'atlas_read', prefs.sheetSyncSecret);
+          const incoming = extractCardsFromSheetPayload(data);
+          if (!incoming.length) {
+            prefs.lastSheetSyncAt = new Date().toISOString();
+            prefs.lastSheetSyncText = '⚠️ شیت خوانده شد اما ردیف فایل معتبری در تب‌های فروش / رهن و اجاره پیدا نشد.';
+            sheetSyncState = 'ok';
+            sheetSyncMsg = prefs.lastSheetSyncText;
+            saveAllData();
+            if (!silent) showToast('ردیفی در شیت پیدا نشد');
+            return;
+          }
+
+          const res = mergeSheetCardsReadOnly(incoming);
+          prefs.lastSheetSyncAt = new Date().toISOString();
+          const tFa = formatSyncTimeFa(prefs.lastSheetSyncAt);
+          if (res.added > 0 || res.updated > 0) {
+            prefs.lastSheetSyncText = `✅ ساعت ${tFa}: ${res.added} جدید، ${res.updated} به‌روزرسانی شد (مجموع ${cards.length} کارت).`;
+            sheetSyncState = 'ok';
+            sheetSyncMsg = prefs.lastSheetSyncText;
+            saveAllData();
+            renderAll();
+            updateImportButtonsVisibility();
+            showToast(`☁️ از شیت دریافت شد: ${res.added} جدید، ${res.updated} آپدیت`);
+          } else {
+            prefs.lastSheetSyncText = `✅ ساعت ${tFa}: اطلاعات با شیت کاملاً به‌روز است (${cards.length} کارت).`;
+            sheetSyncState = 'ok';
+            sheetSyncMsg = prefs.lastSheetSyncText;
+            saveAllData();
+            if (!silent) showToast('همه فایل‌ها از قبل با شیت به‌روز هستند ✓');
+          }
+        } catch (err) {
+          sheetSyncState = 'err';
+          sheetSyncMsg = `❌ ${err.message || 'خطا در دریافت از شیت'}`;
+          if (!silent) showToast(err.message || 'خطا در دریافت از Google Sheets');
+        } finally {
+          sheetSyncBusy = false;
+          updateSyncUi();
+        }
+      }
+
+      function openImportModal(focusTarget) {
         $('importResultBox').classList.add('hidden');
         $('fileImportInput').value = '';
+        $('gsUrlInput').value = prefs.sheetSyncUrl || '';
+        $('gsSecretInput').value = prefs.sheetSyncSecret || '';
+        $('gsSecretInput').type = 'password';
+        $('gsAutoPullCheck').checked = prefs.sheetAutoPull !== false;
         updateImportButtonsVisibility();
+        updateSyncUi();
         $('importModal').classList.add('open');
+        if (focusTarget === 'sheet') {
+          setTimeout(() => {
+            $('sheetSyncSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            if (!prefs.sheetSyncUrl) $('gsUrlInput').focus();
+          }, 80);
+        } else if (focusTarget === 'file') {
+          setTimeout(() => {
+            $('fileDropZone').scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 80);
+        }
       }
 
       // ---- Event Wiring ----
@@ -2370,7 +2961,9 @@
           saveAllData();
           renderHeaderControls();
         });
-        $('importOpenBtn').addEventListener('click', openImportModal);
+        $('importOpenBtn').addEventListener('click', () => openImportModal());
+        $('syncStatusBtn').addEventListener('click', () => openImportModal('sheet'));
+        $('quickSyncNowBtn').addEventListener('click', () => pullFromSheet({ silent: false }));
         $('fabAddBtn').addEventListener('click', () => openCardModal(null));
 
         // Filter delegation
@@ -2616,11 +3209,55 @@
         });
         $('mSaveBtn').addEventListener('click', () => saveModalCard(false));
 
-        // Import Modal events
+        // Import Modal & Sheet Sync events
         $('impCloseBtn').addEventListener('click', () => $('importModal').classList.remove('open'));
         $('importModal').addEventListener('click', (e) => {
           if (e.target === $('importModal')) $('importModal').classList.remove('open');
         });
+        $('gsUrlInput').addEventListener('input', saveSheetInputsToPrefs);
+        $('gsSecretInput').addEventListener('input', saveSheetInputsToPrefs);
+        $('gsAutoPullCheck').addEventListener('change', saveSheetInputsToPrefs);
+        $('gsToggleSecretBtn').addEventListener('click', () => {
+          const inp = $('gsSecretInput');
+          inp.type = inp.type === 'password' ? 'text' : 'password';
+        });
+        $('gsPullBtn').addEventListener('click', () => {
+          saveSheetInputsToPrefs();
+          pullFromSheet({ silent: false });
+        });
+        $('gsTestBtn').addEventListener('click', testSheetConnection);
+        $('gsDisconnectBtn').addEventListener('click', () => {
+          if (!confirm('لینک و رمز اتصال شیت از حافظه این گوشی پاک شود؟ (کارت‌های ذخیره‌شده روی گوشی باقی می‌مانند)')) return;
+          prefs.sheetSyncUrl = '';
+          prefs.sheetSyncSecret = '';
+          prefs.lastSheetSyncAt = '';
+          prefs.lastSheetSyncText = '';
+          sheetSyncState = 'idle';
+          sheetSyncMsg = '';
+          $('gsUrlInput').value = '';
+          $('gsSecretInput').value = '';
+          saveAllData();
+          updateSyncUi();
+          showToast('اتصال شیت قطع شد؛ کارت‌های گوشی محفوظ ماندند');
+        });
+        $('gsCopyScriptBtn').addEventListener('click', () => {
+          let sec = cleanText($('gsSecretInput').value) || cleanText(prefs.sheetSyncSecret);
+          if (!sec) {
+            sec = generateLocalSecret();
+            $('gsSecretInput').value = sec;
+            prefs.sheetSyncSecret = sec;
+            saveAllData();
+          }
+          const scriptCode = buildAtlasReadOnlyScript(sec);
+          copyToClipboard(scriptCode, 'کد فقط‌خواندن Apps Script (همراه با رمز اختصاصی) کپی شد');
+        });
+        window.addEventListener('online', () => {
+          updateSyncUi();
+          if (prefs.sheetSyncUrl && prefs.sheetAutoPull !== false) {
+            pullFromSheet({ silent: true });
+          }
+        });
+        window.addEventListener('offline', updateSyncUi);
         $('fileImportInput').addEventListener('change', (e) => {
           const file = e.target.files && e.target.files[0];
           if (file) handleImportFile(file);
@@ -4607,6 +5244,10 @@
         const qs = new URLSearchParams(window.location.search);
         if (qs.get('new') === '1') openCardModal(null);
         else if (qs.get('import') === '1') openImportModal();
+
+        if (prefs.sheetSyncUrl && prefs.sheetAutoPull !== false && navigator.onLine) {
+          pullFromSheet({ silent: true });
+        }
       }
 
       init();
