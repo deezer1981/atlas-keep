@@ -1,4 +1,4 @@
-const CACHE_NAME = 'atlas-keep-v12';
+const CACHE_NAME = 'atlas-keep-v15';
 const CONFIG_CACHE = 'atlas-keep-config-v1';
 const ASSETS = [
   './',
@@ -6,7 +6,25 @@ const ASSETS = [
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
-  './icon-maskable-512.png'
+  './icon-maskable-512.png',
+  './fonts/Vazirmatn-Regular.woff2',
+  './fonts/Vazirmatn-Bold.woff2',
+  './fonts/BNazanin.woff2',
+  './fonts/BNazanin-Bold.woff2',
+  './fonts/Sahel.woff2',
+  './fonts/Sahel-Bold.woff2',
+  './fonts/Shabnam.woff2',
+  './fonts/Shabnam-Bold.woff2',
+  './fonts/Samim-Bold.woff2',
+  './fonts/Parastoo-Bold.woff2',
+  './fonts/Tanha.woff2',
+  './fonts/Lalezar.woff2',
+  './fonts/Gulzar.woff2',
+  './fonts/ElMessiri-Bold.woff2',
+  './fonts/Marhey-Bold.woff2',
+  './fonts/Baloo-Bold.woff2',
+  './fonts/Rubik-Bold.woff2',
+  './fonts/Amiri-Bold.woff2'
 ];
 
 self.addEventListener('install', (event) => {

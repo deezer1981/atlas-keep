@@ -12,7 +12,27 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <style>
+    @font-face { font-family: 'Vazirmatn'; src: url('./fonts/Vazirmatn-Regular.woff2') format('woff2'); font-weight: 100 500; font-style: normal; font-display: swap; }
+    @font-face { font-family: 'Vazirmatn'; src: url('./fonts/Vazirmatn-Bold.woff2') format('woff2'); font-weight: 600 900; font-style: normal; font-display: swap; }
+    @font-face { font-family: 'BNazanin'; src: url('./fonts/BNazanin.woff2') format('woff2'); font-weight: 100 500; font-style: normal; font-display: swap; }
+    @font-face { font-family: 'BNazanin'; src: url('./fonts/BNazanin-Bold.woff2') format('woff2'); font-weight: 600 900; font-style: normal; font-display: swap; }
+    @font-face { font-family: 'Sahel'; src: url('./fonts/Sahel.woff2') format('woff2'); font-weight: 100 500; font-style: normal; font-display: swap; }
+    @font-face { font-family: 'Sahel'; src: url('./fonts/Sahel-Bold.woff2') format('woff2'); font-weight: 600 900; font-style: normal; font-display: swap; }
+    @font-face { font-family: 'Shabnam'; src: url('./fonts/Shabnam.woff2') format('woff2'); font-weight: 100 500; font-style: normal; font-display: swap; }
+    @font-face { font-family: 'Shabnam'; src: url('./fonts/Shabnam-Bold.woff2') format('woff2'); font-weight: 600 900; font-style: normal; font-display: swap; }
+    @font-face { font-family: 'Samim'; src: url('./fonts/Samim-Bold.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; }
+    @font-face { font-family: 'Parastoo'; src: url('./fonts/Parastoo-Bold.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; }
+    @font-face { font-family: 'Tanha'; src: url('./fonts/Tanha.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; }
+    @font-face { font-family: 'Lalezar'; src: url('./fonts/Lalezar.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; }
+    @font-face { font-family: 'Gulzar'; src: url('./fonts/Gulzar.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; }
+    @font-face { font-family: 'ElMessiri'; src: url('./fonts/ElMessiri-Bold.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; }
+    @font-face { font-family: 'Marhey'; src: url('./fonts/Marhey-Bold.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; }
+    @font-face { font-family: 'Baloo'; src: url('./fonts/Baloo-Bold.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; }
+    @font-face { font-family: 'Rubik'; src: url('./fonts/Rubik-Bold.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; }
+    @font-face { font-family: 'Amiri'; src: url('./fonts/Amiri-Bold.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; }
+
     :root {
+      --app-font: 'Vazirmatn', Tahoma, system-ui, -apple-system, sans-serif;
       --bg: #f4f5f7;
       --surface: #ffffff;
       --surface-2: #f1f3f4;
@@ -101,7 +121,7 @@
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: Vazirmatn, "IRANSans", Tahoma, system-ui, -apple-system, sans-serif; min-height: 100vh; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--app-font); min-height: 100vh; }
     button, input, textarea, select { font: inherit; color: inherit; }
     a { color: inherit; text-decoration: none; }
 
@@ -446,26 +466,9 @@
     }
     .story-preview-wrap.zoomed .story-canvas { max-height: 70vh; }
     .slayout-bar {
-      display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
       background: rgba(128,128,128,0.10); padding: 4px; border-radius: 12px;
     }
-    @media (min-width: 520px) {
-      .slayout-bar { grid-template-columns: repeat(4, 1fr); }
-    }
-    .fab-group {
-      position: fixed; bottom: max(18px, env(safe-area-inset-bottom)); left: 18px; z-index: 45;
-      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-    }
-    .fab-group .fab { position: static; }
-    .fab-music {
-      height: 46px; padding: 0 14px; border-radius: 14px;
-      border: 1px solid var(--border); background: var(--surface); color: var(--text);
-      font-size: 13px; font-weight: 800; cursor: pointer;
-      display: flex; align-items: center; gap: 6px;
-      box-shadow: var(--shadow-md);
-    }
-    .fab-music:hover { background: var(--surface-2); }
-    .fab-music:active { transform: scale(0.96); }
     .st-audio-track {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
       padding: 7px 10px; border-radius: 10px;
@@ -629,16 +632,10 @@
     <div id="emptyState" class="empty-box hidden"></div>
   </main>
 
-  <div class="fab-group">
-    <button id="fabAddBtn" class="fab" aria-label="ثبت فایل جدید">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M12 5v14M5 12h14"/></svg>
-      <span>فایل جدید</span>
-    </button>
-    <button id="fabPhotoMusicBtn" class="fab-music" aria-label="ساخت استوری عکس و موزیک">
-      <span>🎵</span>
-      <span>عکس + موزیک</span>
-    </button>
-  </div>
+  <button id="fabAddBtn" class="fab" aria-label="ثبت فایل جدید">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M12 5v14M5 12h14"/></svg>
+    <span>فایل جدید</span>
+  </button>
 
   <!-- Card Editor / Viewer Modal -->
   <div id="cardModal" class="modal-backdrop" role="dialog" aria-modal="true">
@@ -929,20 +926,60 @@
           <button type="button" class="slayout-btn" data-slayout="luxury">🏛 کلاسیک لوکس</button>
           <button type="button" class="slayout-btn" data-slayout="glass">🪟 تمام‌صفحه شیشه‌ای</button>
           <button type="button" class="slayout-btn" data-slayout="magazine">📰 مجله‌ای مدرن</button>
-          <button type="button" class="slayout-btn" data-slayout="photo">🖼 فقط عکس خام</button>
         </div>
 
-        <div id="stThemePaletteRow" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;">
-          <button type="button" class="stheme-dot" data-stheme="gold"><span class="st-swatch" style="background:linear-gradient(135deg,#12141a,#fbbf24);"></span>طلایی شب</button>
-          <button type="button" class="stheme-dot" data-stheme="emerald"><span class="st-swatch" style="background:linear-gradient(135deg,#064e3b,#fde68a);"></span>زمردی</button>
-          <button type="button" class="stheme-dot" data-stheme="ivory"><span class="st-swatch" style="background:linear-gradient(135deg,#faf8f3,#d97706);"></span>سفید مجله‌ای</button>
-          <button type="button" class="stheme-dot" data-stheme="navy"><span class="st-swatch" style="background:linear-gradient(135deg,#0b1224,#38bdf8);"></span>سرمه‌ای</button>
-        </div>
-
-        <!-- Animation Controls (7-15s Video Story or Static Photo+Music) -->
         <div class="st-section-box">
           <div class="st-section-head">
-            <span>🎬 حرکت و مدت استوری ویدیویی</span>
+            <span>🎨 رنگ و تم استوری (۱۴ پالت متنوع)</span>
+          </div>
+          <div id="stThemePaletteRow" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;">
+            <button type="button" class="stheme-dot" data-stheme="gold"><span class="st-swatch" style="background:linear-gradient(135deg,#12141a,#fbbf24);"></span>طلایی شب</button>
+            <button type="button" class="stheme-dot" data-stheme="emerald"><span class="st-swatch" style="background:linear-gradient(135deg,#064e3b,#fde68a);"></span>زمردی</button>
+            <button type="button" class="stheme-dot" data-stheme="navy"><span class="st-swatch" style="background:linear-gradient(135deg,#0b1224,#38bdf8);"></span>سرمه‌ای</button>
+            <button type="button" class="stheme-dot" data-stheme="ruby"><span class="st-swatch" style="background:linear-gradient(135deg,#3f0e21,#fda4af);"></span>یاقوتی</button>
+            <button type="button" class="stheme-dot" data-stheme="royal"><span class="st-swatch" style="background:linear-gradient(135deg,#2e1065,#c4b5fd);"></span>بنفش سلطنتی</button>
+            <button type="button" class="stheme-dot" data-stheme="bronze"><span class="st-swatch" style="background:linear-gradient(135deg,#362214,#fdba74);"></span>برنز لوکس</button>
+            <button type="button" class="stheme-dot" data-stheme="teal"><span class="st-swatch" style="background:linear-gradient(135deg,#0f4c5c,#5eead4);"></span>فیروزه‌ای</button>
+            <button type="button" class="stheme-dot" data-stheme="charcoal"><span class="st-swatch" style="background:linear-gradient(135deg,#1f2328,#a3e635);"></span>ذغالی نئون</button>
+            <button type="button" class="stheme-dot" data-stheme="crimson"><span class="st-swatch" style="background:linear-gradient(135deg,#431a10,#fb923c);"></span>آجری گرم</button>
+            <button type="button" class="stheme-dot" data-stheme="ivory"><span class="st-swatch" style="background:linear-gradient(135deg,#faf8f3,#d97706);"></span>سفید مجله‌ای</button>
+            <button type="button" class="stheme-dot" data-stheme="pearl"><span class="st-swatch" style="background:linear-gradient(135deg,#f8fafc,#2563eb);"></span>مرواریدی آبی</button>
+            <button type="button" class="stheme-dot" data-stheme="sage"><span class="st-swatch" style="background:linear-gradient(135deg,#ecfdf5,#047857);"></span>نعنایی روشن</button>
+            <button type="button" class="stheme-dot" data-stheme="blush"><span class="st-swatch" style="background:linear-gradient(135deg,#fff1f2,#be185d);"></span>رزگلد روشن</button>
+            <button type="button" class="stheme-dot" data-stheme="sandlight"><span class="st-swatch" style="background:linear-gradient(135deg,#fdf8f1,#9a3412);"></span>کرم شنی</button>
+          </div>
+        </div>
+
+        <div class="st-section-box">
+          <div class="st-section-head">
+            <span>🔤 فونت استوری (۱۴ قلم خوانا و فانتزی)</span>
+            <label style="display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;cursor:pointer;color:var(--text-2);">
+              <input id="stApplyAppFontCheck" type="checkbox" style="width:14px;height:14px;accent-color:var(--accent);" />
+              <span>روی کل برنامه هم اعمال شود</span>
+            </label>
+          </div>
+          <div id="stFontPaletteRow" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;">
+            <button type="button" class="st-mini-pill" data-sfont="vazirmatn" style="font-family:'Vazirmatn',sans-serif;font-size:12.5px;">وزیرمتن <span style="opacity:0.65;font-size:10px;">(خوانا)</span></button>
+            <button type="button" class="st-mini-pill" data-sfont="bnazanin" style="font-family:'BNazanin','Vazirmatn',sans-serif;font-size:14px;">بی‌نازنین <span style="opacity:0.65;font-size:10.5px;">(رسمی)</span></button>
+            <button type="button" class="st-mini-pill" data-sfont="sahel" style="font-family:'Sahel','Vazirmatn',sans-serif;font-size:12.5px;">ساحل <span style="opacity:0.65;font-size:10px;">(خوانا)</span></button>
+            <button type="button" class="st-mini-pill" data-sfont="shabnam" style="font-family:'Shabnam','Vazirmatn',sans-serif;font-size:12.5px;">شبنم <span style="opacity:0.65;font-size:10px;">(ظریف)</span></button>
+            <button type="button" class="st-mini-pill" data-sfont="samim" style="font-family:'Samim','Vazirmatn',sans-serif;font-size:12.5px;">صمیم <span style="opacity:0.65;font-size:10px;">(مدرن)</span></button>
+            <button type="button" class="st-mini-pill" data-sfont="parastoo" style="font-family:'Parastoo','Vazirmatn',sans-serif;font-size:13px;">پرستو <span style="opacity:0.65;font-size:10px;">(کتابی)</span></button>
+            <button type="button" class="st-mini-pill" data-sfont="lalezar" style="font-family:'Lalezar','Vazirmatn',sans-serif;font-size:13.5px;">لاله‌زار <span style="opacity:0.65;font-size:10px;">(تیتر فانتزی)</span></button>
+            <button type="button" class="st-mini-pill" data-sfont="gulzar" style="font-family:'Gulzar','Vazirmatn',sans-serif;font-size:13.5px;">گلزار <span style="opacity:0.65;font-size:10px;">(نستعلیق)</span></button>
+            <button type="button" class="st-mini-pill" data-sfont="tanha" style="font-family:'Tanha','Vazirmatn',sans-serif;font-size:13px;">تنها <span style="opacity:0.65;font-size:10px;">(فانتزی خاص)</span></button>
+            <button type="button" class="st-mini-pill" data-sfont="elmessiri" style="font-family:'ElMessiri','Vazirmatn',sans-serif;font-size:12.5px;">المسیری <span style="opacity:0.65;font-size:10px;">(لوکس)</span></button>
+            <button type="button" class="st-mini-pill" data-sfont="marhey" style="font-family:'Marhey','Vazirmatn',sans-serif;font-size:12.5px;">مَرحی <span style="opacity:0.65;font-size:10px;">(فانتزی نرم)</span></button>
+            <button type="button" class="st-mini-pill" data-sfont="baloo" style="font-family:'Baloo','Vazirmatn',sans-serif;font-size:12.5px;">بالو <span style="opacity:0.65;font-size:10px;">(گرد فانتزی)</span></button>
+            <button type="button" class="st-mini-pill" data-sfont="rubik" style="font-family:'Rubik','Vazirmatn',sans-serif;font-size:12.5px;">روبیک <span style="opacity:0.65;font-size:10px;">(هندسی)</span></button>
+            <button type="button" class="st-mini-pill" data-sfont="amiri" style="font-family:'Amiri','Vazirmatn',sans-serif;font-size:13px;">امیری <span style="opacity:0.65;font-size:10px;">(نسخ)</span></button>
+          </div>
+        </div>
+
+        <!-- Animation Controls (5-10s Video Story or Static Card+Music) -->
+        <div class="st-section-box">
+          <div class="st-section-head">
+            <span>🎬 حالت و مدت استوری ویدیویی</span>
             <button type="button" id="stPlayBtn" class="btn btn-sm" style="padding:4px 10px;font-size:11.5px;">▶️ پخش پیش‌نمایش</button>
           </div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
@@ -950,13 +987,12 @@
               <button type="button" class="st-mini-pill" data-sanim="cinematic">🎞 سینمایی نرم</button>
               <button type="button" class="st-mini-pill" data-sanim="dynamic">⚡ پویا و مدرن</button>
               <button type="button" class="st-mini-pill" data-sanim="minimal">✨ مینیمال آرام</button>
-              <button type="button" class="st-mini-pill" data-sanim="static">🖼 ثابت (عکس+موزیک)</button>
+              <button type="button" class="st-mini-pill" data-sanim="static">🖼 عکس و موزیک (ثابت)</button>
             </div>
-            <div style="display:flex;gap:4px;flex-wrap:wrap;">
+            <div style="display:flex;gap:4px;">
+              <button type="button" class="st-mini-pill" data-sdur="5">۵ ثانیه</button>
               <button type="button" class="st-mini-pill" data-sdur="7">۷ ثانیه</button>
-              <button type="button" class="st-mini-pill" data-sdur="8">۸ ثانیه</button>
               <button type="button" class="st-mini-pill" data-sdur="10">۱۰ ثانیه</button>
-              <button type="button" class="st-mini-pill" data-sdur="15">۱۵ ثانیه</button>
             </div>
           </div>
         </div>
@@ -979,7 +1015,7 @@
             <input id="stAudioInput" type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac" class="hidden" />
           </div>
           <div id="stAudioEmptyHint" style="font-size:11.5px;color:var(--text-2);line-height:1.55;">
-            آهنگ دلخواه (MP3، M4A، WAV...) را از گوشی انتخاب کنید تا روی ویدیو یا عکس ثابت استوری گذاشته شود.
+            آهنگ دلخواه (MP3، M4A، WAV...) را از گوشی انتخاب کنید تا روی استوری ثابت یا ویدیویی قرار بگیرد.
           </div>
           <div id="stAudioControls" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
             <div class="st-audio-track">
@@ -1010,7 +1046,6 @@
           </div>
         </div>
 
-        <div id="stCardFieldsWrap" style="display:flex;flex-direction:column;gap:11px;">
         <!-- Main Card Content Inputs -->
         <div class="st-section-box">
           <div class="st-section-head">
@@ -1105,7 +1140,6 @@
             </label>
           </div>
         </div>
-        </div>
       </div>
       <div class="modal-foot">
         <div id="stProgWrap" class="st-prog-wrap hidden">
@@ -1167,8 +1201,10 @@
         search: '',
         storyLayout: 'luxury',
         storyTheme: 'gold',
+        storyFont: 'vazirmatn',
+        applyFontToApp: false,
         storyAnim: 'cinematic',
-        storyDuration: 8,
+        storyDuration: 7,
         storyAgentName: 'املاک اطلس',
         storyAgentPhone: '',
         storyInsta: '',
@@ -1189,7 +1225,6 @@
       let modalNavIds = [];
       let modalInitSnap = '';
       let storyCard = null;
-      let storyLayoutOverride = null;
       let storyPhotos = []; // [{ img, url, isBlob }]
       let storyAudio = null; // { fileName, audioBuffer, durationSec, startSec, volume, fade }
       let storyAudioCtx = null;
@@ -1693,6 +1728,7 @@
       // ---- Rendering ----
       function renderHeaderControls() {
         document.documentElement.setAttribute('data-theme', prefs.theme);
+        applyAppFont();
         const metaTheme = document.querySelector('meta[name="theme-color"]');
         if (metaTheme) metaTheme.setAttribute('content', prefs.theme === 'dark' ? '#202124' : '#f59e0b');
 
@@ -1944,13 +1980,11 @@
               <button type="button" class="btn btn-primary" id="emptySheetBtn">☁️ اتصال به Google Sheets (فقط خواندن)</button>
               <button type="button" class="btn" id="emptyImportBtn">📥 وارد کردن فایل‌ها (JSON / XLSX / CSV)</button>
               <button type="button" class="btn" id="emptyAddBtn">➕ ثبت فایل جدید</button>
-              <button type="button" class="btn" id="emptyPhotoMusicBtn">🎵 ساخت استوری عکس + موزیک</button>
             </div>
           `;
           $('emptySheetBtn').onclick = () => openImportModal('sheet');
           $('emptyImportBtn').onclick = () => openImportModal('file');
           $('emptyAddBtn').onclick = () => openCardModal(null);
-          $('emptyPhotoMusicBtn').onclick = () => openPhotoMusicStory();
         } else if (filtered.length === 0) {
           emptyBox.classList.remove('hidden');
           emptyBox.innerHTML = `
@@ -3239,7 +3273,6 @@
         $('syncStatusBtn').addEventListener('click', () => openImportModal('sheet'));
         $('quickSyncNowBtn').addEventListener('click', () => pullFromSheet({ silent: false }));
         $('fabAddBtn').addEventListener('click', () => openCardModal(null));
-        $('fabPhotoMusicBtn').addEventListener('click', () => openPhotoMusicStory());
 
         // Filter delegation
         $('statusFilterRow').addEventListener('click', (e) => {
@@ -3620,14 +3653,8 @@
         });
         document.querySelectorAll('[data-slayout]').forEach((btn) => {
           btn.addEventListener('click', () => {
-            const val = btn.dataset.slayout;
-            if (val === 'photo') {
-              storyLayoutOverride = 'photo';
-            } else {
-              storyLayoutOverride = null;
-              prefs.storyLayout = val;
-              saveAllData();
-            }
+            prefs.storyLayout = btn.dataset.slayout;
+            saveAllData();
             updateStoryThemeButtons();
             renderStoryCanvas();
           });
@@ -3639,6 +3666,23 @@
             updateStoryThemeButtons();
             renderStoryCanvas();
           });
+        });
+        document.querySelectorAll('[data-sfont]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            prefs.storyFont = btn.dataset.sfont;
+            saveAllData();
+            updateStoryThemeButtons();
+            applyAppFont();
+            await ensureStoryFontLoaded(prefs.storyFont);
+            applyAppFont();
+            renderStoryCanvas();
+          });
+        });
+        $('stApplyAppFontCheck').addEventListener('change', async () => {
+          prefs.applyFontToApp = $('stApplyAppFontCheck').checked;
+          saveAllData();
+          if (prefs.applyFontToApp) await ensureStoryFontLoaded(getStoryFontId());
+          applyAppFont();
         });
         $('stBadgeChips').addEventListener('click', (e) => {
           const b = e.target.closest('[data-sbadge]');
@@ -3768,7 +3812,7 @@
         });
         document.querySelectorAll('[data-sdur]').forEach((btn) => {
           btn.addEventListener('click', () => {
-            prefs.storyDuration = Number(btn.dataset.sdur) || 8;
+            prefs.storyDuration = Number(btn.dataset.sdur) || 7;
             saveAllData();
             updateStoryThemeButtons();
             syncStoryAudioUi();
@@ -3823,8 +3867,157 @@
           accent: '#38bdf8', accentInk: '#0f172a', text: '#ffffff', muted: '#cbd5e1',
           dealSale: '#10b981', dealRent: '#818cf8', footerBg: 'rgba(255,255,255,0.08)',
           isLight: false
+        },
+        ruby: {
+          bg1: '#1a0710', bg2: '#420d22', orb1: 'rgba(253,164,175,0.22)', orb2: 'rgba(244,63,94,0.14)',
+          cardBg: 'rgba(255,255,255,0.07)', cardBd: 'rgba(253,164,175,0.38)',
+          glassBg: 'rgba(28,8,18,0.82)', glassBd: 'rgba(253,164,175,0.44)',
+          pillBg: 'rgba(255,255,255,0.09)', pillBd: 'rgba(255,255,255,0.18)',
+          priceBg: 'rgba(244,63,94,0.20)', priceBd: 'rgba(253,164,175,0.54)',
+          accent: '#fda4af', accentInk: '#3b0718', text: '#ffffff', muted: '#fce7f3',
+          dealSale: '#10b981', dealRent: '#818cf8', footerBg: 'rgba(255,255,255,0.08)',
+          isLight: false
+        },
+        royal: {
+          bg1: '#120a24', bg2: '#2e1065', orb1: 'rgba(196,181,253,0.24)', orb2: 'rgba(168,85,247,0.15)',
+          cardBg: 'rgba(255,255,255,0.075)', cardBd: 'rgba(196,181,253,0.40)',
+          glassBg: 'rgba(20,11,40,0.82)', glassBd: 'rgba(196,181,253,0.46)',
+          pillBg: 'rgba(255,255,255,0.095)', pillBd: 'rgba(255,255,255,0.18)',
+          priceBg: 'rgba(139,92,246,0.22)', priceBd: 'rgba(196,181,253,0.55)',
+          accent: '#c4b5fd', accentInk: '#1e1b4b', text: '#ffffff', muted: '#ede9fe',
+          dealSale: '#10b981', dealRent: '#818cf8', footerBg: 'rgba(255,255,255,0.08)',
+          isLight: false
+        },
+        bronze: {
+          bg1: '#17100b', bg2: '#362113', orb1: 'rgba(253,186,116,0.22)', orb2: 'rgba(217,119,6,0.14)',
+          cardBg: 'rgba(255,255,255,0.068)', cardBd: 'rgba(253,186,116,0.38)',
+          glassBg: 'rgba(24,16,10,0.82)', glassBd: 'rgba(253,186,116,0.45)',
+          pillBg: 'rgba(255,255,255,0.09)', pillBd: 'rgba(255,255,255,0.17)',
+          priceBg: 'rgba(234,88,12,0.20)', priceBd: 'rgba(253,186,116,0.55)',
+          accent: '#fdba74', accentInk: '#271406', text: '#ffffff', muted: '#ffedd5',
+          dealSale: '#10b981', dealRent: '#818cf8', footerBg: 'rgba(255,255,255,0.075)',
+          isLight: false
+        },
+        teal: {
+          bg1: '#051c24', bg2: '#0f4c5c', orb1: 'rgba(94,234,212,0.22)', orb2: 'rgba(45,212,191,0.13)',
+          cardBg: 'rgba(255,255,255,0.075)', cardBd: 'rgba(94,234,212,0.40)',
+          glassBg: 'rgba(5,28,36,0.82)', glassBd: 'rgba(94,234,212,0.46)',
+          pillBg: 'rgba(255,255,255,0.095)', pillBd: 'rgba(255,255,255,0.18)',
+          priceBg: 'rgba(20,184,166,0.22)', priceBd: 'rgba(94,234,212,0.54)',
+          accent: '#5eead4', accentInk: '#042f2e', text: '#ffffff', muted: '#ccfbf1',
+          dealSale: '#10b981', dealRent: '#818cf8', footerBg: 'rgba(0,0,0,0.22)',
+          isLight: false
+        },
+        charcoal: {
+          bg1: '#101214', bg2: '#23272c', orb1: 'rgba(163,230,53,0.18)', orb2: 'rgba(132,204,22,0.10)',
+          cardBg: 'rgba(255,255,255,0.06)', cardBd: 'rgba(163,230,53,0.38)',
+          glassBg: 'rgba(16,18,20,0.84)', glassBd: 'rgba(163,230,53,0.44)',
+          pillBg: 'rgba(255,255,255,0.085)', pillBd: 'rgba(255,255,255,0.16)',
+          priceBg: 'rgba(132,204,22,0.16)', priceBd: 'rgba(163,230,53,0.54)',
+          accent: '#a3e635', accentInk: '#142605', text: '#ffffff', muted: '#d1d5db',
+          dealSale: '#10b981', dealRent: '#818cf8', footerBg: 'rgba(255,255,255,0.07)',
+          isLight: false
+        },
+        crimson: {
+          bg1: '#1d0d0a', bg2: '#461a10', orb1: 'rgba(251,146,60,0.22)', orb2: 'rgba(239,68,68,0.14)',
+          cardBg: 'rgba(255,255,255,0.07)', cardBd: 'rgba(251,146,60,0.40)',
+          glassBg: 'rgba(29,13,10,0.82)', glassBd: 'rgba(251,146,60,0.46)',
+          pillBg: 'rgba(255,255,255,0.09)', pillBd: 'rgba(255,255,255,0.18)',
+          priceBg: 'rgba(249,115,22,0.20)', priceBd: 'rgba(251,146,60,0.54)',
+          accent: '#fb923c', accentInk: '#270e04', text: '#ffffff', muted: '#fed7aa',
+          dealSale: '#10b981', dealRent: '#818cf8', footerBg: 'rgba(255,255,255,0.075)',
+          isLight: false
+        },
+        pearl: {
+          bg1: '#f8fafc', bg2: '#e2e8f0', orb1: 'rgba(37,99,235,0.13)', orb2: 'rgba(59,130,246,0.08)',
+          cardBg: '#ffffff', cardBd: 'rgba(37,99,235,0.28)',
+          glassBg: 'rgba(255,255,255,0.92)', glassBd: 'rgba(37,99,235,0.38)',
+          pillBg: '#f1f5f9', pillBd: '#cbd5e1',
+          priceBg: '#dbeafe', priceBd: '#3b82f6',
+          accent: '#2563eb', accentInk: '#ffffff', text: '#0f172a', muted: '#475569',
+          dealSale: '#059669', dealRent: '#4f46e5', footerBg: '#ffffff',
+          isLight: true
+        },
+        sage: {
+          bg1: '#f2fbf7', bg2: '#d1fae5', orb1: 'rgba(5,150,105,0.15)', orb2: 'rgba(16,185,129,0.09)',
+          cardBg: '#ffffff', cardBd: 'rgba(4,120,87,0.28)',
+          glassBg: 'rgba(255,255,255,0.92)', glassBd: 'rgba(4,120,87,0.40)',
+          pillBg: '#ecfdf5', pillBd: '#a7f3d0',
+          priceBg: '#d1fae5', priceBd: '#10b981',
+          accent: '#047857', accentInk: '#ffffff', text: '#064e3b', muted: '#374151',
+          dealSale: '#059669', dealRent: '#4f46e5', footerBg: '#ffffff',
+          isLight: true
+        },
+        blush: {
+          bg1: '#fff5f7', bg2: '#fce7f3', orb1: 'rgba(190,24,93,0.14)', orb2: 'rgba(244,63,94,0.08)',
+          cardBg: '#ffffff', cardBd: 'rgba(190,24,93,0.28)',
+          glassBg: 'rgba(255,255,255,0.92)', glassBd: 'rgba(190,24,93,0.38)',
+          pillBg: '#fdf2f8', pillBd: '#fbcfe8',
+          priceBg: '#fce7f3', priceBd: '#ec4899',
+          accent: '#be185d', accentInk: '#ffffff', text: '#1f2937', muted: '#4b5563',
+          dealSale: '#059669', dealRent: '#4f46e5', footerBg: '#ffffff',
+          isLight: true
+        },
+        sandlight: {
+          bg1: '#fdf8f1', bg2: '#f3e5d0', orb1: 'rgba(154,52,18,0.14)', orb2: 'rgba(217,119,6,0.09)',
+          cardBg: '#ffffff', cardBd: 'rgba(154,52,18,0.28)',
+          glassBg: 'rgba(255,252,247,0.92)', glassBd: 'rgba(154,52,18,0.40)',
+          pillBg: '#fff7ed', pillBd: '#fed7aa',
+          priceBg: '#ffedd5', priceBd: '#ea580c',
+          accent: '#9a3412', accentInk: '#ffffff', text: '#1c1917', muted: '#57534e',
+          dealSale: '#059669', dealRent: '#4f46e5', footerBg: '#ffffff',
+          isLight: true
         }
       };
+
+      const STORY_FONTS = {
+        vazirmatn: { family: 'Vazirmatn', label: 'وزیرمتن', scale: 1.0 },
+        bnazanin: { family: 'BNazanin', label: 'بی‌نازنین', scale: 1.10 },
+        sahel: { family: 'Sahel', label: 'ساحل', scale: 1.0 },
+        shabnam: { family: 'Shabnam', label: 'شبنم', scale: 1.0 },
+        samim: { family: 'Samim', label: 'صمیم', scale: 0.98 },
+        parastoo: { family: 'Parastoo', label: 'پرستو', scale: 1.04 },
+        lalezar: { family: 'Lalezar', label: 'لاله‌زار', scale: 1.04 },
+        gulzar: { family: 'Gulzar', label: 'گلزار', scale: 1.02 },
+        tanha: { family: 'Tanha', label: 'تنها', scale: 1.03 },
+        elmessiri: { family: 'ElMessiri', label: 'المسیری', scale: 0.98 },
+        marhey: { family: 'Marhey', label: 'مَرحی', scale: 0.94 },
+        baloo: { family: 'Baloo', label: 'بالو', scale: 0.94 },
+        rubik: { family: 'Rubik', label: 'روبیک', scale: 0.94 },
+        amiri: { family: 'Amiri', label: 'امیری', scale: 1.04 }
+      };
+
+      function getStoryFontId() {
+        return STORY_FONTS[prefs.storyFont] ? prefs.storyFont : 'vazirmatn';
+      }
+
+      function storyFont(weight, px) {
+        const meta = STORY_FONTS[getStoryFontId()] || STORY_FONTS.vazirmatn;
+        const size = Math.max(12, Math.round(px * (meta.scale || 1)));
+        const w = weight || '500';
+        return `${w} ${size}px '${meta.family}', 'Vazirmatn', Tahoma, sans-serif`;
+      }
+
+      async function ensureStoryFontLoaded(fontId) {
+        const meta = STORY_FONTS[fontId] || STORY_FONTS[getStoryFontId()] || STORY_FONTS.vazirmatn;
+        if (!document.fonts || !document.fonts.load) return;
+        try {
+          await Promise.allSettled([
+            document.fonts.load(`400 32px '${meta.family}'`),
+            document.fonts.load(`700 32px '${meta.family}'`),
+            document.fonts.load(`700 32px 'Vazirmatn'`)
+          ]);
+        } catch { /* fallback safe */ }
+      }
+
+      function applyAppFont() {
+        const useCustom = !!prefs.applyFontToApp;
+        const meta = STORY_FONTS[getStoryFontId()] || STORY_FONTS.vazirmatn;
+        const stack = useCustom && meta.family !== 'Vazirmatn'
+          ? `'${meta.family}', 'Vazirmatn', Tahoma, system-ui, -apple-system, sans-serif`
+          : `'Vazirmatn', Tahoma, system-ui, -apple-system, sans-serif`;
+        document.documentElement.style.setProperty('--app-font', stack);
+      }
 
       function sanitizeStoryUserText(s) {
         return cleanText(s).replace(/09\d{9}/g, '***');
@@ -3840,14 +4033,14 @@
       function fitRtlTextBlock(ctx, text, maxW, maxH, startSize, minSize, weight) {
         const w = weight || '500';
         for (let fs = startSize; fs >= minSize; fs -= 1) {
-          ctx.font = `${w} ${fs}px Vazirmatn, Tahoma, sans-serif`;
+          ctx.font = storyFont(w, fs);
           const lh = Math.round(fs * 1.46);
           const lines = wrapRtlMultiLines(ctx, text, maxW, 60);
           if (lines.length * lh <= maxH) {
             return { fontSize: fs, lineHeight: lh, lines };
           }
         }
-        ctx.font = `${w} ${minSize}px Vazirmatn, Tahoma, sans-serif`;
+        ctx.font = storyFont(w, minSize);
         const lh = Math.round(minSize * 1.42);
         const maxFit = Math.max(1, Math.floor(maxH / lh));
         const lines = wrapRtlMultiLines(ctx, text, maxW, maxFit);
@@ -3864,7 +4057,7 @@
         ctx.stroke();
 
         ctx.fillStyle = th.accent;
-        ctx.font = 'bold 27px Vazirmatn, Tahoma, sans-serif';
+        ctx.font = storyFont('bold', 27);
         ctx.textAlign = 'center';
         ctx.fillText(label, x + w / 2, y + 34);
 
@@ -4108,17 +4301,22 @@
       function drawFitText(ctx, text, x, y, maxWidth, baseSize, minSize, weight, align) {
         let size = baseSize;
         while (size > minSize) {
-          ctx.font = `${weight} ${size}px Vazirmatn, Tahoma, sans-serif`;
+          ctx.font = storyFont(weight, size);
           if (ctx.measureText(text).width <= maxWidth) break;
           size -= 2;
         }
-        ctx.font = `${weight} ${size}px Vazirmatn, Tahoma, sans-serif`;
+        ctx.font = storyFont(weight, size);
         ctx.textAlign = align || 'right';
         ctx.fillText(text, x, y);
       }
 
       function getStoryLayout() {
-        return storyLayoutOverride || prefs.storyLayout || 'luxury';
+        return ['luxury', 'glass', 'magazine'].includes(prefs.storyLayout) ? prefs.storyLayout : 'luxury';
+      }
+
+      function getStoryDuration() {
+        const d = Number(prefs.storyDuration);
+        return [5, 7, 10].includes(d) ? d : 7;
       }
 
       function formatClockSec(sec) {
@@ -4163,7 +4361,7 @@
         try { ctx = getStoryAudioCtx(); } catch { return; }
         const gen = storyAudioPlayGen;
         const buf = storyAudio.audioBuffer;
-        const durSec = Number(prefs.storyDuration) || 8;
+        const durSec = getStoryDuration();
         const startSec = Math.max(0, Math.min(storyAudio.startSec || 0, Math.max(0, buf.duration - 0.1)));
         const vol = clamp01(storyAudio.volume ?? 0.85);
         const useFade = storyAudio.fade !== false;
@@ -4223,7 +4421,7 @@
         $('stAudioControls').classList.toggle('hidden', !hasAudio);
         if (!hasAudio) return;
 
-        const durSec = Number(prefs.storyDuration) || 8;
+        const durSec = getStoryDuration();
         const maxStart = Math.max(0, Math.floor((storyAudio.durationSec - durSec) * 2) / 2);
         storyAudio.startSec = Math.max(0, Math.min(storyAudio.startSec || 0, maxStart));
 
@@ -4311,21 +4509,25 @@
 
       function updateStoryThemeButtons() {
         const curLayout = getStoryLayout();
+        const curDur = getStoryDuration();
+        const curFont = getStoryFontId();
         document.querySelectorAll('[data-slayout]').forEach((b) => {
           b.classList.toggle('active', b.dataset.slayout === curLayout);
         });
         document.querySelectorAll('[data-stheme]').forEach((b) => {
           b.classList.toggle('active', b.dataset.stheme === (prefs.storyTheme || 'gold'));
         });
+        document.querySelectorAll('[data-sfont]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.sfont === curFont);
+        });
+        const appFontChk = $('stApplyAppFontCheck');
+        if (appFontChk) appFontChk.checked = !!prefs.applyFontToApp;
         document.querySelectorAll('[data-sanim]').forEach((b) => {
           b.classList.toggle('active', b.dataset.sanim === (prefs.storyAnim || 'cinematic'));
         });
         document.querySelectorAll('[data-sdur]').forEach((b) => {
-          b.classList.toggle('active', Number(b.dataset.sdur) === (Number(prefs.storyDuration) || 8));
+          b.classList.toggle('active', Number(b.dataset.sdur) === curDur);
         });
-        if ($('stCardFieldsWrap')) {
-          $('stCardFieldsWrap').classList.toggle('hidden', curLayout === 'photo');
-        }
       }
 
       function stopStoryPreview(redrawStatic) {
@@ -4338,12 +4540,14 @@
         if (redrawStatic && storyCard) renderStoryCanvas();
       }
 
-      function startStoryPreview() {
+      async function startStoryPreview() {
         if (!storyCard) return;
         stopStoryPreview(false);
+        await ensureStoryFontLoaded(getStoryFontId());
+        if (!storyCard || !$('storyModal').classList.contains('open')) return;
         storyAnimStart = performance.now();
         $('stPlayBtn').textContent = '⏹ توقف';
-        const durMs = (Number(prefs.storyDuration) || 8) * 1000;
+        const durMs = getStoryDuration() * 1000;
         if (storyAudio && storyAudio.audioBuffer) {
           playStoryAudioSlice({ loop: true });
         }
@@ -4405,60 +4609,38 @@
         storyPhotos = [];
       }
 
-      function openStoryModal(card, opts) {
-        const usePhotoMode = !!(opts && opts.photoOnly);
-        storyLayoutOverride = usePhotoMode ? 'photo' : null;
-        storyCard = card || {
-          id: 'photo_story',
-          deal: 'فروش',
-          code: '',
-          type: 'ملک',
-          address: '',
-          area: '',
-          rooms: '',
-          floor: '',
-          parking: 'ندارد',
-          elevator: 'ندارد',
-          storage: 'ندارد',
-          priceMain: '',
-          priceSub: '',
-          docs: '',
-          desc: '',
-          agent: prefs.storyAgentName || 'املاک اطلس',
-          agentPhone: prefs.storyAgentPhone || '',
-          photo: '',
-          labels: []
-        };
+      function openStoryModal(card) {
+        storyCard = card;
         clearStoryPhotos();
         clearStoryAudio();
         $('stPhotoInput').value = '';
         $('stPreviewWrap').classList.remove('zoomed');
 
-        const isRent = storyCard.deal === 'رهن و اجاره';
-        const firstLabel = Array.isArray(storyCard.labels) && storyCard.labels.length ? storyCard.labels[0] : '';
+        const isRent = card.deal === 'رهن و اجاره';
+        const firstLabel = Array.isArray(card.labels) && card.labels.length ? card.labels[0] : '';
         $('stBadge').value = firstLabel;
-        $('stTitle').value = buildDefaultStoryTitle(storyCard);
-        $('stAddress').value = shortenAddressForStory(storyCard.address);
+        $('stTitle').value = buildDefaultStoryTitle(card);
+        $('stAddress').value = shortenAddressForStory(card.address);
 
         if (isRent) {
-          const hasRent = storyCard.priceSub && storyCard.priceSub !== '0' && storyCard.priceSub !== '0 میلیون';
-          $('stPriceMain').value = hasRent ? `رهن ${toFaDigits(storyCard.priceMain || 'توافقی')}` : `رهن کامل ${toFaDigits(storyCard.priceMain || 'توافقی')}`;
-          $('stPriceSub').value = hasRent ? `اجاره ماهیانه: ${toFaDigits(storyCard.priceSub)}` : 'بدون اجاره ماهیانه';
+          const hasRent = card.priceSub && card.priceSub !== '0' && card.priceSub !== '0 میلیون';
+          $('stPriceMain').value = hasRent ? `رهن ${toFaDigits(card.priceMain || 'توافقی')}` : `رهن کامل ${toFaDigits(card.priceMain || 'توافقی')}`;
+          $('stPriceSub').value = hasRent ? `اجاره ماهیانه: ${toFaDigits(card.priceSub)}` : 'بدون اجاره ماهیانه';
         } else {
-          let pm = toFaDigits(storyCard.priceMain || 'توافقی');
+          let pm = toFaDigits(card.priceMain || 'توافقی');
           if (pm !== 'توافقی' && !pm.includes('تومان') && !pm.includes('متری')) pm += ' تومان';
           $('stPriceMain').value = pm;
-          $('stPriceSub').value = storyCard.priceSub ? `متری ${toFaDigits(storyCard.priceSub)} تومان` : '';
+          $('stPriceSub').value = card.priceSub ? `متری ${toFaDigits(card.priceSub)} تومان` : '';
         }
 
         $('stBuildYear').value = '';
         $('stHighlights').value = '';
 
-        $('stDesc').value = sanitizeStoryUserText(storyCard.desc);
-        $('stAgentName').value = storyCard.agent || prefs.storyAgentName || 'املاک اطلس';
-        $('stAgentPhone').value = storyCard.agentPhone || prefs.storyAgentPhone || '';
+        $('stDesc').value = sanitizeStoryUserText(card.desc);
+        $('stAgentName').value = card.agent || prefs.storyAgentName || 'املاک اطلس';
+        $('stAgentPhone').value = card.agentPhone || prefs.storyAgentPhone || '';
         $('stInsta').value = prefs.storyInsta || '';
-        $('stShowCode').checked = !!storyCard.code;
+        $('stShowCode').checked = !!card.code;
         $('stShowSpecs').checked = true;
 
         const canShareFiles = !!(navigator.share && navigator.canShare);
@@ -4473,14 +4655,13 @@
         syncStoryAudioUi();
         $('storyModal').classList.add('open');
 
-        if (storyCard.photo && navigator.onLine) {
-          loadStoryImage(storyCard.photo, true, false);
+        if (card.photo && navigator.onLine) {
+          loadStoryImage(card.photo, true, false);
         }
         renderStoryCanvas();
-      }
-
-      function openPhotoMusicStory() {
-        openStoryModal(null, { photoOnly: true });
+        ensureStoryFontLoaded(getStoryFontId()).then(() => {
+          if (storyCard) renderStoryCanvas();
+        });
       }
 
       function closeStoryModal() {
@@ -4489,7 +4670,6 @@
         $('storyModal').classList.remove('open');
         clearStoryPhotos();
         clearStoryAudio();
-        storyLayoutOverride = null;
         lastStoryVideo = null;
         storyCard = null;
       }
@@ -4542,7 +4722,7 @@
         const keyFs = isMagazine ? 25 : 24;
         const rx = bx + cw - 54;
         ctx.fillStyle = th.muted;
-        ctx.font = `600 ${keyFs}px Vazirmatn, Tahoma, sans-serif`;
+        ctx.font = storyFont('600', keyFs);
         ctx.textAlign = 'right';
         ctx.fillText(keyTxt, rx, midY);
         const kw = ctx.measureText(keyTxt).width;
@@ -4596,7 +4776,7 @@
         }
 
         if (badgeText) {
-          ctx.font = 'bold 28px Vazirmatn, Tahoma, sans-serif';
+          ctx.font = storyFont('bold', 28);
           const bw = Math.min(380, Math.max(150, ctx.measureText(badgeText).width + 52));
           const sBadge = animSeg(anim, 0.55, 0.45, 'dynamic');
           const bx = x + w - bw - 22;
@@ -4621,16 +4801,16 @@
           drawStoryIcon(ctx, 'home', W - padX - 38, y + 38, 44, th.accentInk);
 
           ctx.fillStyle = th.text;
-          ctx.font = 'bold 38px Vazirmatn, Tahoma, sans-serif';
+          ctx.font = storyFont('bold', 38);
           ctx.textAlign = 'right';
           ctx.fillText('املاک اطلس', W - padX - 96, y + 25);
           ctx.fillStyle = th.muted;
-          ctx.font = '600 22px Vazirmatn, Tahoma, sans-serif';
+          ctx.font = storyFont('600', 22);
           ctx.fillText('فایل منتخب مشاوران', W - padX - 96, y + 60);
 
           let leftX = padX;
           const dealLabel = isRent ? 'رهن و اجاره' : 'فروش ویژه';
-          ctx.font = 'bold 26px Vazirmatn, Tahoma, sans-serif';
+          ctx.font = storyFont('bold', 26);
           const dealW = Math.max(176, ctx.measureText(dealLabel).width + 48);
           roundRectPath(ctx, leftX, y + 8, dealW, 58, 29);
           ctx.fillStyle = isRent ? th.dealRent : th.dealSale;
@@ -4642,7 +4822,7 @@
 
           if (showCode && code) {
             const codeTxt = `کد ${toFaDigits(code)}`;
-            ctx.font = 'bold 25px Vazirmatn, Tahoma, sans-serif';
+            ctx.font = storyFont('bold', 25);
             const codeW = Math.max(124, ctx.measureText(codeTxt).width + 40);
             roundRectPath(ctx, leftX, y + 8, codeW, 58, 29);
             ctx.fillStyle = th.pillBg;
@@ -4654,7 +4834,7 @@
           }
 
           if (showBadgeInHeader && badgeText) {
-            ctx.font = 'bold 24px Vazirmatn, Tahoma, sans-serif';
+            ctx.font = storyFont('bold', 24);
             const bw = Math.min(240, Math.max(110, ctx.measureText(badgeText).width + 38));
             if (leftX + bw < W - padX - 320) {
               roundRectPath(ctx, leftX, y + 8, bw, 58, 29);
@@ -4684,7 +4864,7 @@
           const insta = instaRaw ? (instaRaw.startsWith('@') ? instaRaw : '@' + instaRaw) : '';
 
           ctx.fillStyle = th.muted;
-          ctx.font = '600 24px Vazirmatn, Tahoma, sans-serif';
+          ctx.font = storyFont('600', 24);
           ctx.textAlign = 'right';
           ctx.fillText('جهت هماهنگی و بازدید تماس بگیرید', W - padX - 36, footerTop + (insta ? 42 : 58));
 
@@ -4699,14 +4879,14 @@
 
           const phoneText = agentPhone ? `\u2066${agentPhone}\u2069` : 'پیام در دایرکت';
           let phoneFontSize = 34;
-          ctx.font = `bold ${phoneFontSize}px Vazirmatn, Tahoma, sans-serif`;
+          ctx.font = storyFont('bold', phoneFontSize);
           const iconW = 32;
           const iconGap = 14;
           let textW = ctx.measureText(phoneText).width;
           const pBtnW = Math.min(430, Math.max(316, textW + iconW + iconGap + 72));
           while (phoneFontSize > 22 && textW + iconW + iconGap + 44 > pBtnW) {
             phoneFontSize -= 2;
-            ctx.font = `bold ${phoneFontSize}px Vazirmatn, Tahoma, sans-serif`;
+            ctx.font = storyFont('bold', phoneFontSize);
             textW = ctx.measureText(phoneText).width;
           }
           const btnX = padX + 26;
@@ -4738,7 +4918,7 @@
           const textCenterLeft = groupStartLeft + textW / 2;
           drawStoryIcon(ctx, 'phone', iconCx, btnY + btnH / 2, iconW, th.accentInk);
           ctx.fillStyle = th.accentInk;
-          ctx.font = `bold ${phoneFontSize}px Vazirmatn, Tahoma, sans-serif`;
+          ctx.font = storyFont('bold', phoneFontSize);
           ctx.textAlign = 'center';
           ctx.fillText(phoneText, textCenterLeft, btnY + btnH / 2 + 1);
 
@@ -4752,106 +4932,6 @@
         });
       }
 
-      function drawFullBleedPhotoStory(ctx, W, H, photos, th, anim) {
-        if (!photos || !photos.length) {
-          ctx.fillStyle = th.orb1;
-          ctx.beginPath(); ctx.arc(880, 240, 360, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = th.orb2;
-          ctx.beginPath(); ctx.arc(180, 1540, 420, 0, Math.PI * 2); ctx.fill();
-          roundRectPath(ctx, 110, 720, W - 220, 460, 36);
-          ctx.fillStyle = th.cardBg; ctx.fill();
-          ctx.strokeStyle = th.cardBd; ctx.lineWidth = 3; ctx.stroke();
-          ctx.fillStyle = th.accent;
-          ctx.font = 'bold 54px Vazirmatn, Tahoma, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText('🖼 استوری عکس + موزیک', W / 2, 880);
-          ctx.fillStyle = th.text;
-          ctx.font = '600 32px Vazirmatn, Tahoma, sans-serif';
-          ctx.fillText('با دکمه «➕ افزودن عکس» یک یا چند عکس انتخاب کنید', W / 2, 975);
-          ctx.fillStyle = th.muted;
-          ctx.font = '500 26px Vazirmatn, Tahoma, sans-serif';
-          ctx.fillText('و با «🎧 انتخاب آهنگ» موزیک دلخواه بگذارید', W / 2, 1045);
-          return;
-        }
-
-        const drawFrame = (img, zoomP, alpha) => {
-          if (!img || alpha <= 0.005) return;
-          ctx.save();
-          ctx.globalAlpha *= alpha;
-
-          // Blurred ambient full-bleed backdrop
-          ctx.save();
-          try { ctx.filter = 'blur(38px) brightness(0.46)'; } catch {}
-          const bgScale = Math.max(W / img.width, H / img.height) * 1.12;
-          const bw = img.width * bgScale, bh = img.height * bgScale;
-          ctx.drawImage(img, (W - bw) / 2, (H - bh) / 2, bw, bh);
-          ctx.restore();
-
-          const vig = ctx.createLinearGradient(0, 0, 0, H);
-          vig.addColorStop(0, 'rgba(0,0,0,0.34)');
-          vig.addColorStop(0.5, 'rgba(0,0,0,0.12)');
-          vig.addColorStop(1, 'rgba(0,0,0,0.42)');
-          ctx.fillStyle = vig;
-          ctx.fillRect(0, 0, W, H);
-
-          const isPortrait = (img.height / Math.max(1, img.width)) >= 1.32;
-          const kbAmp = anim ? (anim.preset === 'dynamic' ? 0.09 : (anim.preset === 'minimal' ? 0.035 : 0.06)) : 0;
-          const kbZ = 1 + kbAmp * clamp01(zoomP);
-
-          if (isPortrait) {
-            const sc = Math.max(W / img.width, H / img.height) * kbZ;
-            const sw = W / sc, sh = H / sc;
-            const panX = anim ? ((img.width - sw) / 2) * Math.sin(zoomP * Math.PI) * 0.28 : 0;
-            ctx.drawImage(img, (img.width - sw) / 2 + panX, (img.height - sh) / 2, sw, sh, 0, 0, W, H);
-          } else {
-            const frameW = W - 76;
-            const frameH = Math.min(H - 220, Math.round(frameW * (img.height / Math.max(1, img.width))));
-            const fx = Math.round((W - frameW) / 2);
-            const fy = Math.round((H - frameH) / 2);
-            ctx.save();
-            ctx.shadowColor = 'rgba(0,0,0,0.52)';
-            ctx.shadowBlur = 44;
-            ctx.shadowOffsetY = 18;
-            roundRectPath(ctx, fx, fy, frameW, frameH, 34);
-            ctx.fillStyle = '#0b0f19';
-            ctx.fill();
-            ctx.restore();
-
-            ctx.save();
-            roundRectPath(ctx, fx, fy, frameW, frameH, 34);
-            ctx.clip();
-            const sc = Math.max(frameW / img.width, frameH / img.height) * kbZ;
-            const sw = frameW / sc, sh = frameH / sc;
-            ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, fx, fy, frameW, frameH);
-            ctx.restore();
-
-            roundRectPath(ctx, fx, fy, frameW, frameH, 34);
-            ctx.strokeStyle = th.cardBd;
-            ctx.lineWidth = 3;
-            ctx.stroke();
-          }
-          ctx.restore();
-        };
-
-        if (photos.length === 1 || !anim) {
-          const pR = anim ? clamp01(anim.t / anim.dur) : 0;
-          drawFrame(photos[0].img, pR, 1);
-          return;
-        }
-
-        const segDur = anim.dur / photos.length;
-        const idx = Math.min(photos.length - 1, Math.floor(anim.t / segDur));
-        const localT = anim.t - idx * segDur;
-        const localR = clamp01(localT / segDur);
-        const fadeDur = Math.min(0.65, segDur * 0.25);
-
-        drawFrame(photos[idx].img, localR, 1);
-        if (idx + 1 < photos.length && localT > segDur - fadeDur) {
-          const fadeInAlpha = clamp01((localT - (segDur - fadeDur)) / fadeDur);
-          drawFrame(photos[idx + 1].img, 0, fadeInAlpha);
-        }
-      }
-
       function renderStoryCanvas(animTimeMs, customCtx, outW, outH) {
         if (!storyCard) return;
         const c = storyCard;
@@ -4862,7 +4942,7 @@
         const scaleY = outH ? outH / H : 1;
         const isStatic = (prefs.storyAnim || 'cinematic') === 'static';
         const isAnimated = !isStatic && typeof animTimeMs === 'number' && Number.isFinite(animTimeMs);
-        const durSec = Number(prefs.storyDuration) || 8;
+        const durSec = getStoryDuration();
         const anim = isAnimated ? {
           t: Math.max(0, animTimeMs / 1000),
           dur: durSec,
@@ -4899,12 +4979,6 @@
         bgGrad.addColorStop(1, th.bg2);
         ctx.fillStyle = bgGrad;
         ctx.fillRect(0, 0, W, H);
-
-        if (layout === 'photo') {
-          drawFullBleedPhotoStory(ctx, W, H, storyPhotos, th, anim);
-          ctx.restore();
-          return;
-        }
 
         if (layout === 'glass' && storyPhotos.length > 0) {
           // Full-bleed hero photo in upper 66% fading into background (with gentle Ken Burns!)
@@ -4978,7 +5052,7 @@
             drawPhotoStage(ctx, storyPhotos, padX, curY, innerW, pH, 34, th.cardBd, badgeText, th, anim);
             curY += pH + 18;
           } else {
-            ctx.font = 'bold 52px Vazirmatn, Tahoma, sans-serif';
+            ctx.font = storyFont('bold', 52);
             const tLines = wrapRtlMultiLines(ctx, titleTxt, innerW - 80, 2);
             const heroH = tLines.length > 1 ? 242 : 206;
             withSlide(ctx, animSeg(anim, 0.25, 0.65), 0, 24, W / 2, curY + heroH / 2, 0.96, () => {
@@ -4987,13 +5061,13 @@
               ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2.5; ctx.stroke();
 
               ctx.fillStyle = th.accent;
-              ctx.font = 'bold 26px Vazirmatn, Tahoma, sans-serif';
+              ctx.font = storyFont('bold', 26);
               ctx.textAlign = 'right';
               ctx.fillText(badgeText ? `★ ${badgeText}` : (isRent ? 'پیشنهاد ویژه رهن و اجاره' : 'پیشنهاد ویژه سرمایه‌گذاری و سکونت'), W - padX - 40, curY + 44);
 
               ctx.fillStyle = th.text;
               if (tLines.length > 1) {
-                ctx.font = 'bold 46px Vazirmatn, Tahoma, sans-serif';
+                ctx.font = storyFont('bold', 46);
                 tLines.forEach((ln, li) => ctx.fillText(ln, W - padX - 40, curY + 100 + li * 52));
               } else {
                 drawFitText(ctx, titleTxt, W - padX - 40, curY + 110, innerW - 80, 56, 36, 'bold', 'right');
@@ -5017,7 +5091,7 @@
           let fixedUsed = 32;
           let titleLinesL = [];
           if (storyPhotos.length > 0) {
-            ctx.font = 'bold 42px Vazirmatn, Tahoma, sans-serif';
+            ctx.font = storyFont('bold', 42);
             titleLinesL = wrapRtlMultiLines(ctx, titleTxt, innerW - cp * 2, 2);
             fixedUsed += titleLinesL.length * 48 + 46;
           }
@@ -5045,7 +5119,7 @@
               let sy = titY;
               ctx.fillStyle = th.text;
               if (titleLinesL.length > 1) {
-                ctx.font = 'bold 40px Vazirmatn, Tahoma, sans-serif';
+                ctx.font = storyFont('bold', 40);
                 ctx.textAlign = 'right';
                 titleLinesL.forEach((ln, li) => ctx.fillText(ln, W - padX - cp, sy + li * 48));
                 sy += titleLinesL.length * 48 + 6;
@@ -5113,12 +5187,12 @@
               ctx.fillStyle = th.accent; ctx.fill();
 
               ctx.fillStyle = th.accent;
-              ctx.font = 'bold 24px Vazirmatn, Tahoma, sans-serif';
+              ctx.font = storyFont('bold', 24);
               ctx.textAlign = 'right';
               ctx.fillText('توضیحات کامل ملک:', W - padX - cp - 26, dTop + 30);
 
               ctx.fillStyle = th.text;
-              ctx.font = `500 ${fitL.fontSize}px Vazirmatn, Tahoma, sans-serif`;
+              ctx.font = storyFont('500', fitL.fontSize);
               fitL.lines.forEach((ln, li) => {
                 ctx.fillText(ln, W - padX - cp - 26, dTop + 68 + li * fitL.lineHeight);
               });
@@ -5141,7 +5215,7 @@
           }
 
           if (badgeText && storyPhotos.length > 0) {
-            ctx.font = 'bold 28px Vazirmatn, Tahoma, sans-serif';
+            ctx.font = storyFont('bold', 28);
             const bw = Math.min(360, Math.max(160, ctx.measureText(badgeText).width + 54));
             withSlide(ctx, animSeg(anim, 0.45, 0.48, 'dynamic'), 0, -12, W - padX - bw / 2, 213, 0.88, () => {
               roundRectPath(ctx, W - padX - bw, 184, bw, 58, 29);
@@ -5155,7 +5229,7 @@
           const maxPanelH = footerTop - panelTop - 18;
           const gp = 36;
 
-          ctx.font = 'bold 48px Vazirmatn, Tahoma, sans-serif';
+          ctx.font = storyFont('bold', 48);
           const gTitleLines = wrapRtlMultiLines(ctx, titleTxt, innerW - gp * 2, 2);
           const gPriceH = priceSub ? 198 : 138;
           const specRowsG = specs.length > 0 ? layoutStorySpecRows(specs) : [];
@@ -5186,14 +5260,14 @@
             let ty = gyStart;
             if (storyPhotos.length === 0) {
               ctx.fillStyle = th.accent;
-              ctx.font = 'bold 26px Vazirmatn, Tahoma, sans-serif';
+              ctx.font = storyFont('bold', 26);
               ctx.textAlign = 'right';
               ctx.fillText(badgeText ? `★ ${badgeText}` : (isRent ? 'پیشنهاد ویژه رهن و اجاره' : 'پیشنهاد ویژه فروش'), W - padX - gp, ty);
               ty += 44;
             }
             ctx.fillStyle = th.text;
             if (gTitleLines.length > 1) {
-              ctx.font = 'bold 44px Vazirmatn, Tahoma, sans-serif';
+              ctx.font = storyFont('bold', 44);
               ctx.textAlign = 'right';
               gTitleLines.forEach((ln, li) => ctx.fillText(ln, W - padX - gp, ty + li * 50));
               ty += gTitleLines.length * 50 + 6;
@@ -5256,7 +5330,7 @@
               roundRectPath(ctx, W - padX - gp - 8, gDTop + 14, 6, fitGH - 28, 3);
               ctx.fill();
               ctx.fillStyle = th.text;
-              ctx.font = `500 ${fitG.fontSize}px Vazirmatn, Tahoma, sans-serif`;
+              ctx.font = storyFont('500', fitG.fontSize);
               ctx.textAlign = 'right';
               const startY = gDTop + 18 + Math.round(fitG.lineHeight / 2);
               fitG.lines.forEach((ln, li) => ctx.fillText(ln, W - padX - gp - 26, startY + li * fitG.lineHeight));
@@ -5268,7 +5342,7 @@
           const isLongDescM = descText.length > 340;
           const isVeryLongDescM = descText.length > 520;
 
-          ctx.font = 'bold 50px Vazirmatn, Tahoma, sans-serif';
+          ctx.font = storyFont('bold', 50);
           const mTitleLines = wrapRtlMultiLines(ctx, titleTxt, innerW, 2);
           const mTitleTop = curY;
           withSlide(ctx, animSeg(anim, 0.15, 0.60), 48, 0, undefined, undefined, undefined, () => {
@@ -5276,7 +5350,7 @@
             ctx.fillStyle = th.text;
             ctx.textAlign = 'right';
             if (mTitleLines.length > 1) {
-              ctx.font = 'bold 46px Vazirmatn, Tahoma, sans-serif';
+              ctx.font = storyFont('bold', 46);
               mTitleLines.forEach((ln, li) => {
                 ctx.fillText(ln, W - padX, my + 20 + li * 50);
               });
@@ -5376,12 +5450,12 @@
               ctx.fillStyle = th.accent; ctx.fill();
 
               ctx.fillStyle = th.accent;
-              ctx.font = 'bold 25px Vazirmatn, Tahoma, sans-serif';
+              ctx.font = storyFont('bold', 25);
               ctx.textAlign = 'right';
               ctx.fillText('توضیحات کامل ملک:', W - padX - 30, descTop + 31);
 
               ctx.fillStyle = th.text;
-              ctx.font = `500 ${fitM.fontSize}px Vazirmatn, Tahoma, sans-serif`;
+              ctx.font = storyFont('500', fitM.fontSize);
               fitM.lines.forEach((ln, li) => {
                 ctx.fillText(ln, W - padX - 30, descTop + 70 + li * fitM.lineHeight);
               });
@@ -5396,8 +5470,7 @@
       }
 
       function storyFileName(ext) {
-        const isPhoto = getStoryLayout() === 'photo';
-        const code = storyCard && storyCard.code ? toAsciiDigits(storyCard.code) : (isPhoto ? 'photo' : 'file');
+        const code = storyCard && storyCard.code ? toAsciiDigits(storyCard.code) : 'file';
         return `atlas-story-${code}.${ext || 'png'}`;
       }
 
@@ -5415,11 +5488,9 @@
       }
 
       async function downloadStoryPng() {
-        if (getStoryLayout() === 'photo' && !storyPhotos.length) {
-          showToast('ابتدا حداقل یک عکس از گالری انتخاب کنید');
-          return;
-        }
         stopStoryPreview(true);
+        await ensureStoryFontLoaded(getStoryFontId());
+        renderStoryCanvas();
         try {
           const blob = await canvasToPngBlob($('storyCanvas'));
           triggerBlobDownload(blob, storyFileName('png'));
@@ -5436,11 +5507,9 @@
       }
 
       async function shareStoryPng() {
-        if (getStoryLayout() === 'photo' && !storyPhotos.length) {
-          showToast('ابتدا حداقل یک عکس از گالری انتخاب کنید');
-          return;
-        }
         stopStoryPreview(true);
+        await ensureStoryFontLoaded(getStoryFontId());
+        renderStoryCanvas();
         try {
           const blob = await canvasToPngBlob($('storyCanvas'));
           const file = new File([blob], storyFileName('png'), { type: 'image/png' });
@@ -5966,7 +6035,8 @@
             throw new Error('EXPORT_ABORTED');
           }
           if (encError) throw encError;
-          const timeMs = (i / fps) * 1000;
+          // Frame 0 mirrors the complete final frame (all text/specs/price visible) as the instant poster/cover thumbnail
+          const timeMs = (i === 0 || i === totalFrames - 1) ? durSec * 1000 : (i / fps) * 1000;
           renderStoryCanvas(timeMs, offCtx, cfg.width, cfg.height);
           const timestampUs = Math.round((i * 1000000) / fps);
           const frame = new VideoFrame(offCanvas, { timestamp: timestampUs, duration: Math.round(1000000 / fps) });
@@ -6076,7 +6146,8 @@
             resolve({ blob: new Blob(parts, { type: finalMime }), ext, mime: finalMime });
           };
 
-          renderStoryCanvas(0, offCtx, 720, 1280);
+          // Draw complete final frame first as the instant cover frame before recording starts
+          renderStoryCanvas(durMs, offCtx, 720, 1280);
           recorder.start(250);
           if (recAudioSrc) recAudioSrc.start(0);
 
@@ -6088,7 +6159,8 @@
             }
             const elapsed = performance.now() - start;
             const ratio = clamp01(elapsed / durMs);
-            renderStoryCanvas(Math.min(elapsed, durMs), offCtx, 720, 1280);
+            const renderTimeMs = elapsed < 50 ? durMs : Math.min(elapsed, durMs);
+            renderStoryCanvas(renderTimeMs, offCtx, 720, 1280);
             onProgress(ratio, `${toFaDigits(Math.round(ratio * 100))}٪`);
             if (elapsed >= durMs && !stopped) {
               stopped = true;
@@ -6103,14 +6175,10 @@
 
       async function exportStoryVideo() {
         if (!storyCard || storyExporting) return;
-        if (getStoryLayout() === 'photo' && !storyPhotos.length) {
-          showToast('ابتدا حداقل یک عکس از گالری انتخاب کنید');
-          return;
-        }
         stopStoryPreview(true);
         storyExporting = true;
         storyExportAbort = false;
-        const durSec = Number(prefs.storyDuration) || 8;
+        const durSec = getStoryDuration();
         const fps = 30;
         const progWrap = $('stProgWrap');
         const progFill = $('stProgFill');
@@ -6129,6 +6197,7 @@
         };
 
         const runExport = async () => {
+          await ensureStoryFontLoaded(getStoryFontId());
           const hasAudio = !!(storyAudio && storyAudio.audioBuffer);
           const avcCfg = await pickSupportedAvcConfig(fps);
           const aacCfg = hasAudio ? await pickSupportedAudioConfig(storyAudio.audioBuffer.numberOfChannels) : null;
@@ -6229,6 +6298,7 @@
         $('searchInput').value = prefs.search || '';
         wireEvents();
         renderAll();
+        if (prefs.applyFontToApp) ensureStoryFontLoaded(getStoryFontId());
         registerSW();
 
         const qs = new URLSearchParams(window.location.search);
