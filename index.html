@@ -2655,11 +2655,12 @@
           if (/شهریار|باغستان|خادم|لاله\s|بلوار|باباسلمان|بالابان/.test(seg)) continue;
           if (/ثبت فایل|برای بازدید|تماس بگیرید|استعلام قیمت|قیمت کل|متری\s+[\d۰-۹]+/.test(seg)) continue;
           if (/^(پارکینگ|آسانسور|انباری)\s+(دارد|ندارد)/.test(seg)) continue;
+          if (/^(?=.*(?:پارکینگ|آسانسور|انباری))(?!.*(?:حیاط|مغازه|دوبر|بازسازی|نور|تراس|کابینت|پکیج|سند|کولر|شوفاژ)).{0,65}$/.test(seg)) continue;
           if (/^مدارک(\s|$|:|：)/.test(seg)) continue;
           keep.push(seg);
           if (keep.length >= 3) break;
         }
-        return keep.join(' · ');
+        return keep.join('. ');
       }
 
       function roundRectPath(ctx, x, y, w, h, r) {
@@ -2908,12 +2909,7 @@
         }
 
         $('stBuildYear').value = '';
-        const hl = [];
-        if (card.docs) hl.push(card.docs);
-        if (card.parking === 'دارد') hl.push('پارکینگ');
-        if (card.elevator === 'دارد') hl.push('آسانسور');
-        if (card.storage === 'دارد') hl.push('انباری');
-        $('stHighlights').value = hl.join(' · ');
+        $('stHighlights').value = '';
 
         $('stDesc').value = extractSafeStoryDesc(card);
         $('stAgentName').value = card.agent || prefs.storyAgentName || 'املاک اطلس';
@@ -3065,25 +3061,42 @@
         ctx.fillText('جهت هماهنگی و بازدید تماس بگیرید', W - padX - 36, footerTop + (insta ? 42 : 58));
 
         ctx.fillStyle = th.text;
-        drawFitText(ctx, agentName, W - padX - 36, footerTop + (insta ? 92 : 114), 450, 38, 26, 'bold', 'right');
+        drawFitText(ctx, agentName, W - padX - 36, footerTop + (insta ? 92 : 114), 480, 38, 26, 'bold', 'right');
 
         if (insta) {
           drawStoryIcon(ctx, 'insta', W - padX - 50, footerTop + 142, 26, th.accent);
           ctx.fillStyle = th.accent;
-          drawFitText(ctx, `\u2066${insta}\u2069`, W - padX - 76, footerTop + 142, 410, 26, 20, 'bold', 'right');
+          drawFitText(ctx, `\u2066${insta}\u2069`, W - padX - 76, footerTop + 142, 430, 26, 20, 'bold', 'right');
         }
 
         const phoneText = agentPhone ? `\u2066${agentPhone}\u2069` : 'پیام در دایرکت';
-        ctx.font = 'bold 34px Vazirmatn, Tahoma, sans-serif';
-        const pBtnW = Math.min(410, Math.max(296, ctx.measureText(phoneText).width + 106));
-        roundRectPath(ctx, padX + 26, footerTop + 40, pBtnW, 100, 28);
+        let phoneFontSize = 34;
+        ctx.font = `bold ${phoneFontSize}px Vazirmatn, Tahoma, sans-serif`;
+        const iconW = 32;
+        const iconGap = 14;
+        let textW = ctx.measureText(phoneText).width;
+        const pBtnW = Math.min(430, Math.max(316, textW + iconW + iconGap + 72));
+        while (phoneFontSize > 22 && textW + iconW + iconGap + 44 > pBtnW) {
+          phoneFontSize -= 2;
+          ctx.font = `bold ${phoneFontSize}px Vazirmatn, Tahoma, sans-serif`;
+          textW = ctx.measureText(phoneText).width;
+        }
+        const btnX = padX + 26;
+        const btnY = footerTop + 40;
+        const btnH = 100;
+        roundRectPath(ctx, btnX, btnY, pBtnW, btnH, 28);
         ctx.fillStyle = th.accent;
         ctx.fill();
 
-        drawStoryIcon(ctx, 'phone', padX + 26 + pBtnW - 44, footerTop + 90, 32, th.accentInk);
+        const totalInnerW = iconW + iconGap + textW;
+        const groupStartLeft = btnX + (pBtnW - totalInnerW) / 2;
+        const iconCx = groupStartLeft + totalInnerW - iconW / 2;
+        const textCenterLeft = groupStartLeft + textW / 2;
+        drawStoryIcon(ctx, 'phone', iconCx, btnY + btnH / 2, iconW, th.accentInk);
         ctx.fillStyle = th.accentInk;
+        ctx.font = `bold ${phoneFontSize}px Vazirmatn, Tahoma, sans-serif`;
         ctx.textAlign = 'center';
-        drawFitText(ctx, phoneText, padX + 26 + (pBtnW - 44) / 2, footerTop + 91, pBtnW - 86, 34, 24, 'bold', 'center');
+        ctx.fillText(phoneText, textCenterLeft, btnY + btnH / 2 + 1);
       }
 
       function renderStoryCanvas() {
@@ -3183,11 +3196,13 @@
         // ==================== LAYOUT 1: LUXURY ====================
         if (layout === 'luxury') {
           if (storyPhotos.length > 0) {
-            const pH = 490;
+            const pH = 460;
             drawPhotoStage(ctx, storyPhotos, padX, curY, innerW, pH, 34, th.cardBd, badgeText, th);
-            curY += pH + 26;
+            curY += pH + 22;
           } else {
-            const heroH = 228;
+            ctx.font = 'bold 52px Vazirmatn, Tahoma, sans-serif';
+            const tLines = wrapRtlMultiLines(ctx, titleTxt, innerW - 80, 2);
+            const heroH = tLines.length > 1 ? 256 : 218;
             roundRectPath(ctx, padX, curY, innerW, heroH, 34);
             ctx.fillStyle = th.cardBg; ctx.fill();
             ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2.5; ctx.stroke();
@@ -3195,118 +3210,151 @@
             ctx.fillStyle = th.accent;
             ctx.font = 'bold 26px Vazirmatn, Tahoma, sans-serif';
             ctx.textAlign = 'right';
-            ctx.fillText(badgeText ? `★ ${badgeText}` : (isRent ? 'پیشنهاد ویژه رهن و اجاره' : 'پیشنهاد ویژه سرمایه‌گذاری و سکونت'), W - padX - 40, curY + 56);
+            ctx.fillText(badgeText ? `★ ${badgeText}` : (isRent ? 'پیشنهاد ویژه رهن و اجاره' : 'پیشنهاد ویژه سرمایه‌گذاری و سکونت'), W - padX - 40, curY + 46);
 
             ctx.fillStyle = th.text;
-            drawFitText(ctx, titleTxt, W - padX - 40, curY + 124, innerW - 80, 58, 36, 'bold', 'right');
+            if (tLines.length > 1) {
+              ctx.font = 'bold 46px Vazirmatn, Tahoma, sans-serif';
+              tLines.forEach((ln, li) => ctx.fillText(ln, W - padX - 40, curY + 104 + li * 54));
+            } else {
+              drawFitText(ctx, titleTxt, W - padX - 40, curY + 114, innerW - 80, 56, 36, 'bold', 'right');
+            }
 
-            drawStoryIcon(ctx, 'pin', W - padX - 54, curY + 186, 28, th.accent);
+            const addrY = curY + heroH - 42;
+            drawStoryIcon(ctx, 'pin', W - padX - 52, addrY, 28, th.accent);
             ctx.fillStyle = th.muted;
-            drawFitText(ctx, safeAddr, W - padX - 82, curY + 186, innerW - 120, 30, 22, '600', 'right');
-            curY += heroH + 24;
+            drawFitText(ctx, safeAddr, W - padX - 76, addrY, innerW - 116, 30, 22, '600', 'right');
+            curY += heroH + 22;
           }
 
-          const cardH = footerTop - curY - 24;
-          roundRectPath(ctx, padX, curY, innerW, cardH, 34);
+          const maxCardH = footerTop - curY - 22;
+          const cp = 36;
+          // Measure needed content height so luxury card never leaves dead bottom space
+          let estY = 34;
+          let titleLinesL = [];
+          if (storyPhotos.length > 0) {
+            ctx.font = 'bold 42px Vazirmatn, Tahoma, sans-serif';
+            titleLinesL = wrapRtlMultiLines(ctx, titleTxt, innerW - cp * 2, 2);
+            estY += titleLinesL.length * 50 + 50;
+          }
+          const priceH = priceSub ? 178 : 134;
+          estY += priceH + 22;
+          const lCols = 2;
+          const lCellH = 88;
+          const lGap = 14;
+          if (specs.length > 0) {
+            estY += Math.ceil(specs.length / lCols) * (lCellH + lGap) + 8;
+          }
+          if (highlights) estY += 66;
+          ctx.font = '500 28px Vazirmatn, Tahoma, sans-serif';
+          const descLinesL = descText ? wrapRtlMultiLines(ctx, descText, innerW - cp * 2 - 56, 5) : [];
+          let descBoxH = 0;
+          if (descLinesL.length > 0) {
+            descBoxH = 74 + descLinesL.length * 44 + 18;
+            estY += descBoxH + 16;
+          }
+          estY += 20;
+
+          const cardH = Math.min(maxCardH, Math.max(estY, maxCardH * 0.72));
+          const cardY = curY + Math.round((maxCardH - cardH) / 2);
+          roundRectPath(ctx, padX, cardY, innerW, cardH, 34);
           ctx.fillStyle = th.cardBg; ctx.fill();
           ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2.5; ctx.stroke();
 
-          const cp = 38;
-          let iy = curY + 42;
-
+          let iy = cardY + 40;
           if (storyPhotos.length > 0) {
             ctx.fillStyle = th.text;
-            drawFitText(ctx, titleTxt, W - padX - cp, iy + 6, innerW - cp * 2, 42, 28, 'bold', 'right');
-            iy += 54;
-            drawStoryIcon(ctx, 'pin', W - padX - cp - 14, iy + 4, 28, th.accent);
+            if (titleLinesL.length > 1) {
+              ctx.font = 'bold 40px Vazirmatn, Tahoma, sans-serif';
+              ctx.textAlign = 'right';
+              titleLinesL.forEach((ln, li) => ctx.fillText(ln, W - padX - cp, iy + li * 50));
+              iy += titleLinesL.length * 50 + 6;
+            } else {
+              drawFitText(ctx, titleTxt, W - padX - cp, iy + 6, innerW - cp * 2, 44, 30, 'bold', 'right');
+              iy += 54;
+            }
+            drawStoryIcon(ctx, 'pin', W - padX - cp - 14, iy + 2, 28, th.accent);
             ctx.fillStyle = th.muted;
-            drawFitText(ctx, safeAddr, W - padX - cp - 42, iy + 4, innerW - cp * 2 - 48, 28, 20, '600', 'right');
+            drawFitText(ctx, safeAddr, W - padX - cp - 40, iy + 2, innerW - cp * 2 - 48, 29, 21, '600', 'right');
             iy += 44;
           }
 
           // Price Ribbon
-          const priceH = priceSub ? 156 : 126;
           roundRectPath(ctx, padX + cp, iy, innerW - cp * 2, priceH, 26);
           ctx.fillStyle = th.priceBg; ctx.fill();
           ctx.strokeStyle = th.priceBd; ctx.lineWidth = 2.5; ctx.stroke();
 
           ctx.fillStyle = th.accent;
-          ctx.font = 'bold 25px Vazirmatn, Tahoma, sans-serif';
+          ctx.font = 'bold 27px Vazirmatn, Tahoma, sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText(isRent ? 'شرایط رهن و اجاره' : 'قیمت کل ملک', W / 2, iy + 34);
+          ctx.fillText(isRent ? 'شرایط رهن و اجاره' : 'قیمت کل ملک', W / 2, iy + 36);
 
           ctx.fillStyle = th.text;
-          drawFitText(ctx, priceMain, W / 2, iy + (priceSub ? 82 : 84), innerW - cp * 2 - 40, 50, 30, 'bold', 'center');
+          drawFitText(ctx, priceMain, W / 2, iy + (priceSub ? 92 : 88), innerW - cp * 2 - 44, 56, 34, 'bold', 'center');
           if (priceSub) {
             ctx.fillStyle = th.muted;
-            drawFitText(ctx, priceSub, W / 2, iy + 128, innerW - cp * 2 - 40, 26, 20, '600', 'center');
+            drawFitText(ctx, priceSub, W / 2, iy + 144, innerW - cp * 2 - 44, 29, 21, '600', 'center');
           }
-          iy += priceH + 24;
+          iy += priceH + 22;
 
-          // Spec Grid
+          // Spec Grid (2 crisp wide columns)
           if (specs.length > 0) {
-            const cols = specs.length >= 5 ? 3 : 2;
-            const gap = 14;
-            const cellW = (innerW - cp * 2 - gap * (cols - 1)) / cols;
-            const cellH = 82;
+            const cellW = (innerW - cp * 2 - lGap) / lCols;
             specs.forEach((sp, idx) => {
-              const row = Math.floor(idx / cols);
-              const col = idx % cols;
-              const bx = W - padX - cp - cellW - col * (cellW + gap);
-              const by = iy + row * (cellH + gap);
-              if (by + cellH > curY + cardH - 22) return;
-              roundRectPath(ctx, bx, by, cellW, cellH, 18);
+              const row = Math.floor(idx / lCols);
+              const col = idx % lCols;
+              const bx = W - padX - cp - cellW - col * (cellW + lGap);
+              const by = iy + row * (lCellH + lGap);
+              if (by + lCellH > cardY + cardH - 18) return;
+              roundRectPath(ctx, bx, by, cellW, lCellH, 20);
               ctx.fillStyle = th.pillBg; ctx.fill();
               ctx.strokeStyle = th.pillBd; ctx.lineWidth = 1.5; ctx.stroke();
 
-              drawStoryIcon(ctx, sp.icon, bx + cellW - 28, by + cellH / 2, 28, th.accent);
+              drawStoryIcon(ctx, sp.icon, bx + cellW - 34, by + lCellH / 2, 32, th.accent);
               ctx.fillStyle = th.muted;
-              ctx.font = '600 20px Vazirmatn, Tahoma, sans-serif';
+              ctx.font = '600 22px Vazirmatn, Tahoma, sans-serif';
               ctx.textAlign = 'right';
-              ctx.fillText(sp.k, bx + cellW - 54, by + 26);
+              ctx.fillText(sp.k, bx + cellW - 64, by + 27);
               ctx.fillStyle = th.text;
-              drawFitText(ctx, sp.v, bx + cellW - 54, by + 56, cellW - 68, 24, 17, 'bold', 'right');
+              drawFitText(ctx, sp.v, bx + cellW - 64, by + 60, cellW - 80, 29, 20, 'bold', 'right');
             });
-            iy += Math.ceil(specs.length / cols) * (cellH + gap) + 10;
+            iy += Math.ceil(specs.length / lCols) * (lCellH + lGap) + 8;
           }
 
-          // Highlights strip + Description Box in remaining space
-          if (highlights && iy + 54 < curY + cardH - 20) {
-            roundRectPath(ctx, padX + cp, iy, innerW - cp * 2, 52, 16);
+          if (highlights && iy + 54 < cardY + cardH - 16) {
+            roundRectPath(ctx, padX + cp, iy, innerW - cp * 2, 54, 16);
             ctx.fillStyle = th.pillBg; ctx.fill();
             ctx.strokeStyle = th.pillBd; ctx.lineWidth = 1.5; ctx.stroke();
             ctx.fillStyle = th.accent;
-            drawFitText(ctx, `★ ${highlights}`, W / 2, iy + 27, innerW - cp * 2 - 28, 23, 17, 'bold', 'center');
-            iy += 66;
+            drawFitText(ctx, `★ ${highlights}`, W / 2, iy + 28, innerW - cp * 2 - 28, 25, 19, 'bold', 'center');
+            iy += 68;
           }
 
-          const remH = curY + cardH - 24 - iy;
-          if (descText && remH >= 88) {
-            roundRectPath(ctx, padX + cp, iy, innerW - cp * 2, remH, 22);
+          const remH = cardY + cardH - 22 - iy;
+          if (descLinesL.length > 0 && remH >= 90) {
+            const fitDescH = Math.min(remH, 74 + descLinesL.length * 44 + 14);
+            roundRectPath(ctx, padX + cp, iy, innerW - cp * 2, fitDescH, 22);
             ctx.fillStyle = th.pillBg; ctx.fill();
             ctx.strokeStyle = th.cardBd; ctx.lineWidth = 1.5; ctx.stroke();
-            // Right accent bar
-            roundRectPath(ctx, W - padX - cp - 8, iy + 18, 6, remH - 36, 3);
+            roundRectPath(ctx, W - padX - cp - 8, iy + 18, 6, fitDescH - 36, 3);
             ctx.fillStyle = th.accent; ctx.fill();
 
             ctx.fillStyle = th.accent;
-            ctx.font = 'bold 23px Vazirmatn, Tahoma, sans-serif';
+            ctx.font = 'bold 25px Vazirmatn, Tahoma, sans-serif';
             ctx.textAlign = 'right';
-            ctx.fillText('توضیحات و مزایای ملک:', W - padX - cp - 28, iy + 32);
+            ctx.fillText('توضیحات و مزایای ملک:', W - padX - cp - 28, iy + 34);
 
-            const maxL = Math.max(1, Math.min(4, Math.floor((remH - 64) / 36)));
+            const maxFitL = Math.max(1, Math.min(descLinesL.length, Math.floor((fitDescH - 68) / 44)));
             ctx.fillStyle = th.text;
-            ctx.font = '500 24px Vazirmatn, Tahoma, sans-serif';
-            const dLines = wrapRtlMultiLines(ctx, descText, innerW - cp * 2 - 56, maxL);
-            dLines.forEach((ln, li) => {
-              ctx.fillText(ln, W - padX - cp - 28, iy + 72 + li * 38);
+            ctx.font = '500 28px Vazirmatn, Tahoma, sans-serif';
+            descLinesL.slice(0, maxFitL).forEach((ln, li) => {
+              ctx.fillText(ln, W - padX - cp - 28, iy + 78 + li * 44);
             });
           }
 
         // ==================== LAYOUT 2: GLASS FULLBLEED ====================
         } else if (layout === 'glass') {
           if (storyPhotos.length > 1) {
-            // Extra thumbnails tucked neatly top-left over the hero photo
             const tw = 152, thH = 114, tg = 14;
             storyPhotos.slice(1).forEach((p, idx) => {
               const tx = padX + idx * (tw + tg);
@@ -3325,109 +3373,150 @@
             drawFitText(ctx, badgeText, W - padX - bw / 2, 214, bw - 24, 28, 20, 'bold', 'center');
           }
 
-          const panelTop = storyPhotos.length > 0 ? 640 : 206;
-          const panelH = footerTop - panelTop - 26;
-          roundRectPath(ctx, padX, panelTop, innerW, panelH, 38);
+          const panelTop = storyPhotos.length > 0 ? 600 : 206;
+          const maxPanelH = footerTop - panelTop - 24;
+          const gp = 38;
+
+          ctx.font = 'bold 48px Vazirmatn, Tahoma, sans-serif';
+          const gTitleLines = wrapRtlMultiLines(ctx, titleTxt, innerW - gp * 2, 2);
+          const gPriceH = priceSub ? 172 : 128;
+          const gCols = specs.length <= 4 ? 2 : 3;
+          const gCellH = 88;
+          const gGap = 14;
+          ctx.font = '500 28px Vazirmatn, Tahoma, sans-serif';
+          const gDescLines = descText ? wrapRtlMultiLines(ctx, descText, innerW - gp * 2 - 48, 5) : [];
+
+          let gEst = 44 + (storyPhotos.length === 0 ? 44 : 0) + gTitleLines.length * 54 + 44 + gPriceH + 22;
+          if (specs.length > 0) gEst += Math.ceil(specs.length / gCols) * (gCellH + gGap) + 12;
+          if (highlights) gEst += 54;
+          if (gDescLines.length > 0) gEst += 40 + gDescLines.length * 44 + 26;
+          gEst += 22;
+
+          const panelH = Math.min(maxPanelH, Math.max(gEst, storyPhotos.length > 0 ? maxPanelH * 0.78 : maxPanelH * 0.68));
+          const pTopFinal = storyPhotos.length > 0 ? footerTop - 24 - panelH : panelTop + Math.round((maxPanelH - panelH) / 2);
+
+          roundRectPath(ctx, padX, pTopFinal, innerW, panelH, 38);
           ctx.fillStyle = th.glassBg; ctx.fill();
           ctx.strokeStyle = th.glassBd; ctx.lineWidth = 3; ctx.stroke();
 
-          const gp = 40;
-          let gy = panelTop + 48;
+          let gy = pTopFinal + 44;
           if (storyPhotos.length === 0) {
             ctx.fillStyle = th.accent;
-            ctx.font = 'bold 25px Vazirmatn, Tahoma, sans-serif';
+            ctx.font = 'bold 26px Vazirmatn, Tahoma, sans-serif';
             ctx.textAlign = 'right';
             ctx.fillText(badgeText ? `★ ${badgeText}` : (isRent ? 'پیشنهاد ویژه رهن و اجاره' : 'پیشنهاد ویژه فروش'), W - padX - gp, gy);
             gy += 46;
           }
 
           ctx.fillStyle = th.text;
-          drawFitText(ctx, titleTxt, W - padX - gp, gy, innerW - gp * 2, 50, 32, 'bold', 'right');
-          gy += 54;
+          if (gTitleLines.length > 1) {
+            ctx.font = 'bold 44px Vazirmatn, Tahoma, sans-serif';
+            ctx.textAlign = 'right';
+            gTitleLines.forEach((ln, li) => ctx.fillText(ln, W - padX - gp, gy + li * 52));
+            gy += gTitleLines.length * 52 + 8;
+          } else {
+            drawFitText(ctx, titleTxt, W - padX - gp, gy + 4, innerW - gp * 2, 50, 32, 'bold', 'right');
+            gy += 54;
+          }
 
           drawStoryIcon(ctx, 'pin', W - padX - gp - 14, gy, 28, th.accent);
           ctx.fillStyle = th.muted;
-          drawFitText(ctx, safeAddr, W - padX - gp - 44, gy, innerW - gp * 2 - 50, 28, 20, '600', 'right');
+          drawFitText(ctx, safeAddr, W - padX - gp - 40, gy, innerW - gp * 2 - 48, 29, 21, '600', 'right');
           gy += 46;
 
           // Glass Price Box
-          const gPriceH = priceSub ? 148 : 118;
           roundRectPath(ctx, padX + gp, gy, innerW - gp * 2, gPriceH, 24);
           ctx.fillStyle = th.priceBg; ctx.fill();
           ctx.strokeStyle = th.priceBd; ctx.lineWidth = 2.5; ctx.stroke();
-          ctx.fillStyle = th.text;
-          drawFitText(ctx, priceMain, W / 2, gy + (priceSub ? 56 : 60), innerW - gp * 2 - 36, 50, 30, 'bold', 'center');
-          if (priceSub) {
-            ctx.fillStyle = th.accent;
-            drawFitText(ctx, priceSub, W / 2, gy + 108, innerW - gp * 2 - 36, 26, 20, 'bold', 'center');
-          }
-          gy += gPriceH + 24;
 
-          // Compact Spec Pills (3 cols)
+          ctx.fillStyle = th.accent;
+          ctx.font = 'bold 26px Vazirmatn, Tahoma, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(isRent ? 'رهن و اجاره' : 'قیمت کل ملک', W / 2, gy + 34);
+
+          ctx.fillStyle = th.text;
+          drawFitText(ctx, priceMain, W / 2, gy + (priceSub ? 88 : 84), innerW - gp * 2 - 36, 56, 34, 'bold', 'center');
+          if (priceSub) {
+            ctx.fillStyle = th.muted;
+            drawFitText(ctx, priceSub, W / 2, gy + 138, innerW - gp * 2 - 36, 28, 20, 'bold', 'center');
+          }
+          gy += gPriceH + 22;
+
           if (specs.length > 0) {
-            const cols = 3;
-            const gap = 14;
-            const cw = (innerW - gp * 2 - gap * 2) / cols;
-            const ch = 80;
+            const cw = (innerW - gp * 2 - gGap * (gCols - 1)) / gCols;
             specs.forEach((sp, idx) => {
-              const rIdx = Math.floor(idx / cols);
-              const cIdx = idx % cols;
-              const bx = W - padX - gp - cw - cIdx * (cw + gap);
-              const by = gy + rIdx * (ch + gap);
-              if (by + ch > panelTop + panelH - 22) return;
-              roundRectPath(ctx, bx, by, cw, ch, 18);
+              const rIdx = Math.floor(idx / gCols);
+              const cIdx = idx % gCols;
+              const bx = W - padX - gp - cw - cIdx * (cw + gGap);
+              const by = gy + rIdx * (gCellH + gGap);
+              if (by + gCellH > pTopFinal + panelH - 18) return;
+              roundRectPath(ctx, bx, by, cw, gCellH, 18);
               ctx.fillStyle = th.pillBg; ctx.fill();
               ctx.strokeStyle = th.pillBd; ctx.lineWidth = 1.5; ctx.stroke();
               ctx.fillStyle = th.muted;
-              ctx.font = '600 20px Vazirmatn, Tahoma, sans-serif';
+              ctx.font = '600 21px Vazirmatn, Tahoma, sans-serif';
               ctx.textAlign = 'center';
-              ctx.fillText(sp.k, bx + cw / 2, by + 26);
+              ctx.fillText(sp.k, bx + cw / 2, by + 27);
               ctx.fillStyle = th.text;
-              drawFitText(ctx, sp.v, bx + cw / 2, by + 56, cw - 20, 24, 17, 'bold', 'center');
+              drawFitText(ctx, sp.v, bx + cw / 2, by + 60, cw - 20, 27, 19, 'bold', 'center');
             });
-            gy += Math.ceil(specs.length / cols) * (ch + gap) + 14;
+            gy += Math.ceil(specs.length / gCols) * (gCellH + gGap) + 10;
           }
 
-          if (highlights && gy + 50 < panelTop + panelH - 24) {
+          if (highlights && gy + 50 < pTopFinal + panelH - 20) {
             ctx.fillStyle = th.accent;
-            drawFitText(ctx, highlights, W / 2, gy + 18, innerW - gp * 2, 24, 18, 'bold', 'center');
-            gy += 46;
+            drawFitText(ctx, `★ ${highlights}`, W / 2, gy + 20, innerW - gp * 2, 25, 19, 'bold', 'center');
+            gy += 48;
           }
 
-          const remG = panelTop + panelH - 26 - gy;
-          if (descText && remG >= 72) {
-            roundRectPath(ctx, padX + gp, gy, innerW - gp * 2, remG, 20);
+          const remG = pTopFinal + panelH - 22 - gy;
+          if (gDescLines.length > 0 && remG >= 76) {
+            const fitGH = Math.min(remG, 36 + gDescLines.length * 44);
+            roundRectPath(ctx, padX + gp, gy, innerW - gp * 2, fitGH, 20);
             ctx.fillStyle = th.pillBg; ctx.fill();
             ctx.fillStyle = th.accent;
-            roundRectPath(ctx, W - padX - gp - 8, gy + 14, 6, remG - 28, 3);
+            roundRectPath(ctx, W - padX - gp - 8, gy + 14, 6, fitGH - 28, 3);
             ctx.fill();
             ctx.fillStyle = th.text;
-            ctx.font = '500 24px Vazirmatn, Tahoma, sans-serif';
+            ctx.font = '500 28px Vazirmatn, Tahoma, sans-serif';
             ctx.textAlign = 'right';
-            const maxGL = Math.max(1, Math.min(4, Math.floor((remG - 24) / 38)));
-            const gLines = wrapRtlMultiLines(ctx, descText, innerW - gp * 2 - 44, maxGL);
-            const startY = gy + (remG - (gLines.length - 1) * 38) / 2;
-            gLines.forEach((ln, li) => ctx.fillText(ln, W - padX - gp - 26, startY + li * 38));
+            const maxGL = Math.max(1, Math.min(gDescLines.length, Math.floor((fitGH - 20) / 44)));
+            const showG = gDescLines.slice(0, maxGL);
+            const startY = gy + (fitGH - (showG.length - 1) * 44) / 2;
+            showG.forEach((ln, li) => ctx.fillText(ln, W - padX - gp - 26, startY + li * 44));
           }
 
         // ==================== LAYOUT 3: MAGAZINE EDITORIAL ====================
         } else {
-          // Big Headline + Address first
+          // Smart 1-to-2 line headline + address
+          ctx.font = 'bold 50px Vazirmatn, Tahoma, sans-serif';
+          const mTitleLines = wrapRtlMultiLines(ctx, titleTxt, innerW, 2);
           ctx.fillStyle = th.text;
-          drawFitText(ctx, titleTxt, W - padX, curY + 26, innerW, 56, 34, 'bold', 'right');
-          curY += 68;
+          ctx.textAlign = 'right';
+          if (mTitleLines.length > 1) {
+            ctx.font = 'bold 46px Vazirmatn, Tahoma, sans-serif';
+            mTitleLines.forEach((ln, li) => {
+              ctx.fillText(ln, W - padX, curY + 24 + li * 54);
+            });
+            curY += mTitleLines.length * 54 + 12;
+          } else {
+            drawFitText(ctx, titleTxt, W - padX, curY + 24, innerW, 54, 34, 'bold', 'right');
+            curY += 66;
+          }
 
-          drawStoryIcon(ctx, 'pin', W - padX - 14, curY + 6, 28, th.accent);
+          drawStoryIcon(ctx, 'pin', W - padX - 15, curY + 4, 30, th.accent);
           ctx.fillStyle = th.muted;
-          drawFitText(ctx, safeAddr, W - padX - 44, curY + 6, innerW - 50, 29, 21, '600', 'right');
-          curY += 40;
+          drawFitText(ctx, safeAddr, W - padX - 42, curY + 4, innerW - 50, 31, 22, '600', 'right');
+          curY += 38;
 
-          // Thin accent divider
-          ctx.fillStyle = th.accent;
-          ctx.fillRect(W - padX - 180, curY, 180, 4);
-          ctx.fillStyle = th.cardBd;
-          ctx.fillRect(padX, curY + 1, innerW - 190, 2);
-          curY += 26;
+          // Full-width smooth accent gradient divider
+          const divGrad = ctx.createLinearGradient(W - padX, 0, padX, 0);
+          divGrad.addColorStop(0, th.accent);
+          divGrad.addColorStop(0.45, th.cardBd);
+          divGrad.addColorStop(1, 'rgba(255,255,255,0.08)');
+          ctx.fillStyle = divGrad;
+          ctx.fillRect(padX, curY, innerW, 3);
+          curY += 24;
 
           if (storyPhotos.length > 0) {
             const mPH = 430;
@@ -3435,31 +3524,33 @@
             curY += mPH + 24;
           }
 
-          // Price Block
-          const mpH = priceSub ? 152 : 122;
-          roundRectPath(ctx, padX, curY, innerW, mpH, 22);
+          // Price Block (generous vertical spacing)
+          const mpH = priceSub ? 184 : 138;
+          roundRectPath(ctx, padX, curY, innerW, mpH, 24);
           ctx.fillStyle = th.priceBg; ctx.fill();
           ctx.strokeStyle = th.priceBd; ctx.lineWidth = 2.5; ctx.stroke();
+
           ctx.fillStyle = th.accent;
-          ctx.font = 'bold 24px Vazirmatn, Tahoma, sans-serif';
+          ctx.font = 'bold 28px Vazirmatn, Tahoma, sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText(isRent ? 'رهن و اجاره' : 'ارزش کل ملک', W / 2, curY + 34);
+          ctx.fillText(isRent ? 'رهن و اجاره' : 'ارزش کل ملک', W / 2, curY + 38);
+
           ctx.fillStyle = th.text;
-          drawFitText(ctx, priceMain, W / 2, curY + (priceSub ? 82 : 80), innerW - 44, 52, 30, 'bold', 'center');
+          drawFitText(ctx, priceMain, W / 2, curY + (priceSub ? 96 : 92), innerW - 48, 58, 34, 'bold', 'center');
           if (priceSub) {
             ctx.fillStyle = th.muted;
-            drawFitText(ctx, priceSub, W / 2, curY + 124, innerW - 44, 25, 19, '600', 'center');
+            drawFitText(ctx, priceSub, W / 2, curY + 148, innerW - 48, 29, 21, '600', 'center');
           }
           curY += mpH + 22;
 
-          // Structured Spec Table
+          // Balanced 2-Column Stacked Spec Matrix (right-aligned inside each cell!)
           if (specs.length > 0) {
             const cols = 2;
-            const rowH = 74;
+            const rowH = 92;
             const rowsCnt = Math.ceil(specs.length / cols);
             const tblH = rowsCnt * rowH;
-            if (curY + tblH < footerTop - 30) {
-              roundRectPath(ctx, padX, curY, innerW, tblH, 20);
+            if (curY + tblH < footerTop - 24) {
+              roundRectPath(ctx, padX, curY, innerW, tblH, 22);
               ctx.fillStyle = th.cardBg; ctx.fill();
               ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2; ctx.stroke();
               const cw = innerW / 2;
@@ -3470,51 +3561,56 @@
                 const by = curY + rIdx * rowH;
                 if (rIdx > 0) {
                   ctx.fillStyle = th.pillBd;
-                  ctx.fillRect(padX + 16, by, innerW - 32, 1.5);
+                  ctx.fillRect(padX + 18, by, innerW - 36, 1.5);
                 }
                 if (cIdx === 0) {
                   ctx.fillStyle = th.pillBd;
-                  ctx.fillRect(padX + cw, by + 12, 1.5, rowH - 24);
+                  ctx.fillRect(padX + cw, by + 14, 1.5, rowH - 28);
                 }
-                drawStoryIcon(ctx, sp.icon, bx + cw - 34, by + rowH / 2, 26, th.accent);
+                drawStoryIcon(ctx, sp.icon, bx + cw - 38, by + rowH / 2, 32, th.accent);
                 ctx.fillStyle = th.muted;
-                ctx.font = '600 22px Vazirmatn, Tahoma, sans-serif';
+                ctx.font = '600 23px Vazirmatn, Tahoma, sans-serif';
                 ctx.textAlign = 'right';
-                ctx.fillText(sp.k, bx + cw - 62, by + rowH / 2);
+                ctx.fillText(sp.k, bx + cw - 70, by + 29);
                 ctx.fillStyle = th.text;
-                drawFitText(ctx, sp.v, bx + 22, by + rowH / 2, cw - 150, 24, 18, 'bold', 'left');
+                drawFitText(ctx, sp.v, bx + cw - 70, by + 63, cw - 92, 30, 21, 'bold', 'right');
               });
               curY += tblH + 22;
             }
           }
 
-          if (highlights && curY + 52 < footerTop - 24) {
-            roundRectPath(ctx, padX, curY, innerW, 50, 14);
+          if (highlights && curY + 56 < footerTop - 22) {
+            roundRectPath(ctx, padX, curY, innerW, 54, 16);
             ctx.fillStyle = th.pillBg; ctx.fill();
             ctx.strokeStyle = th.pillBd; ctx.lineWidth = 1.5; ctx.stroke();
             ctx.fillStyle = th.accent;
-            drawFitText(ctx, highlights, W / 2, curY + 26, innerW - 32, 23, 18, 'bold', 'center');
-            curY += 64;
+            drawFitText(ctx, highlights, W / 2, curY + 28, innerW - 32, 25, 19, 'bold', 'center');
+            curY += 70;
           }
 
-          const remM = footerTop - 24 - curY;
-          if (descText && remM >= 80) {
-            roundRectPath(ctx, padX, curY, innerW, remM, 20);
+          const remM = footerTop - 22 - curY;
+          ctx.font = '500 28px Vazirmatn, Tahoma, sans-serif';
+          const mDescLines = descText ? wrapRtlMultiLines(ctx, descText, innerW - 64, 5) : [];
+          if (mDescLines.length > 0 && remM >= 92) {
+            const maxFitM = Math.max(1, Math.min(mDescLines.length, Math.floor((remM - 78) / 45)));
+            const fitDescH = Math.min(remM, 82 + maxFitM * 45 + 14);
+            const descTop = curY + Math.round((remM - fitDescH) / 2);
+            roundRectPath(ctx, padX, descTop, innerW, fitDescH, 22);
             ctx.fillStyle = th.cardBg; ctx.fill();
             ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2; ctx.stroke();
-            roundRectPath(ctx, W - padX - 10, curY + 18, 6, remM - 36, 3);
+            roundRectPath(ctx, W - padX - 10, descTop + 20, 6, fitDescH - 40, 3);
             ctx.fillStyle = th.accent; ctx.fill();
 
             ctx.fillStyle = th.accent;
-            ctx.font = 'bold 24px Vazirmatn, Tahoma, sans-serif';
+            ctx.font = 'bold 26px Vazirmatn, Tahoma, sans-serif';
             ctx.textAlign = 'right';
-            ctx.fillText('توضیحات تکمیلی:', W - padX - 30, curY + 34);
+            ctx.fillText('توضیحات تکمیلی:', W - padX - 32, descTop + 36);
 
             ctx.fillStyle = th.text;
-            ctx.font = '500 25px Vazirmatn, Tahoma, sans-serif';
-            const maxML = Math.max(1, Math.min(5, Math.floor((remM - 64) / 40)));
-            const mLines = wrapRtlMultiLines(ctx, descText, innerW - 60, maxML);
-            mLines.forEach((ln, li) => ctx.fillText(ln, W - padX - 30, curY + 76 + li * 40));
+            ctx.font = '500 28px Vazirmatn, Tahoma, sans-serif';
+            mDescLines.slice(0, maxFitM).forEach((ln, li) => {
+              ctx.fillText(ln, W - padX - 32, descTop + 82 + li * 45);
+            });
           }
         }
 
