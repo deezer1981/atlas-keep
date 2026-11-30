@@ -423,6 +423,20 @@
       transition: border-color 0.15s;
     }
     .drop-zone:hover { border-color: var(--accent); }
+    .story-preview-wrap {
+      display: flex; justify-content: center; align-items: center;
+      background: var(--surface-2); border-radius: 14px; padding: 10px;
+      border: 1px solid var(--border);
+    }
+    .story-canvas {
+      max-height: 46vh; width: auto; max-width: 100%; aspect-ratio: 9 / 16;
+      border-radius: 14px; box-shadow: var(--shadow-md); display: block;
+    }
+    .stheme-dot {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      border: 2px solid var(--border); cursor: pointer; background: var(--surface);
+    }
+    .stheme-dot.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -639,6 +653,7 @@
         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
           <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
             <a id="mCallBtn" class="btn btn-sm hidden" href="#" style="color:var(--emerald);">📞 تماس</a>
+            <button type="button" id="mStoryBtn" class="btn btn-sm">📸 استوری</button>
             <button type="button" id="mCopyClientBtn" class="btn btn-sm">📋 کپی مشتری</button>
             <button type="button" id="mCopyFullBtn" class="btn btn-sm">📋 کپی کامل</button>
             <button type="button" id="mDeleteBtn" class="btn btn-sm btn-danger hidden">حذف</button>
@@ -697,6 +712,69 @@
     </div>
   </div>
 
+  <!-- Story Image Maker Modal -->
+  <div id="storyModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span class="modal-title">ساخت عکس استوری (بدون اطلاعات مالک)</span>
+        <button id="stCloseBtn" class="icon-btn" title="بستن">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="story-preview-wrap">
+          <canvas id="storyCanvas" class="story-canvas" width="1080" height="1920"></canvas>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;">
+          <button type="button" class="stheme-dot" data-stheme="gold">✨ طلایی</button>
+          <button type="button" class="stheme-dot" data-stheme="emerald">🌿 زمردی</button>
+          <button type="button" class="stheme-dot" data-stheme="ivory">🤍 سفید</button>
+          <button type="button" class="stheme-dot" data-stheme="navy">🌊 سرمه‌ای</button>
+        </div>
+
+        <div class="field">
+          <label>آدرس روی استوری (فقط محدوده و لاله چندم)</label>
+          <input id="stAddress" class="input" />
+        </div>
+
+        <div class="field">
+          <label>متن کوتاه زیر قیمت (اختیاری — بدون اطلاعات مالک)</label>
+          <input id="stTagline" class="input" placeholder="مثلاً: نورگیر عالی · دسترسی سریع · سند تک‌برگ" />
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>نام مشاور / دفتر</label>
+            <input id="stAgentName" class="input" placeholder="املاک اطلس" />
+          </div>
+          <div class="field">
+            <label>شماره تماس استوری (مشاور)</label>
+            <input id="stAgentPhone" class="input ltr-num" type="tel" placeholder="0910..." />
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <label class="btn btn-sm" for="stPhotoInput">🖼 عکس از گالری</label>
+            <input id="stPhotoInput" type="file" accept="image/*" class="hidden" />
+            <button type="button" id="stClearPhotoBtn" class="btn btn-sm hidden">حذف عکس</button>
+          </div>
+          <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;">
+            <input id="stShowCode" type="checkbox" checked style="width:16px;height:16px;accent-color:var(--accent);" />
+            <span>نمایش کد فایل</span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button type="button" id="stShareBtn" class="btn btn-sm hidden" style="flex:1;">📤 اشتراک استوری</button>
+          <button type="button" id="stDownloadBtn" class="btn btn-primary btn-sm" style="flex:1;padding:10px 14px;">⬇️ دانلود عکس استوری (PNG)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script>
@@ -732,11 +810,17 @@
         typeFilter: 'all',
         labelFilter: 'all',
         colorFilter: 'all',
-        search: ''
+        search: '',
+        storyTheme: 'gold',
+        storyAgentName: 'املاک اطلس',
+        storyAgentPhone: ''
       };
       let openPaletteId = null;
       let editingId = null;
       let modalDraft = null;
+      let storyCard = null;
+      let storyImgObj = null;
+      let storyLocalUrl = '';
       let toastTimer = null;
 
       const $ = (id) => document.getElementById(id);
@@ -755,7 +839,13 @@
       }
 
       function normalizePhone(v) {
-        let s = toAsciiDigits(cleanText(v)).replace(/[\s\-().]+/g, '');
+        let s = toAsciiDigits(cleanText(v));
+        if (!s) return '';
+        if (/^\d+(?:\.\d+)?[eE]\+?\d+$/.test(s)) {
+          const n = Number(s);
+          if (Number.isFinite(n)) s = String(Math.round(n));
+        }
+        s = s.replace(/[\s\-().]+/g, '');
         if (!s) return '';
         if (s.startsWith('+98')) s = '0' + s.slice(3);
         else if (s.startsWith('98') && s.length >= 12) s = '0' + s.slice(2);
@@ -798,6 +888,51 @@
 
       function escHtml(s) {
         return String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      }
+
+      function toFaDigits(str) {
+        return String(str || '').replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+      }
+
+      function shortenAddressForStory(addr) {
+        const raw = cleanText(addr).replace(/[\u0654]/g, '');
+        if (!raw) return 'شهریار، باغستان، خادم‌آباد';
+        const norm = toAsciiDigits(raw)
+          .replace(/لاله[\u200c\s]+/g, 'لاله ')
+          .replace(/\s+/g, ' ');
+
+        const areaParts = [];
+        if (norm.includes('شهریار')) areaParts.push('شهریار');
+        if (norm.includes('باغستان')) areaParts.push('باغستان');
+        if (/خادم[\u200c\s]*آباد/.test(norm)) areaParts.push('خادم‌آباد');
+        if (/شهرک مطهری/.test(norm)) areaParts.push('شهرک مطهری');
+        if (/باباسلمان/.test(norm)) areaParts.push('باباسلمان');
+        if (/بالابان/.test(norm)) areaParts.push('بالابان');
+
+        let blvd = '';
+        if (/بلوار ولی[\u200c\s]*عصر/.test(norm)) blvd = 'بلوار ولیعصر';
+        else if (/بلوار رسول[\u200c\s]*اکرم/.test(norm)) blvd = 'بلوار رسول اکرم';
+
+        const lalehRe = /(?:(?:محدوده|بین)\s+)?لاله\s+(?:یکم|\d+(?:\s*و\s*\d+)?)(?:\s*(?:اصلی|غربی|شرقی))?/;
+        const m = norm.match(lalehRe);
+        if (m) {
+          const parts = areaParts.length ? [...areaParts] : ['باغستان', 'خادم‌آباد'];
+          if (blvd) parts.push(blvd);
+          parts.push(m[0].trim());
+          return toFaDigits(parts.join('، '));
+        }
+
+        if (areaParts.length) {
+          if (blvd) areaParts.push(blvd);
+          return toFaDigits(areaParts.join('، '));
+        }
+
+        // Safe fallback for non-Khademabad addresses: strip plaque/unit/alley/owner/file segments
+        const safeSegs = norm.split(/[،,\-]+/)
+          .map((s) => s.trim())
+          .filter((s) => s && !/(پلاک|واحد|طبقه|زنگ|مالک|فایل|کوچه|ساختمان|قطعه|روبرو|سمت|09\d)/.test(s))
+          .slice(0, 3);
+        return safeSegs.length ? toFaDigits(safeSegs.join('، ')) : 'شهریار، باغستان، خادم‌آباد';
       }
 
       function showToast(msg) {
@@ -1126,6 +1261,7 @@
             <span class="card-owner">${c.owner ? escHtml(c.owner) : (c.date ? escHtml(c.date) : '—')}</span>
             <div class="card-actions" onclick="event.stopPropagation()">
               ${c.phone ? `<a class="act-btn call-btn" href="tel:${escHtml(c.phone)}" title="تماس با مالک">📞</a>` : ''}
+              <button type="button" class="act-btn" data-story-id="${escHtml(c.id)}" title="ساخت عکس استوری">📸</button>
               <button type="button" class="act-btn" data-copy-id="${escHtml(c.id)}" title="کپی متن آگهی برای مشتری">📋</button>
               <button type="button" class="act-btn" data-pal-id="${escHtml(c.id)}" title="تغییر رنگ کارت">🎨</button>
             </div>
@@ -1688,9 +1824,15 @@
               } else if (t === 'inlineStr') {
                 const tEls = cellEl.getElementsByTagName('t');
                 for (let j = 0; j < tEls.length; j++) val += tEls[j].textContent || '';
+              } else if (t === 'e') {
+                val = '';
               } else {
                 const vEl = cellEl.getElementsByTagName('v')[0];
                 val = vEl ? (vEl.textContent || '') : '';
+                if ((!t || t === 'n') && /^-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(val.trim())) {
+                  const num = Number(val);
+                  if (Number.isFinite(num)) val = String(num);
+                }
               }
               rowArr[colIdx] = val;
             }
@@ -1969,6 +2111,12 @@
             openPaletteId = null;
             renderAll();
           }
+          const storyBtn = e.target.closest('[data-story-id]');
+          if (storyBtn) {
+            e.stopPropagation();
+            const card = cards.find((x) => x.id === storyBtn.dataset.storyId);
+            if (card) openStoryModal(card);
+          }
         });
 
         // Card Modal events
@@ -2046,6 +2194,10 @@
           const temp = pullModalFields();
           if (temp) copyToClipboard(buildShareText(temp, true), 'متن کامل (با مشخصات مالک) کپی شد');
         });
+        $('mStoryBtn').addEventListener('click', () => {
+          const temp = pullModalFields();
+          if (temp) openStoryModal(temp);
+        });
         $('mDeleteBtn').addEventListener('click', () => {
           if (!editingId) return;
           if (!confirm('این کارت از حافظه دستگاه حذف شود؟')) return;
@@ -2118,6 +2270,553 @@
             if (cards.length) renderAll();
           }, 120);
         });
+
+        // Story modal events
+        $('stCloseBtn').addEventListener('click', closeStoryModal);
+        $('storyModal').addEventListener('click', (e) => {
+          if (e.target === $('storyModal')) closeStoryModal();
+        });
+        document.querySelectorAll('[data-stheme]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            prefs.storyTheme = btn.dataset.stheme;
+            saveAllData();
+            updateStoryThemeButtons();
+            renderStoryCanvas();
+          });
+        });
+        ['stAddress', 'stTagline', 'stShowCode'].forEach((id) => {
+          $(id).addEventListener('input', renderStoryCanvas);
+          $(id).addEventListener('change', renderStoryCanvas);
+        });
+        $('stAgentName').addEventListener('input', () => {
+          prefs.storyAgentName = cleanText($('stAgentName').value) || 'املاک اطلس';
+          saveAllData();
+          renderStoryCanvas();
+        });
+        $('stAgentPhone').addEventListener('input', () => {
+          prefs.storyAgentPhone = normalizePhone($('stAgentPhone').value);
+          saveAllData();
+          renderStoryCanvas();
+        });
+        $('stPhotoInput').addEventListener('change', (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (!f) return;
+          if (storyLocalUrl) URL.revokeObjectURL(storyLocalUrl);
+          storyLocalUrl = URL.createObjectURL(f);
+          loadStoryImage(storyLocalUrl, false);
+        });
+        $('stClearPhotoBtn').addEventListener('click', () => {
+          storyImgObj = null;
+          if (storyLocalUrl) { URL.revokeObjectURL(storyLocalUrl); storyLocalUrl = ''; }
+          $('stClearPhotoBtn').classList.add('hidden');
+          renderStoryCanvas();
+        });
+        $('stDownloadBtn').addEventListener('click', downloadStoryPng);
+        $('stShareBtn').addEventListener('click', shareStoryPng);
+      }
+
+      // ---- 1080x1920 Story Image Maker (Zero Owner Info, Laleh-only Address) ----
+      const STORY_THEMES = {
+        gold: {
+          bg1: '#12141a', bg2: '#1f232e', orb1: 'rgba(245,158,11,0.18)', orb2: 'rgba(251,191,36,0.10)',
+          cardBg: 'rgba(255,255,255,0.065)', cardBd: 'rgba(251,191,36,0.34)',
+          pillBg: 'rgba(255,255,255,0.08)', pillBd: 'rgba(255,255,255,0.14)',
+          priceBg: 'rgba(245,158,11,0.16)', priceBd: 'rgba(251,191,36,0.50)',
+          accent: '#fbbf24', accentInk: '#111827', text: '#ffffff', muted: '#cbd5e1',
+          dealSale: '#10b981', dealRent: '#6366f1', footerBg: 'rgba(255,255,255,0.08)'
+        },
+        emerald: {
+          bg1: '#032724', bg2: '#064e3b', orb1: 'rgba(52,211,153,0.18)', orb2: 'rgba(253,230,138,0.10)',
+          cardBg: 'rgba(255,255,255,0.075)', cardBd: 'rgba(110,231,183,0.34)',
+          pillBg: 'rgba(255,255,255,0.09)', pillBd: 'rgba(255,255,255,0.16)',
+          priceBg: 'rgba(16,185,129,0.22)', priceBd: 'rgba(110,231,183,0.48)',
+          accent: '#fde68a', accentInk: '#064e3b', text: '#ffffff', muted: '#d1fae5',
+          dealSale: '#34d399', dealRent: '#818cf8', footerBg: 'rgba(0,0,0,0.22)'
+        },
+        ivory: {
+          bg1: '#faf8f3', bg2: '#efeae0', orb1: 'rgba(245,158,11,0.14)', orb2: 'rgba(217,119,6,0.08)',
+          cardBg: '#ffffff', cardBd: 'rgba(217,119,6,0.28)',
+          pillBg: '#f8fafc', pillBd: '#e2e8f0',
+          priceBg: '#fef3c7', priceBd: '#f59e0b',
+          accent: '#d97706', accentInk: '#ffffff', text: '#111827', muted: '#4b5563',
+          dealSale: '#059669', dealRent: '#4f46e5', footerBg: '#ffffff'
+        },
+        navy: {
+          bg1: '#0b1224', bg2: '#172554', orb1: 'rgba(56,189,248,0.18)', orb2: 'rgba(251,191,36,0.10)',
+          cardBg: 'rgba(255,255,255,0.075)', cardBd: 'rgba(125,211,252,0.34)',
+          pillBg: 'rgba(255,255,255,0.09)', pillBd: 'rgba(255,255,255,0.16)',
+          priceBg: 'rgba(56,189,248,0.16)', priceBd: 'rgba(125,211,252,0.46)',
+          accent: '#38bdf8', accentInk: '#0f172a', text: '#ffffff', muted: '#cbd5e1',
+          dealSale: '#10b981', dealRent: '#818cf8', footerBg: 'rgba(255,255,255,0.08)'
+        }
+      };
+
+      function roundRectPath(ctx, x, y, w, h, r) {
+        const rad = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.lineTo(x + w - rad, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+        ctx.lineTo(x + w, y + h - rad);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+        ctx.lineTo(x + rad, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+        ctx.lineTo(x, y + rad);
+        ctx.quadraticCurveTo(x, y, x + rad, y);
+        ctx.closePath();
+      }
+
+      function wrapRtlLines(ctx, text, maxWidth) {
+        const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+        if (!words.length) return [];
+        const lines = [];
+        let cur = words[0];
+        for (let i = 1; i < words.length; i++) {
+          const test = cur + ' ' + words[i];
+          if (ctx.measureText(test).width <= maxWidth) {
+            cur = test;
+          } else {
+            lines.push(cur);
+            cur = words[i];
+          }
+        }
+        lines.push(cur);
+        return lines;
+      }
+
+      function drawFitText(ctx, text, x, y, maxWidth, baseSize, minSize, weight, align) {
+        let size = baseSize;
+        while (size > minSize) {
+          ctx.font = `${weight} ${size}px Vazirmatn, Tahoma, sans-serif`;
+          if (ctx.measureText(text).width <= maxWidth) break;
+          size -= 2;
+        }
+        ctx.font = `${weight} ${size}px Vazirmatn, Tahoma, sans-serif`;
+        ctx.textAlign = align || 'right';
+        ctx.fillText(text, x, y);
+      }
+
+      function updateStoryThemeButtons() {
+        document.querySelectorAll('[data-stheme]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.stheme === prefs.storyTheme);
+        });
+      }
+
+      function loadStoryImage(url, useCors) {
+        if (!url) {
+          storyImgObj = null;
+          $('stClearPhotoBtn').classList.add('hidden');
+          renderStoryCanvas();
+          return;
+        }
+        const img = new Image();
+        if (useCors) img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          storyImgObj = img;
+          $('stClearPhotoBtn').classList.remove('hidden');
+          renderStoryCanvas();
+        };
+        img.onerror = () => {
+          storyImgObj = null;
+          $('stClearPhotoBtn').classList.add('hidden');
+          renderStoryCanvas();
+        };
+        img.src = url;
+      }
+
+      function openStoryModal(card) {
+        storyCard = card;
+        storyImgObj = null;
+        if (storyLocalUrl) { URL.revokeObjectURL(storyLocalUrl); storyLocalUrl = ''; }
+        $('stPhotoInput').value = '';
+        $('stAddress').value = shortenAddressForStory(card.address);
+        const autoTagParts = [];
+        if (card.docs) autoTagParts.push(card.docs);
+        if (card.parking === 'دارد') autoTagParts.push('پارکینگ');
+        if (card.elevator === 'دارد') autoTagParts.push('آسانسور');
+        if (card.storage === 'دارد') autoTagParts.push('انباری');
+        $('stTagline').value = autoTagParts.slice(0, 3).join(' · ');
+        $('stAgentName').value = card.agent || prefs.storyAgentName || 'املاک اطلس';
+        $('stAgentPhone').value = card.agentPhone || prefs.storyAgentPhone || '';
+        $('stShowCode').checked = !!card.code;
+
+        const canShareFiles = !!(navigator.share && navigator.canShare);
+        $('stShareBtn').classList.toggle('hidden', !canShareFiles);
+        updateStoryThemeButtons();
+        $('storyModal').classList.add('open');
+
+        if (card.photo && navigator.onLine) {
+          loadStoryImage(card.photo, true);
+        } else {
+          $('stClearPhotoBtn').classList.add('hidden');
+          renderStoryCanvas();
+        }
+      }
+
+      function closeStoryModal() {
+        $('storyModal').classList.remove('open');
+        if (storyLocalUrl) { URL.revokeObjectURL(storyLocalUrl); storyLocalUrl = ''; }
+        storyCard = null;
+        storyImgObj = null;
+      }
+
+      function renderStoryCanvas() {
+        if (!storyCard) return;
+        const c = storyCard;
+        const canvas = $('storyCanvas');
+        const ctx = canvas.getContext('2d');
+        const W = 1080, H = 1920;
+        const th = STORY_THEMES[prefs.storyTheme] || STORY_THEMES.gold;
+        const isRent = c.deal === 'رهن و اجاره';
+
+        ctx.save();
+        ctx.direction = 'rtl';
+        ctx.textBaseline = 'middle';
+
+        // 1. Background + soft orbs
+        const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+        bgGrad.addColorStop(0, th.bg1);
+        bgGrad.addColorStop(1, th.bg2);
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.fillStyle = th.orb1;
+        ctx.beginPath(); ctx.arc(920, 220, 360, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = th.orb2;
+        ctx.beginPath(); ctx.arc(160, 1520, 420, 0, Math.PI * 2); ctx.fill();
+
+        // 2. Top Brand Header
+        const padX = 72;
+        const innerW = W - padX * 2;
+        roundRectPath(ctx, W - padX - 78, 92, 78, 78, 22);
+        ctx.fillStyle = th.accent;
+        ctx.fill();
+        // Mini house inside brand badge
+        ctx.fillStyle = th.accentInk;
+        ctx.beginPath();
+        ctx.moveTo(W - padX - 39, 108);
+        ctx.lineTo(W - padX - 62, 130);
+        ctx.lineTo(W - padX - 56, 130);
+        ctx.lineTo(W - padX - 56, 154);
+        ctx.lineTo(W - padX - 22, 154);
+        ctx.lineTo(W - padX - 22, 130);
+        ctx.lineTo(W - padX - 16, 130);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = th.text;
+        ctx.font = 'bold 40px Vazirmatn, Tahoma, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText('املاک اطلس', W - padX - 98, 118);
+        ctx.fillStyle = th.muted;
+        ctx.font = '600 24px Vazirmatn, Tahoma, sans-serif';
+        ctx.fillText('فایل منتخب مشاوران', W - padX - 98, 156);
+
+        // Deal pill + optional Code pill on left
+        const dealLabel = isRent ? 'رهن و اجاره' : 'فروش ویژه';
+        ctx.font = 'bold 28px Vazirmatn, Tahoma, sans-serif';
+        const dealW = Math.max(190, ctx.measureText(dealLabel).width + 52);
+        roundRectPath(ctx, padX, 100, dealW, 62, 31);
+        ctx.fillStyle = isRent ? th.dealRent : th.dealSale;
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.fillText(dealLabel, padX + dealW / 2, 132);
+
+        if ($('stShowCode').checked && c.code) {
+          const codeTxt = `کد ${toFaDigits(c.code)}`;
+          ctx.font = 'bold 26px Vazirmatn, Tahoma, sans-serif';
+          const codeW = Math.max(130, ctx.measureText(codeTxt).width + 44);
+          roundRectPath(ctx, padX + dealW + 14, 100, codeW, 62, 31);
+          ctx.fillStyle = th.pillBg;
+          ctx.fill();
+          ctx.strokeStyle = th.cardBd;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = th.text;
+          ctx.fillText(codeTxt, padX + dealW + 14 + codeW / 2, 132);
+        }
+
+        // 3. Hero Photo OR Typographic Banner
+        let curY = 210;
+        if (storyImgObj) {
+          const photoH = 575;
+          ctx.save();
+          roundRectPath(ctx, padX, curY, innerW, photoH, 38);
+          ctx.clip();
+          const scale = Math.max(innerW / storyImgObj.width, photoH / storyImgObj.height);
+          const sw = innerW / scale;
+          const sh = photoH / scale;
+          const sx = (storyImgObj.width - sw) / 2;
+          const sy = (storyImgObj.height - sh) / 2;
+          ctx.drawImage(storyImgObj, sx, sy, sw, sh, padX, curY, innerW, photoH);
+
+          const ov = ctx.createLinearGradient(0, curY + photoH - 200, 0, curY + photoH);
+          ov.addColorStop(0, 'rgba(0,0,0,0)');
+          ov.addColorStop(1, 'rgba(0,0,0,0.72)');
+          ctx.fillStyle = ov;
+          ctx.fillRect(padX, curY + photoH - 200, innerW, 200);
+          ctx.restore();
+
+          roundRectPath(ctx, padX, curY, innerW, photoH, 38);
+          ctx.strokeStyle = th.cardBd;
+          ctx.lineWidth = 3;
+          ctx.stroke();
+
+          const heroBadge = `${c.type}${c.area ? ` ${toFaDigits(c.area)} متری` : ''}`;
+          ctx.font = 'bold 34px Vazirmatn, Tahoma, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(heroBadge, W - padX - 34, curY + photoH - 46);
+
+          curY += photoH + 34;
+        } else {
+          const heroH = 310;
+          roundRectPath(ctx, padX, curY, innerW, heroH, 38);
+          ctx.fillStyle = th.cardBg;
+          ctx.fill();
+          ctx.strokeStyle = th.cardBd;
+          ctx.lineWidth = 3;
+          ctx.stroke();
+
+          ctx.fillStyle = th.accent;
+          ctx.font = 'bold 28px Vazirmatn, Tahoma, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText(isRent ? 'پیشنهاد رهن و اجاره' : 'پیشنهاد ویژه فروش', W - padX - 42, curY + 70);
+
+          const titleTxt = c.type || 'ملک';
+          drawFitText(ctx, titleTxt, W - padX - 42, curY + 150, innerW - 220, 68, 44, 'bold', 'right');
+
+          const subHero = [c.area ? `${toFaDigits(c.area)} متری` : '', c.rooms ? `${toFaDigits(c.rooms)} خواب` : '', c.floor ? `طبقه ${toFaDigits(c.floor)}` : ''].filter(Boolean).join('  ·  ') || 'مشخصات کامل در کارت زیر';
+          ctx.fillStyle = th.muted;
+          drawFitText(ctx, subHero, W - padX - 42, curY + 232, innerW - 84, 34, 24, '600', 'right');
+
+          curY += heroH + 34;
+        }
+
+        // 4. Main Info Card
+        const footerTop = 1650;
+        const cardH = footerTop - curY - 32;
+        roundRectPath(ctx, padX, curY, innerW, cardH, 38);
+        ctx.fillStyle = th.cardBg;
+        ctx.fill();
+        ctx.strokeStyle = th.cardBd;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        const cardPad = 42;
+        let iy = curY + 56;
+
+        // Safe Address (only up to Laleh X!)
+        const safeAddr = cleanText($('stAddress').value) || shortenAddressForStory(c.address);
+        ctx.font = 'bold 34px Vazirmatn, Tahoma, sans-serif';
+        const addrLines = wrapRtlLines(ctx, `📍 ${safeAddr}`, innerW - cardPad * 2).slice(0, 2);
+        ctx.fillStyle = th.text;
+        ctx.textAlign = 'right';
+        addrLines.forEach((ln) => {
+          ctx.fillText(ln, W - padX - cardPad, iy);
+          iy += 50;
+        });
+        iy += 14;
+
+        // Price Highlight Box
+        const priceBoxH = 196;
+        roundRectPath(ctx, padX + cardPad, iy, innerW - cardPad * 2, priceBoxH, 28);
+        ctx.fillStyle = th.priceBg;
+        ctx.fill();
+        ctx.strokeStyle = th.priceBd;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        let pLabel = 'قیمت کل';
+        let pMain = toFaDigits(c.priceMain || 'توافقی');
+        let pSub = c.priceSub ? `متری ${toFaDigits(c.priceSub)}` : '';
+        if (isRent) {
+          const hasRent = c.priceSub && c.priceSub !== '0' && c.priceSub !== '0 میلیون';
+          pLabel = hasRent ? 'مبلغ رهن و اجاره' : 'رهن کامل';
+          pMain = c.priceMain ? toFaDigits(c.priceMain) : 'توافقی';
+          if (hasRent) {
+            pMain = `رهن ${toFaDigits(c.priceMain || '۰')}`;
+            pSub = `اجاره ماهیانه: ${toFaDigits(c.priceSub)}`;
+          } else {
+            pSub = 'بدون اجاره ماهیانه';
+          }
+        }
+        if (pMain !== 'توافقی' && !pMain.includes('تومان') && !pMain.includes('متری')) {
+          pMain += ' تومان';
+        }
+        if (pSub && !pSub.includes('تومان') && !pSub.includes('بدون')) {
+          pSub += ' تومان';
+        }
+
+        ctx.fillStyle = th.accent;
+        ctx.font = 'bold 28px Vazirmatn, Tahoma, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(pLabel, W / 2, iy + 44);
+
+        ctx.fillStyle = th.text;
+        drawFitText(ctx, pMain, W / 2, iy + 106, innerW - cardPad * 2 - 44, 56, 32, 'bold', 'center');
+
+        if (pSub) {
+          ctx.fillStyle = th.muted;
+          drawFitText(ctx, pSub, W / 2, iy + 160, innerW - cardPad * 2 - 44, 28, 22, '600', 'center');
+        }
+
+        iy += priceBoxH + 34;
+
+        // Specs Grid (2 cols x up to 3 rows)
+        const specs = [];
+        if (c.area) specs.push({ k: 'متراژ', v: `${toFaDigits(c.area)} متر` });
+        if (c.rooms) specs.push({ k: 'خواب', v: `${toFaDigits(c.rooms)} خواب` });
+        if (c.floor) specs.push({ k: 'طبقه', v: toFaDigits(c.floor) });
+        if (c.docs) specs.push({ k: 'مدارک', v: c.docs });
+        const isLand = c.type === 'زمین' || c.type === 'باغچه';
+        if (!isLand || c.parking === 'دارد') specs.push({ k: 'پارکینگ', v: c.parking === 'دارد' ? 'دارد ✓' : 'ندارد' });
+        if (!isLand || c.elevator === 'دارد') specs.push({ k: 'آسانسور', v: c.elevator === 'دارد' ? 'دارد ✓' : 'ندارد' });
+        if (specs.length < 6 && (!isLand || c.storage === 'دارد')) specs.push({ k: 'انباری', v: c.storage === 'دارد' ? 'دارد ✓' : 'ندارد' });
+
+        const gridCols = 2;
+        const gap = 18;
+        const cellW = (innerW - cardPad * 2 - gap) / gridCols;
+        const cellH = 88;
+        const visibleSpecs = specs.slice(0, 6);
+
+        visibleSpecs.forEach((sp, idx) => {
+          const row = Math.floor(idx / gridCols);
+          const col = idx % gridCols;
+          const bx = W - padX - cardPad - cellW - col * (cellW + gap);
+          const by = iy + row * (cellH + gap);
+          if (by + cellH > curY + cardH - 30) return;
+
+          roundRectPath(ctx, bx, by, cellW, cellH, 20);
+          ctx.fillStyle = th.pillBg;
+          ctx.fill();
+          ctx.strokeStyle = th.pillBd;
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.fillStyle = th.muted;
+          ctx.font = '600 24px Vazirmatn, Tahoma, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText(sp.k, bx + cellW - 22, by + 29);
+
+          ctx.fillStyle = th.text;
+          drawFitText(ctx, sp.v, bx + cellW - 22, by + 61, cellW - 44, 28, 20, 'bold', 'right');
+        });
+
+        const rowsUsed = Math.ceil(visibleSpecs.length / gridCols);
+        iy += rowsUsed * (cellH + gap) + 12;
+
+        // Safe optional tagline inside remaining card space
+        const tagline = cleanText($('stTagline').value);
+        if (tagline && iy + 46 < curY + cardH - 18) {
+          ctx.fillStyle = th.muted;
+          ctx.font = '600 28px Vazirmatn, Tahoma, sans-serif';
+          const tagLines = wrapRtlLines(ctx, `✨ ${tagline}`, innerW - cardPad * 2).slice(0, 2);
+          ctx.textAlign = 'center';
+          tagLines.forEach((ln) => {
+            if (iy + 24 < curY + cardH - 16) {
+              ctx.fillText(ln, W / 2, iy + 18);
+              iy += 42;
+            }
+          });
+        }
+
+        // 5. Bottom Footer Contact Bar (Agent/Office ONLY - Never Owner!)
+        const footerH = 166;
+        roundRectPath(ctx, padX, footerTop, innerW, footerH, 34);
+        ctx.fillStyle = th.footerBg;
+        ctx.fill();
+        ctx.strokeStyle = th.cardBd;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        const agentName = cleanText($('stAgentName').value) || 'املاک اطلس';
+        const agentPhone = normalizePhone($('stAgentPhone').value);
+
+        ctx.fillStyle = th.muted;
+        ctx.font = '600 26px Vazirmatn, Tahoma, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText('جهت هماهنگی و بازدید تماس بگیرید', W - padX - 36, footerTop + 56);
+
+        ctx.fillStyle = th.text;
+        drawFitText(ctx, agentName, W - padX - 36, footerTop + 108, 460, 38, 26, 'bold', 'right');
+
+        const phoneText = agentPhone ? `\u2066${agentPhone}\u2069 📞` : '📩 پیام در دایرکت';
+        ctx.font = 'bold 34px Vazirmatn, Tahoma, sans-serif';
+        const pBtnW = Math.min(410, Math.max(290, ctx.measureText(phoneText).width + 64));
+        roundRectPath(ctx, padX + 28, footerTop + 36, pBtnW, 94, 26);
+        ctx.fillStyle = th.accent;
+        ctx.fill();
+        ctx.fillStyle = th.accentInk;
+        ctx.textAlign = 'center';
+        drawFitText(ctx, phoneText, padX + 28 + pBtnW / 2, footerTop + 84, pBtnW - 28, 34, 24, 'bold', 'center');
+
+        ctx.restore();
+      }
+
+      function storyFileName() {
+        const code = storyCard && storyCard.code ? toAsciiDigits(storyCard.code) : 'file';
+        return `atlas-story-${code}.png`;
+      }
+
+      function canvasToPngBlob(canvas) {
+        return new Promise((resolve, reject) => {
+          try {
+            canvas.toBlob((blob) => {
+              if (blob) resolve(blob);
+              else reject(new Error('خروجی تصویر ساخته نشد'));
+            }, 'image/png', 1.0);
+          } catch (err) {
+            reject(err);
+          }
+        });
+      }
+
+      async function downloadStoryPng() {
+        try {
+          const blob = await canvasToPngBlob($('storyCanvas'));
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = storyFileName();
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1200);
+          showToast('عکس استوری دانلود شد');
+        } catch {
+          // If external image tainted canvas, retry cleanly without external photo
+          storyImgObj = null;
+          renderStoryCanvas();
+          const blob = await canvasToPngBlob($('storyCanvas'));
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = storyFileName();
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1200);
+          showToast('عکس استوری دانلود شد (بدون عکس لینک خارجی)');
+        }
+      }
+
+      async function shareStoryPng() {
+        try {
+          const blob = await canvasToPngBlob($('storyCanvas'));
+          const file = new File([blob], storyFileName(), { type: 'image/png' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              files: [file],
+              title: 'استوری ملک اطلس'
+            });
+          } else {
+            downloadStoryPng();
+          }
+        } catch (err) {
+          if (err && err.name !== 'AbortError') downloadStoryPng();
+        }
       }
 
       // ---- Service Worker Registration ----
