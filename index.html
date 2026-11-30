@@ -960,6 +960,10 @@
             <button type="button" class="slayout-btn" data-slayout="luxury">🏛 کلاسیک لوکس</button>
             <button type="button" class="slayout-btn" data-slayout="glass">🪟 تمام‌صفحه شیشه‌ای</button>
             <button type="button" class="slayout-btn" data-slayout="magazine">📰 مجله‌ای مدرن</button>
+            <button type="button" class="slayout-btn" data-slayout="arch">🖼 طاق گالری</button>
+            <button type="button" class="slayout-btn" data-slayout="bento">💠 گرید بنتو</button>
+            <button type="button" class="slayout-btn" data-slayout="split">📐 اسپلیت مدرن</button>
+            <button type="button" class="slayout-btn" data-slayout="minimal">✨ مینیمال پوستری</button>
           </div>
           <div id="stThemePaletteRow" class="st-hscroll">
             <span class="st-row-label">تم:</span>
@@ -4226,6 +4230,35 @@
         ctx.closePath();
       }
 
+      function archRectPath(ctx, x, y, w, h, br) {
+        const archH = Math.min(w * 0.44, h * 0.56);
+        const rad = Math.min(br || 22, w / 2 - 2, Math.max(4, h - archH - 4));
+        ctx.beginPath();
+        ctx.ellipse(x + w / 2, y + archH, w / 2, archH, 0, Math.PI, 0, false);
+        ctx.lineTo(x + w, y + h - rad);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+        ctx.lineTo(x + rad, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+        ctx.closePath();
+      }
+
+      function drawCoverImagePath(ctx, img, pathFn, x, y, w, h, zoom, panX, panY) {
+        if (!img || !img.width || !img.height) return;
+        ctx.save();
+        pathFn();
+        ctx.clip();
+        const z = zoom && zoom > 1 ? zoom : 1;
+        const scale = Math.max(w / img.width, h / img.height) * z;
+        const sw = w / scale;
+        const sh = h / scale;
+        const maxDx = Math.max(0, (img.width - sw) / 2);
+        const maxDy = Math.max(0, (img.height - sh) / 2);
+        const sx = (img.width - sw) / 2 + maxDx * (panX || 0);
+        const sy = (img.height - sh) / 2 + maxDy * (panY || 0);
+        ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+        ctx.restore();
+      }
+
       function drawStoryIcon(ctx, kind, cx, cy, sz, color) {
         ctx.save();
         ctx.strokeStyle = color;
@@ -4255,15 +4288,41 @@
           ctx.arc(cx, cy - r * 0.2, r * 0.18, 0, Math.PI * 2);
           ctx.fill();
         } else if (kind === 'phone') {
+          const prevAlpha = ctx.globalAlpha;
+          ctx.globalAlpha = prevAlpha * 0.14;
           ctx.beginPath();
-          ctx.moveTo(cx - r * 0.65, cy - r * 0.65);
-          ctx.quadraticCurveTo(cx - r * 0.9, cy + r * 0.15, cx - r * 0.1, cy + r * 0.75);
-          ctx.quadraticCurveTo(cx + r * 0.5, cy + r * 0.9, cx + r * 0.75, cy + r * 0.45);
-          ctx.lineTo(cx + r * 0.38, cy + r * 0.18);
-          ctx.lineTo(cx + r * 0.15, cy + r * 0.36);
-          ctx.quadraticCurveTo(cx - r * 0.2, cy + r * 0.15, cx - r * 0.36, cy - r * 0.2);
-          ctx.lineTo(cx - r * 0.18, cy - r * 0.42);
+          ctx.arc(cx, cy, r * 1.28, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = prevAlpha;
+
+          // Modern filled ergonomic handset
+          ctx.save();
+          ctx.translate(cx - r * 0.10, cy + r * 0.10);
+          ctx.rotate(-0.12);
+          ctx.beginPath();
+          ctx.moveTo(-r * 0.64, -r * 0.54);
+          ctx.quadraticCurveTo(-r * 0.68, -r * 0.76, -r * 0.42, -r * 0.76);
+          ctx.lineTo(-r * 0.21, -r * 0.68);
+          ctx.quadraticCurveTo(-r * 0.09, -r * 0.62, -r * 0.13, -r * 0.47);
+          ctx.lineTo(-r * 0.22, -r * 0.30);
+          ctx.quadraticCurveTo(-r * 0.05, -r * 0.02, r * 0.24, r * 0.19);
+          ctx.lineTo(r * 0.41, r * 0.09);
+          ctx.quadraticCurveTo(r * 0.57, r * 0.05, r * 0.64, r * 0.19);
+          ctx.lineTo(r * 0.74, r * 0.42);
+          ctx.quadraticCurveTo(r * 0.76, r * 0.68, r * 0.51, r * 0.70);
+          ctx.quadraticCurveTo(-r * 0.06, r * 0.72, -r * 0.44, r * 0.32);
+          ctx.quadraticCurveTo(-r * 0.74, -r * 0.06, -r * 0.64, -r * 0.54);
           ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+
+          // Crisp sound-wave arcs neatly enclosed inside halo
+          ctx.lineWidth = Math.max(1.8, sz * 0.08);
+          ctx.beginPath();
+          ctx.arc(cx + r * 0.14, cy - r * 0.14, r * 0.44, -Math.PI * 0.45, 0.03);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(cx + r * 0.14, cy - r * 0.14, r * 0.72, -Math.PI * 0.45, 0.03);
           ctx.stroke();
         } else if (kind === 'insta') {
           const ig = ctx.createLinearGradient(cx - r, cy + r, cx + r, cy - r);
@@ -4472,7 +4531,7 @@
       }
 
       function getStoryLayout() {
-        return ['luxury', 'glass', 'magazine'].includes(prefs.storyLayout) ? prefs.storyLayout : 'luxury';
+        return ['luxury', 'glass', 'magazine', 'arch', 'bento', 'split', 'minimal'].includes(prefs.storyLayout) ? prefs.storyLayout : 'luxury';
       }
 
       function getStoryDuration() {
@@ -5083,7 +5142,7 @@
           const phoneText = agentPhone ? `\u2066${agentPhone}\u2069` : 'پیام در دایرکت';
           let phoneFontSize = hasSocials ? 31 : 34;
           ctx.font = storyFont('bold', phoneFontSize);
-          const iconW = hasSocials ? 28 : 32;
+          const iconW = hasSocials ? 32 : 36;
           const iconGap = hasSocials ? 12 : 14;
           let textW = ctx.measureText(phoneText).width;
           const pBtnW = Math.min(hasSocials ? 406 : 430, Math.max(hasSocials ? 296 : 316, textW + iconW + iconGap + 64));
@@ -5671,7 +5730,7 @@
           }
 
         // ==================== LAYOUT 3: MAGAZINE EDITORIAL ====================
-        } else {
+        } else if (layout === 'magazine') {
           const isLongDescM = descText.length > 340;
           const isVeryLongDescM = descText.length > 520;
 
@@ -5792,6 +5851,699 @@
               fitM.lines.forEach((ln, li) => {
                 ctx.fillText(ln, W - padX - 30, descTop + 70 + li * fitM.lineHeight);
               });
+            });
+          }
+
+        // ==================== LAYOUT 4: ARCHITECTURAL ARCH GALLERY ====================
+        } else if (layout === 'arch') {
+          const isLongA = descText.length > 340;
+          const isVeryLongA = descText.length > 520;
+          const pRatioA = anim ? clamp01(anim.t / anim.dur) : 0;
+          const kbZoomA = anim ? 1 + (anim.preset === 'dynamic' ? 0.11 : 0.07) * pRatioA : 1.0;
+          const panA = anim ? Math.sin(pRatioA * Math.PI) * 0.4 : 0;
+
+          if (storyPhotos.length > 0) {
+            const aH = isVeryLongA ? 338 : (isLongA ? 386 : 448);
+            if (storyPhotos.length === 1) {
+              const aW = 636;
+              const ax = Math.round((W - aW) / 2);
+              withSlide(ctx, animSeg(anim, 0.18, 0.72), 0, 26, W / 2, curY + aH / 2, 0.96, () => {
+                ctx.save();
+                ctx.globalAlpha *= 0.72;
+                archRectPath(ctx, ax - 14, curY - 10, aW + 28, aH + 20, 30);
+                ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2; ctx.stroke();
+                ctx.restore();
+                drawCoverImagePath(ctx, storyPhotos[0].img, () => archRectPath(ctx, ax, curY, aW, aH, 24), ax, curY, aW, aH, kbZoomA, panA, -panA * 0.3);
+                archRectPath(ctx, ax, curY, aW, aH, 24);
+                ctx.strokeStyle = th.accent; ctx.lineWidth = 3; ctx.stroke();
+              });
+              if (badgeText) {
+                ctx.font = storyFont('bold', 25);
+                const bw = Math.min(340, Math.max(156, ctx.measureText(badgeText).width + 50));
+                withSlide(ctx, animSeg(anim, 0.55, 0.46, 'dynamic'), 0, -10, W / 2, curY + aH, 0.9, () => {
+                  roundRectPath(ctx, W / 2 - bw / 2, curY + aH - 25, bw, 50, 25);
+                  ctx.fillStyle = th.accent; ctx.fill();
+                  ctx.fillStyle = th.accentInk;
+                  drawFitText(ctx, badgeText, W / 2, curY + aH + 1, bw - 22, 25, 18, 'bold', 'center');
+                });
+              }
+            } else {
+              const aW1 = 588;
+              const aW2 = innerW - aW1 - 20;
+              const ax1 = W - padX - aW1;
+              const ax2 = padX;
+              withSlide(ctx, animSeg(anim, 0.18, 0.72), 20, 0, ax1 + aW1 / 2, curY + aH / 2, 0.96, () => {
+                drawCoverImagePath(ctx, storyPhotos[0].img, () => archRectPath(ctx, ax1, curY, aW1, aH, 24), ax1, curY, aW1, aH, kbZoomA, panA, 0);
+                archRectPath(ctx, ax1, curY, aW1, aH, 24);
+                ctx.strokeStyle = th.accent; ctx.lineWidth = 3; ctx.stroke();
+              });
+              if (storyPhotos.length === 2) {
+                withSlide(ctx, animSeg(anim, 0.40, 0.65), -20, 0, ax2 + aW2 / 2, curY + aH / 2, 0.96, () => {
+                  drawCoverImagePath(ctx, storyPhotos[1].img, () => archRectPath(ctx, ax2, curY, aW2, aH, 24), ax2, curY, aW2, aH, 1 + (kbZoomA - 1) * (1 - pRatioA), -panA, 0);
+                  archRectPath(ctx, ax2, curY, aW2, aH, 24);
+                  ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2.5; ctx.stroke();
+                });
+              } else {
+                const subH = Math.round((aH - 16) / 2);
+                withSlide(ctx, animSeg(anim, 0.40, 0.65), -20, -12, ax2 + aW2 / 2, curY + subH / 2, 0.96, () => {
+                  drawCoverImage(ctx, storyPhotos[1].img, ax2, curY, aW2, subH, 22, kbZoomA * 0.98, 0, panA);
+                  roundRectPath(ctx, ax2, curY, aW2, subH, 22); ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2.5; ctx.stroke();
+                });
+                withSlide(ctx, animSeg(anim, 0.56, 0.65), -20, 12, ax2 + aW2 / 2, curY + subH + 16 + subH / 2, 0.96, () => {
+                  drawCoverImage(ctx, storyPhotos[2].img, ax2, curY + subH + 16, aW2, subH, 22, 1 + (kbZoomA - 1) * (1 - pRatioA), 0, -panA);
+                  roundRectPath(ctx, ax2, curY + subH + 16, aW2, subH, 22); ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2.5; ctx.stroke();
+                });
+              }
+              if (badgeText) {
+                ctx.font = storyFont('bold', 25);
+                const bw = Math.min(300, Math.max(140, ctx.measureText(badgeText).width + 44));
+                withSlide(ctx, animSeg(anim, 0.55, 0.46, 'dynamic'), 0, -10, ax1 + aW1 - bw / 2 - 18, curY + aH - 42, 0.9, () => {
+                  roundRectPath(ctx, ax1 + aW1 - bw - 18, curY + aH - 66, bw, 48, 24);
+                  ctx.fillStyle = th.accent; ctx.fill();
+                  ctx.fillStyle = th.accentInk;
+                  drawFitText(ctx, badgeText, ax1 + aW1 - bw / 2 - 18, curY + aH - 41, bw - 22, 25, 18, 'bold', 'center');
+                });
+              }
+            }
+            curY += aH + (badgeText && storyPhotos.length === 1 ? 44 : 24);
+
+            // Centered Editorial Title + Flanked Address
+            ctx.font = storyFont('bold', 44);
+            const aTitleLines = wrapRtlMultiLines(ctx, titleTxt, innerW - 40, 2);
+            const atTop = curY;
+            withSlide(ctx, animSeg(anim, 0.65, 0.58), 0, 20, undefined, undefined, undefined, () => {
+              let ty = atTop;
+              ctx.fillStyle = th.text;
+              ctx.textAlign = 'center';
+              if (aTitleLines.length > 1) {
+                ctx.font = storyFont('bold', 40);
+                aTitleLines.forEach((ln, li) => ctx.fillText(ln, W / 2, ty + 20 + li * 48));
+                ty += aTitleLines.length * 48 + 10;
+              } else {
+                drawFitText(ctx, titleTxt, W / 2, ty + 22, innerW - 30, 46, 30, 'bold', 'center');
+                ty += 56;
+              }
+              ctx.fillStyle = th.muted;
+              drawFitText(ctx, `📍 ${safeAddr}`, W / 2, ty + 14, innerW - 180, 27, 20, '600', 'center');
+              const addrW = Math.min(innerW - 180, ctx.measureText(`📍 ${safeAddr}`).width);
+              ctx.save();
+              ctx.globalAlpha *= 0.45;
+              ctx.strokeStyle = th.accent; ctx.lineWidth = 2;
+              const lineLen = Math.max(24, Math.min(72, (innerW - addrW) / 2 - 40));
+              if (lineLen >= 24) {
+                ctx.beginPath();
+                ctx.moveTo(W / 2 + addrW / 2 + 18, ty + 14);
+                ctx.lineTo(W / 2 + addrW / 2 + 18 + lineLen, ty + 14);
+                ctx.moveTo(W / 2 - addrW / 2 - 18, ty + 14);
+                ctx.lineTo(W / 2 - addrW / 2 - 18 - lineLen, ty + 14);
+                ctx.stroke();
+              }
+              ctx.restore();
+            });
+            curY += (aTitleLines.length > 1 ? aTitleLines.length * 48 + 10 : 56) + 52;
+          } else {
+            // No photo: Arch Sanctuary Hero Card
+            const heroW = Math.min(820, innerW);
+            const hx = Math.round((W - heroW) / 2);
+            const hH = 264;
+            withSlide(ctx, animSeg(anim, 0.25, 0.65), 0, 24, W / 2, curY + hH / 2, 0.96, () => {
+              ctx.save();
+              ctx.globalAlpha *= 0.65;
+              archRectPath(ctx, hx - 12, curY - 8, heroW + 24, hH + 16, 30);
+              ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2; ctx.stroke();
+              ctx.restore();
+              archRectPath(ctx, hx, curY, heroW, hH, 24);
+              ctx.fillStyle = th.cardBg; ctx.fill();
+              ctx.strokeStyle = th.accent; ctx.lineWidth = 2.5; ctx.stroke();
+
+              ctx.fillStyle = th.accent;
+              ctx.font = storyFont('bold', 25);
+              ctx.textAlign = 'center';
+              ctx.fillText(badgeText ? `★ ${badgeText} ★` : (isRent ? 'پیشنهاد ویژه رهن و اجاره' : 'فایل منتخب اطلس املاک'), W / 2, curY + 72);
+
+              ctx.font = storyFont('bold', 44);
+              const noPhLines = wrapRtlMultiLines(ctx, titleTxt, heroW - 84, 2);
+              ctx.fillStyle = th.text;
+              if (noPhLines.length > 1) {
+                noPhLines.forEach((ln, li) => ctx.fillText(ln, W / 2, curY + 122 + li * 48));
+              } else {
+                drawFitText(ctx, titleTxt, W / 2, curY + 136, heroW - 84, 48, 32, 'bold', 'center');
+              }
+              ctx.fillStyle = th.muted;
+              drawFitText(ctx, `📍 ${safeAddr}`, W / 2, curY + hH - 36, heroW - 100, 28, 20, '600', 'center');
+            });
+            curY += hH + 22;
+          }
+
+          const apY = curY;
+          withSlide(ctx, animSeg(anim, 0.90, 0.62), 0, 22, W / 2, apY + 95, 0.96, () => {
+            drawPriceBox(ctx, padX, apY, innerW, th, isRent ? 'شرایط رهن و اجاره' : 'قیمت کل ملک', priceMain, priceSub, anim);
+          });
+          curY += (priceSub ? 202 : 140) + 16;
+
+          if (specs.length > 0) {
+            const specRowsA = layoutStorySpecRows(specs);
+            const aCellH = 60, aGap = 10;
+            const halfW = (innerW - aGap) / 2;
+            let spIdx = 0;
+            specRowsA.forEach((rowItems, rIdx) => {
+              const by = curY + rIdx * (aCellH + aGap);
+              if (by + aCellH > footerTop - (descText ? 120 : 20)) return;
+              const isSingle = rowItems.length === 1;
+              rowItems.forEach((sp, cIdx) => {
+                const cw = isSingle ? innerW : halfW;
+                const bx = W - padX - cw - (isSingle ? 0 : cIdx * (halfW + aGap));
+                const idx = spIdx++;
+                withSlide(ctx, animSeg(anim, 1.25 + idx * 0.10, 0.48), 0, 16, bx + cw / 2, by + aCellH / 2, 0.95, () => {
+                  roundRectPath(ctx, bx, by, cw, aCellH, 20);
+                  ctx.fillStyle = th.pillBg; ctx.fill();
+                  ctx.strokeStyle = th.cardBd; ctx.lineWidth = 1.5; ctx.stroke();
+                  drawInlineSpecContent(ctx, sp, bx, by, cw, aCellH, th, false);
+                });
+              });
+            });
+            curY = Math.min(footerTop - (descText ? 110 : 20), curY + specRowsA.length * (aCellH + aGap) + 6);
+          }
+
+          if (highlights && curY + 50 < footerTop - 18) {
+            const ahlY = curY;
+            withSlide(ctx, animSeg(anim, 1.72, 0.50), 0, 14, undefined, undefined, undefined, () => {
+              ctx.fillStyle = th.accent;
+              drawFitText(ctx, `✦ ${highlights} ✦`, W / 2, ahlY + 20, innerW - 30, 24, 18, 'bold', 'center');
+            });
+            curY += 46;
+          }
+
+          const remA = footerTop - 18 - curY;
+          if (descText && remA >= 84) {
+            const fitA = fitRtlTextBlock(ctx, descText, innerW - 56, remA - 68, 27, 16, '500');
+            const fitDescH = Math.min(remA, 66 + fitA.lines.length * fitA.lineHeight + 14);
+            const descTop = curY + Math.min(18, Math.round((remA - fitDescH) / 3));
+            withSlide(ctx, animSeg(anim, 1.92, 0.65), 0, 20, undefined, undefined, undefined, () => {
+              roundRectPath(ctx, padX, descTop, innerW, fitDescH, 24);
+              ctx.fillStyle = th.cardBg; ctx.fill();
+              ctx.strokeStyle = th.cardBd; ctx.lineWidth = 1.8; ctx.stroke();
+              ctx.fillStyle = th.accent;
+              ctx.font = storyFont('bold', 24);
+              ctx.textAlign = 'center';
+              ctx.fillText('— توضیحات ملک —', W / 2, descTop + 29);
+              ctx.fillStyle = th.text;
+              ctx.font = storyFont('500', fitA.fontSize);
+              ctx.textAlign = 'right';
+              fitA.lines.forEach((ln, li) => ctx.fillText(ln, W - padX - 28, descTop + 66 + li * fitA.lineHeight));
+            });
+          }
+
+        // ==================== LAYOUT 5: BENTO MODULAR GRID ====================
+        } else if (layout === 'bento') {
+          const isLongB = descText.length > 340;
+          const isVeryLongB = descText.length > 520;
+          const bGap = 14;
+
+          if (storyPhotos.length > 0) {
+            const bPH = isVeryLongB ? 316 : (isLongB ? 360 : 418);
+            drawPhotoStage(ctx, storyPhotos, padX, curY, innerW, bPH, 26, th.cardBd, badgeText, th, anim);
+            curY += bPH + bGap;
+          }
+
+          // Bento Row: Title+Address Tile (RIGHT) + 2 Hero KPI Metric Tiles (LEFT)
+          const heroSpecs = specs.slice(0, 2);
+          const restSpecs = specs.slice(heroSpecs.length);
+          const rowH = storyPhotos.length === 0 ? 204 : 178;
+          const leftColW = heroSpecs.length === 2 ? 334 : (heroSpecs.length === 1 ? 210 : 0);
+          const titleTileW = leftColW ? innerW - leftColW - bGap : innerW;
+          const titleTileX = W - padX - titleTileW;
+
+          withSlide(ctx, animSeg(anim, 0.35, 0.62), 32, 0, titleTileX + titleTileW / 2, curY + rowH / 2, 0.96, () => {
+            roundRectPath(ctx, titleTileX, curY, titleTileW, rowH, 26);
+            ctx.fillStyle = th.cardBg; ctx.fill();
+            ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2; ctx.stroke();
+
+            let ty = curY + (storyPhotos.length === 0 ? 34 : 30);
+            if (storyPhotos.length === 0) {
+              ctx.fillStyle = th.accent;
+              ctx.font = storyFont('bold', 24);
+              ctx.textAlign = 'right';
+              ctx.fillText(badgeText ? `★ ${badgeText}` : (isRent ? 'پیشنهاد ویژه اجاره' : 'فایل ویژه فروش'), W - padX - 26, ty);
+              ty += 38;
+            }
+            ctx.fillStyle = th.text;
+            ctx.font = storyFont('bold', 38);
+            const btLines = wrapRtlMultiLines(ctx, titleTxt, titleTileW - 52, 2);
+            ctx.textAlign = 'right';
+            if (btLines.length > 1) {
+              ctx.font = storyFont('bold', 35);
+              btLines.forEach((ln, li) => ctx.fillText(ln, W - padX - 26, ty + 14 + li * 42));
+            } else {
+              drawFitText(ctx, titleTxt, W - padX - 26, ty + 20, titleTileW - 52, 40, 28, 'bold', 'right');
+            }
+            const ay = curY + rowH - 34;
+            drawStoryIcon(ctx, 'pin', W - padX - 38, ay, 24, th.accent);
+            ctx.fillStyle = th.muted;
+            drawFitText(ctx, safeAddr, W - padX - 60, ay, titleTileW - 84, 25, 19, '600', 'right');
+          });
+
+          if (heroSpecs.length > 0) {
+            const kGap = 12;
+            const kW = heroSpecs.length === 2 ? Math.floor((leftColW - kGap) / 2) : leftColW;
+            heroSpecs.forEach((sp, kIdx) => {
+              const kx = padX + (heroSpecs.length === 2 && kIdx === 0 ? kW + kGap : 0);
+              withSlide(ctx, animSeg(anim, 0.50 + kIdx * 0.15, 0.55), -20, 0, kx + kW / 2, curY + rowH / 2, 0.94, () => {
+                roundRectPath(ctx, kx, curY, kW, rowH, 26);
+                ctx.fillStyle = th.pillBg; ctx.fill();
+                ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2; ctx.stroke();
+
+                drawStoryIcon(ctx, sp.icon, kx + kW / 2, curY + Math.round(rowH * 0.25), 34, th.accent);
+                ctx.fillStyle = th.text;
+                drawFitText(ctx, sp.v, kx + kW / 2, curY + Math.round(rowH * 0.57), kW - 20, 32, 19, 'bold', 'center');
+                ctx.fillStyle = th.muted;
+                drawFitText(ctx, sp.k, kx + kW / 2, curY + Math.round(rowH * 0.82), kW - 20, 21, 16, '600', 'center');
+              });
+            });
+          }
+          curY += rowH + bGap;
+
+          const bpY = curY;
+          withSlide(ctx, animSeg(anim, 0.85, 0.62), 0, 24, W / 2, bpY + 95, 0.96, () => {
+            drawPriceBox(ctx, padX, bpY, innerW, th, isRent ? 'شرایط رهن و اجاره' : 'قیمت کل ملک', priceMain, priceSub, anim);
+          });
+          curY += (priceSub ? 202 : 140) + bGap;
+
+          if (restSpecs.length > 0) {
+            const specRowsB = layoutStorySpecRows(restSpecs);
+            const bCellH = 60, cGap = 12;
+            const halfW = (innerW - cGap) / 2;
+            let spIdx = 0;
+            specRowsB.forEach((rowItems, rIdx) => {
+              const by = curY + rIdx * (bCellH + cGap);
+              if (by + bCellH > footerTop - (descText ? 110 : 20)) return;
+              const isSingle = rowItems.length === 1;
+              rowItems.forEach((sp, cIdx) => {
+                const cw = isSingle ? innerW : halfW;
+                const bx = W - padX - cw - (isSingle ? 0 : cIdx * (halfW + cGap));
+                const idx = spIdx++;
+                withSlide(ctx, animSeg(anim, 1.20 + idx * 0.11, 0.48), 0, 16, bx + cw / 2, by + bCellH / 2, 0.95, () => {
+                  roundRectPath(ctx, bx, by, cw, bCellH, 20);
+                  ctx.fillStyle = th.pillBg; ctx.fill();
+                  ctx.strokeStyle = th.pillBd; ctx.lineWidth = 1.5; ctx.stroke();
+                  drawInlineSpecContent(ctx, sp, bx, by, cw, bCellH, th, false);
+                });
+              });
+            });
+            curY = Math.min(footerTop - (descText ? 105 : 20), curY + specRowsB.length * (bCellH + cGap) + 2);
+          }
+
+          if (highlights && curY + 52 < footerTop - 18) {
+            const bhlY = curY;
+            withSlide(ctx, animSeg(anim, 1.65, 0.50), 0, 14, undefined, undefined, undefined, () => {
+              roundRectPath(ctx, padX, bhlY, innerW, 48, 18);
+              ctx.fillStyle = th.pillBg; ctx.fill();
+              ctx.strokeStyle = th.cardBd; ctx.lineWidth = 1.5; ctx.stroke();
+              ctx.fillStyle = th.accent;
+              drawFitText(ctx, `★ ${highlights}`, W / 2, bhlY + 25, innerW - 30, 23, 18, 'bold', 'center');
+            });
+            curY += 60;
+          }
+
+          const remB = footerTop - 18 - curY;
+          if (descText && remB >= 84) {
+            const fitB = fitRtlTextBlock(ctx, descText, innerW - 60, remB - 70, 27, 16, '500');
+            const fitDescH = Math.min(remB, 68 + fitB.lines.length * fitB.lineHeight + 14);
+            const descTop = curY + Math.min(18, Math.round((remB - fitDescH) / 3));
+            withSlide(ctx, animSeg(anim, 1.88, 0.65), 0, 20, undefined, undefined, undefined, () => {
+              roundRectPath(ctx, padX, descTop, innerW, fitDescH, 26);
+              ctx.fillStyle = th.cardBg; ctx.fill();
+              ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2; ctx.stroke();
+              roundRectPath(ctx, W - padX - 10, descTop + 18, 6, fitDescH - 36, 3);
+              ctx.fillStyle = th.accent; ctx.fill();
+              ctx.fillStyle = th.accent;
+              ctx.font = storyFont('bold', 24);
+              ctx.textAlign = 'right';
+              ctx.fillText('توضیحات ملک:', W - padX - 28, descTop + 30);
+              ctx.fillStyle = th.text;
+              ctx.font = storyFont('500', fitB.fontSize);
+              fitB.lines.forEach((ln, li) => ctx.fillText(ln, W - padX - 28, descTop + 68 + li * fitB.lineHeight));
+            });
+          }
+
+        // ==================== LAYOUT 6: EDITORIAL ASYMMETRIC SPLIT ====================
+        } else if (layout === 'split') {
+          const isLongS = descText.length > 340;
+          const isVeryLongS = descText.length > 520;
+          const pRatioS = anim ? clamp01(anim.t / anim.dur) : 0;
+          const kbZoomS = anim ? 1 + (anim.preset === 'dynamic' ? 0.11 : 0.07) * pRatioS : 1.0;
+          const panS = anim ? Math.sin(pRatioS * Math.PI) * 0.4 : 0;
+          const sGap = 20;
+
+          if (storyPhotos.length > 0) {
+            const splitH = isVeryLongS ? 444 : (isLongS ? 492 : 546);
+            const leftW = 472;
+            const rightW = innerW - leftW - sGap;
+            const rightX = padX + leftW + sGap;
+
+            // Left Column: Tall Portrait Photo (+ mini thumb strip if 2-3 photos)
+            if (storyPhotos.length === 1) {
+              withSlide(ctx, animSeg(anim, 0.18, 0.72), -24, 0, padX + leftW / 2, curY + splitH / 2, 0.96, () => {
+                drawCoverImage(ctx, storyPhotos[0].img, padX, curY, leftW, splitH, 28, kbZoomS, panS, 0);
+                roundRectPath(ctx, padX, curY, leftW, splitH, 28);
+                ctx.strokeStyle = th.cardBd; ctx.lineWidth = 3; ctx.stroke();
+              });
+            } else {
+              const thStripH = 136;
+              const mainH = splitH - thStripH - 14;
+              withSlide(ctx, animSeg(anim, 0.18, 0.72), -24, 0, padX + leftW / 2, curY + mainH / 2, 0.96, () => {
+                drawCoverImage(ctx, storyPhotos[0].img, padX, curY, leftW, mainH, 26, kbZoomS, panS, 0);
+                roundRectPath(ctx, padX, curY, leftW, mainH, 26);
+                ctx.strokeStyle = th.cardBd; ctx.lineWidth = 3; ctx.stroke();
+              });
+              const extra = storyPhotos.slice(1);
+              const tW = extra.length === 1 ? leftW : Math.floor((leftW - 14) / 2);
+              extra.forEach((p, idx) => {
+                const tx = padX + idx * (tW + 14);
+                const ty = curY + mainH + 14;
+                withSlide(ctx, animSeg(anim, 0.42 + idx * 0.14, 0.55), 0, 16, tx + tW / 2, ty + thStripH / 2, 0.95, () => {
+                  drawCoverImage(ctx, p.img, tx, ty, tW, thStripH, 20, 1 + (kbZoomS - 1) * 0.5, 0, panS);
+                  roundRectPath(ctx, tx, ty, tW, thStripH, 20);
+                  ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2; ctx.stroke();
+                });
+              });
+            }
+
+            // Right Editorial Column: Accent Rule + Title + Pin + Bottom-Aligned Price Box
+            const pCardH = priceSub ? 178 : 126;
+            const pCardY = curY + splitH - pCardH;
+            const topAreaH = pCardY - curY - 18;
+
+            withSlide(ctx, animSeg(anim, 0.35, 0.62), 26, 0, undefined, undefined, undefined, () => {
+              roundRectPath(ctx, rightX + rightW - 7, curY + 8, 7, Math.max(96, Math.min(180, topAreaH - 16)), 4);
+              ctx.fillStyle = th.accent; ctx.fill();
+
+              let ry = curY + 18;
+              ctx.fillStyle = th.accent;
+              ctx.font = storyFont('bold', 24);
+              ctx.textAlign = 'right';
+              ctx.fillText(badgeText ? `★ ${badgeText}` : `${c.type || 'ملک'} منتخب`, rightX + rightW - 24, ry);
+              ry += 40;
+
+              ctx.fillStyle = th.text;
+              ctx.font = storyFont('bold', 38);
+              const sTitleLines = wrapRtlMultiLines(ctx, titleTxt, rightW - 28, 3);
+              sTitleLines.forEach((ln, li) => {
+                ctx.fillText(ln, rightX + rightW - 24, ry + 14 + li * 46);
+              });
+              ry += sTitleLines.length * 46 + 18;
+
+              if (ry + 24 < pCardY - 8) {
+                drawStoryIcon(ctx, 'pin', rightX + rightW - 34, ry + 8, 24, th.accent);
+                ctx.fillStyle = th.muted;
+                drawFitText(ctx, safeAddr, rightX + rightW - 56, ry + 8, rightW - 60, 25, 19, '600', 'right');
+              }
+            });
+
+            withSlide(ctx, animSeg(anim, 0.85, 0.62), 0, 22, rightX + rightW / 2, pCardY + pCardH / 2, 0.96, () => {
+              roundRectPath(ctx, rightX, pCardY, rightW, pCardH, 24);
+              ctx.fillStyle = th.priceBg; ctx.fill();
+              ctx.strokeStyle = th.priceBd; ctx.lineWidth = 2.5; ctx.stroke();
+
+              ctx.fillStyle = th.accent;
+              ctx.font = storyFont('bold', 24);
+              ctx.textAlign = 'center';
+              ctx.fillText(isRent ? 'شرایط رهن و اجاره' : 'قیمت کل ملک', rightX + rightW / 2, pCardY + 30);
+
+              ctx.fillStyle = th.text;
+              drawFitText(ctx, priceMain, rightX + rightW / 2, pCardY + (priceSub ? 78 : 82), rightW - 32, 44, 26, 'bold', 'center');
+
+              if (priceSub) {
+                ctx.save();
+                ctx.globalAlpha *= 0.45;
+                ctx.strokeStyle = th.priceBd; ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(rightX + 42, pCardY + 116);
+                ctx.lineTo(rightX + rightW - 42, pCardY + 116);
+                ctx.stroke();
+                ctx.restore();
+
+                ctx.save();
+                ctx.globalAlpha *= 0.9;
+                ctx.fillStyle = th.text;
+                drawFitText(ctx, priceSub, rightX + rightW / 2, pCardY + 148, rightW - 32, 26, 18, 'bold', 'center');
+                ctx.restore();
+              }
+              if (anim) {
+                const sp1 = shimmerProg(anim, 2.3, 0.95);
+                if (sp1 > 0) drawShimmer(ctx, rightX, pCardY, rightW, pCardH, 24, sp1);
+              }
+            });
+
+            curY += splitH + 20;
+          } else {
+            // No photo split: Right Title/Address/Editorial, Left Price Showcase
+            const splitH = 266;
+            const leftW = 412;
+            const rightW = innerW - leftW - sGap;
+            const rightX = padX + leftW + sGap;
+
+            withSlide(ctx, animSeg(anim, 0.25, 0.62), 26, 0, rightX + rightW / 2, curY + splitH / 2, 0.96, () => {
+              roundRectPath(ctx, rightX, curY, rightW, splitH, 26);
+              ctx.fillStyle = th.cardBg; ctx.fill();
+              ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2; ctx.stroke();
+              roundRectPath(ctx, rightX + rightW - 10, curY + 24, 6, splitH - 48, 3);
+              ctx.fillStyle = th.accent; ctx.fill();
+
+              ctx.fillStyle = th.accent;
+              ctx.font = storyFont('bold', 24);
+              ctx.textAlign = 'right';
+              ctx.fillText(badgeText ? `★ ${badgeText}` : `${c.type || 'ملک'} منتخب اطلس`, rightX + rightW - 28, curY + 40);
+
+              ctx.fillStyle = th.text;
+              ctx.font = storyFont('bold', 42);
+              const sNoLines = wrapRtlMultiLines(ctx, titleTxt, rightW - 48, 2);
+              if (sNoLines.length > 1) {
+                sNoLines.forEach((ln, li) => ctx.fillText(ln, rightX + rightW - 28, curY + 96 + li * 48));
+              } else {
+                drawFitText(ctx, titleTxt, rightX + rightW - 28, curY + 114, rightW - 48, 46, 30, 'bold', 'right');
+              }
+
+              drawStoryIcon(ctx, 'pin', rightX + rightW - 38, curY + splitH - 36, 26, th.accent);
+              ctx.fillStyle = th.muted;
+              drawFitText(ctx, safeAddr, rightX + rightW - 60, curY + splitH - 36, rightW - 82, 26, 20, '600', 'right');
+            });
+
+            withSlide(ctx, animSeg(anim, 0.50, 0.62), -26, 0, padX + leftW / 2, curY + splitH / 2, 0.96, () => {
+              roundRectPath(ctx, padX, curY, leftW, splitH, 26);
+              ctx.fillStyle = th.priceBg; ctx.fill();
+              ctx.strokeStyle = th.priceBd; ctx.lineWidth = 2.5; ctx.stroke();
+
+              ctx.fillStyle = th.accent;
+              ctx.font = storyFont('bold', 25);
+              ctx.textAlign = 'center';
+              ctx.fillText(isRent ? 'شرایط رهن و اجاره' : 'قیمت کل ملک', padX + leftW / 2, curY + 54);
+
+              ctx.fillStyle = th.text;
+              drawFitText(ctx, priceMain, padX + leftW / 2, curY + (priceSub ? 124 : 148), leftW - 36, 46, 28, 'bold', 'center');
+
+              if (priceSub) {
+                ctx.save();
+                ctx.globalAlpha *= 0.45;
+                ctx.strokeStyle = th.priceBd; ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(padX + 46, curY + 174);
+                ctx.lineTo(padX + leftW - 46, curY + 174);
+                ctx.stroke();
+                ctx.restore();
+
+                ctx.fillStyle = th.text;
+                drawFitText(ctx, priceSub, padX + leftW / 2, curY + 216, leftW - 36, 27, 19, 'bold', 'center');
+              }
+            });
+            curY += splitH + 20;
+          }
+
+          if (specs.length > 0) {
+            const specRowsS = layoutStorySpecRows(specs);
+            const sCellH = 62, cGap = 12;
+            const halfW = (innerW - cGap) / 2;
+            let spIdx = 0;
+            specRowsS.forEach((rowItems, rIdx) => {
+              const by = curY + rIdx * (sCellH + cGap);
+              if (by + sCellH > footerTop - (descText ? 110 : 20)) return;
+              const isSingle = rowItems.length === 1;
+              rowItems.forEach((sp, cIdx) => {
+                const cw = isSingle ? innerW : halfW;
+                const bx = W - padX - cw - (isSingle ? 0 : cIdx * (halfW + cGap));
+                const idx = spIdx++;
+                withSlide(ctx, animSeg(anim, 1.15 + idx * 0.11, 0.48), 0, 16, bx + cw / 2, by + sCellH / 2, 0.95, () => {
+                  roundRectPath(ctx, bx, by, cw, sCellH, 18);
+                  ctx.fillStyle = th.pillBg; ctx.fill();
+                  ctx.strokeStyle = th.pillBd; ctx.lineWidth = 1.5; ctx.stroke();
+                  drawInlineSpecContent(ctx, sp, bx, by, cw, sCellH, th, false);
+                });
+              });
+            });
+            curY = Math.min(footerTop - (descText ? 105 : 20), curY + specRowsS.length * (sCellH + cGap) + 6);
+          }
+
+          if (highlights && curY + 52 < footerTop - 18) {
+            const shlY = curY;
+            withSlide(ctx, animSeg(anim, 1.65, 0.50), 0, 14, undefined, undefined, undefined, () => {
+              roundRectPath(ctx, padX, shlY, innerW, 48, 16);
+              ctx.fillStyle = th.pillBg; ctx.fill();
+              ctx.strokeStyle = th.cardBd; ctx.lineWidth = 1.5; ctx.stroke();
+              ctx.fillStyle = th.accent;
+              drawFitText(ctx, `★ ${highlights}`, W / 2, shlY + 25, innerW - 30, 23, 18, 'bold', 'center');
+            });
+            curY += 60;
+          }
+
+          const remS = footerTop - 18 - curY;
+          if (descText && remS >= 84) {
+            const fitS = fitRtlTextBlock(ctx, descText, innerW - 60, remS - 70, 27, 16, '500');
+            const fitDescH = Math.min(remS, 68 + fitS.lines.length * fitS.lineHeight + 14);
+            const descTop = curY + Math.min(18, Math.round((remS - fitDescH) / 3));
+            withSlide(ctx, animSeg(anim, 1.88, 0.65), 0, 20, undefined, undefined, undefined, () => {
+              roundRectPath(ctx, padX, descTop, innerW, fitDescH, 24);
+              ctx.fillStyle = th.cardBg; ctx.fill();
+              ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2; ctx.stroke();
+              roundRectPath(ctx, W - padX - 10, descTop + 18, 6, fitDescH - 36, 3);
+              ctx.fillStyle = th.accent; ctx.fill();
+              ctx.fillStyle = th.accent;
+              ctx.font = storyFont('bold', 24);
+              ctx.textAlign = 'right';
+              ctx.fillText('توضیحات کامل ملک:', W - padX - 28, descTop + 30);
+              ctx.fillStyle = th.text;
+              ctx.font = storyFont('500', fitS.fontSize);
+              fitS.lines.forEach((ln, li) => ctx.fillText(ln, W - padX - 28, descTop + 68 + li * fitS.lineHeight));
+            });
+          }
+
+        // ==================== LAYOUT 7: MINIMALIST LUXURY POSTER ====================
+        } else if (layout === 'minimal') {
+          const isLongN = descText.length > 340;
+          const isVeryLongN = descText.length > 520;
+
+          // Fine top architectural rule
+          const ruleSeg = animSeg(anim, 0.12, 0.55);
+          ctx.fillStyle = th.accent;
+          const ruleLen = innerW * clamp01(ruleSeg.p);
+          ctx.fillRect(W - padX - ruleLen, curY, ruleLen, 2.5);
+          curY += 22;
+
+          ctx.font = storyFont('bold', 50);
+          const nTitleLines = wrapRtlMultiLines(ctx, titleTxt, innerW, 2);
+          const nTop = curY;
+          withSlide(ctx, animSeg(anim, 0.22, 0.60), 36, 0, undefined, undefined, undefined, () => {
+            let ny = nTop;
+            ctx.fillStyle = th.accent;
+            ctx.font = storyFont('bold', 24);
+            ctx.textAlign = 'right';
+            ctx.fillText(`● ${c.type || 'فایل'} اختصاصی اطلس`, W - padX, ny + 8);
+            ny += 42;
+
+            ctx.fillStyle = th.text;
+            if (nTitleLines.length > 1) {
+              ctx.font = storyFont('bold', 45);
+              nTitleLines.forEach((ln, li) => ctx.fillText(ln, W - padX, ny + 18 + li * 50));
+              ny += nTitleLines.length * 50 + 12;
+            } else {
+              drawFitText(ctx, titleTxt, W - padX, ny + 22, innerW, 52, 34, 'bold', 'right');
+              ny += 66;
+            }
+            drawStoryIcon(ctx, 'pin', W - padX - 13, ny + 6, 27, th.accent);
+            ctx.fillStyle = th.muted;
+            drawFitText(ctx, safeAddr, W - padX - 38, ny + 6, innerW - 46, 29, 21, '600', 'right');
+          });
+          curY += 42 + (nTitleLines.length > 1 ? nTitleLines.length * 50 + 12 : 66) + 38;
+
+          if (storyPhotos.length > 0) {
+            const nPH = isVeryLongN ? 312 : (isLongN ? 356 : 422);
+            drawPhotoStage(ctx, storyPhotos, padX, curY, innerW, nPH, 12, th.cardBd, badgeText, th, anim);
+            curY += nPH + 24;
+          }
+
+          // Borderless Editorial Price Strip (top + bottom fine hairline rules)
+          const pStripH = priceSub ? 154 : 108;
+          const pStripY = curY;
+          withSlide(ctx, animSeg(anim, 0.85, 0.60), 0, 20, undefined, undefined, undefined, () => {
+            ctx.save();
+            ctx.globalAlpha *= 0.65;
+            ctx.fillStyle = th.cardBd;
+            ctx.fillRect(padX, pStripY, innerW, 1.5);
+            ctx.fillRect(padX, pStripY + pStripH, innerW, 1.5);
+            ctx.restore();
+
+            ctx.fillStyle = th.accent;
+            ctx.fillRect(W - padX - 6, pStripY + 18, 6, pStripH - 36);
+
+            ctx.fillStyle = th.accent;
+            ctx.font = storyFont('bold', 25);
+            ctx.textAlign = 'right';
+            ctx.fillText(isRent ? 'شرایط رهن و اجاره' : 'ارزش کل ملک', W - padX - 24, pStripY + 34);
+
+            ctx.fillStyle = th.text;
+            drawFitText(ctx, priceMain, W - padX - 24, pStripY + (priceSub ? 82 : 74), innerW - 48, 52, 32, 'bold', 'right');
+
+            if (priceSub) {
+              ctx.save();
+              ctx.globalAlpha *= 0.90;
+              ctx.fillStyle = th.text;
+              drawFitText(ctx, priceSub, W - padX - 24, pStripY + 128, innerW - 48, 30, 21, 'bold', 'right');
+              ctx.restore();
+            }
+          });
+          curY += pStripH + 18;
+
+          // Open Hairline Spec Grid (no heavy pill boxes)
+          if (specs.length > 0) {
+            const specRowsN = layoutStorySpecRows(specs);
+            const nRowH = 58;
+            const halfW = innerW / 2;
+            let spIdx = 0;
+            specRowsN.forEach((rowItems, rIdx) => {
+              const by = curY + rIdx * nRowH;
+              if (by + nRowH > footerTop - (descText ? 110 : 20)) return;
+              const isSingle = rowItems.length === 1;
+              rowItems.forEach((sp, cIdx) => {
+                const cw = isSingle ? innerW : halfW;
+                const bx = W - padX - cw - (isSingle ? 0 : cIdx * halfW);
+                const idx = spIdx++;
+                withSlide(ctx, animSeg(anim, 1.20 + idx * 0.10, 0.48), 0, 12, undefined, undefined, undefined, () => {
+                  drawInlineSpecContent(ctx, sp, bx, by, cw, nRowH, th, true);
+                  ctx.save();
+                  ctx.globalAlpha *= 0.42;
+                  ctx.fillStyle = th.cardBd;
+                  ctx.fillRect(bx + 12, by + nRowH - 1.5, cw - 24, 1.5);
+                  ctx.restore();
+                });
+              });
+            });
+            curY = Math.min(footerTop - (descText ? 105 : 20), curY + specRowsN.length * nRowH + 12);
+          }
+
+          if (highlights && curY + 48 < footerTop - 18) {
+            const nhlY = curY;
+            withSlide(ctx, animSeg(anim, 1.65, 0.50), 0, 12, undefined, undefined, undefined, () => {
+              ctx.fillStyle = th.accent;
+              drawFitText(ctx, `✦ ${highlights}`, W - padX, nhlY + 20, innerW, 25, 19, 'bold', 'right');
+            });
+            curY += 46;
+          }
+
+          // Unboxed Editorial Quote Description with Clean Vertical Accent Line
+          const remN = footerTop - 22 - curY;
+          if (descText && remN >= 76) {
+            const fitN = fitRtlTextBlock(ctx, descText, innerW - 36, remN - 44, 28, 16, '500');
+            const blockH = Math.min(remN, 42 + fitN.lines.length * fitN.lineHeight);
+            const descTop = curY + Math.min(22, Math.round((remN - blockH) / 3));
+            withSlide(ctx, animSeg(anim, 1.88, 0.65), 0, 18, undefined, undefined, undefined, () => {
+              ctx.fillStyle = th.accent;
+              ctx.fillRect(W - padX - 4, descTop + 6, 4, blockH - 12);
+              ctx.fillStyle = th.accent;
+              ctx.font = storyFont('bold', 24);
+              ctx.textAlign = 'right';
+              ctx.fillText('توضیحات:', W - padX - 22, descTop + 14);
+              ctx.fillStyle = th.text;
+              ctx.font = storyFont('500', fitN.fontSize);
+              fitN.lines.forEach((ln, li) => ctx.fillText(ln, W - padX - 22, descTop + 48 + li * fitN.lineHeight));
             });
           }
         }
