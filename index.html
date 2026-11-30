@@ -3228,16 +3228,16 @@
 
         // ==================== LAYOUT 1: LUXURY ====================
         if (layout === 'luxury') {
-          const isLongDesc = descText.length > 360;
-          const isVeryLongDesc = descText.length > 540;
+          const isLongDesc = descText.length > 340;
+          const isVeryLongDesc = descText.length > 520;
           if (storyPhotos.length > 0) {
-            const pH = isVeryLongDesc ? 360 : (isLongDesc ? 405 : 460);
+            const pH = isVeryLongDesc ? 330 : (isLongDesc ? 375 : 450);
             drawPhotoStage(ctx, storyPhotos, padX, curY, innerW, pH, 34, th.cardBd, badgeText, th);
-            curY += pH + 20;
+            curY += pH + 18;
           } else {
             ctx.font = 'bold 52px Vazirmatn, Tahoma, sans-serif';
             const tLines = wrapRtlMultiLines(ctx, titleTxt, innerW - 80, 2);
-            const heroH = tLines.length > 1 ? 246 : 210;
+            const heroH = tLines.length > 1 ? 242 : 206;
             roundRectPath(ctx, padX, curY, innerW, heroH, 34);
             ctx.fillStyle = th.cardBg; ctx.fill();
             ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2.5; ctx.stroke();
@@ -3259,31 +3259,31 @@
             drawStoryIcon(ctx, 'pin', W - padX - 52, addrY, 28, th.accent);
             ctx.fillStyle = th.muted;
             drawFitText(ctx, safeAddr, W - padX - 76, addrY, innerW - 116, 30, 22, '600', 'right');
-            curY += heroH + 20;
+            curY += heroH + 18;
           }
 
-          const maxCardH = footerTop - curY - 20;
+          const maxCardH = footerTop - curY - 18;
           const cp = 34;
-          const priceH = priceSub ? 202 : 140;
-          const lCols = (specs.length >= 5 && isLongDesc) ? 3 : 2;
-          const lCellH = lCols === 3 ? 78 : 88;
-          const lGap = 12;
+          const priceH = priceSub ? 198 : 138;
+          const lCols = 2;
+          const lCellH = isVeryLongDesc ? 86 : 92;
+          const lGap = 14;
 
-          let fixedUsed = 34;
+          let fixedUsed = 32;
           let titleLinesL = [];
           if (storyPhotos.length > 0) {
             ctx.font = 'bold 42px Vazirmatn, Tahoma, sans-serif';
             titleLinesL = wrapRtlMultiLines(ctx, titleTxt, innerW - cp * 2, 2);
-            fixedUsed += titleLinesL.length * 48 + 48;
+            fixedUsed += titleLinesL.length * 48 + 46;
           }
-          fixedUsed += priceH + 20;
+          fixedUsed += priceH + 18;
           if (specs.length > 0) fixedUsed += Math.ceil(specs.length / lCols) * (lCellH + lGap) + 8;
           if (highlights) fixedUsed += 62;
 
-          const maxAvailForDesc = Math.max(120, maxCardH - fixedUsed - 24);
-          const fitL = descText ? fitRtlTextBlock(ctx, descText, innerW - cp * 2 - 54, maxAvailForDesc - 68, 27, 16, '500') : null;
-          const naturalDescH = fitL ? Math.min(maxAvailForDesc, 68 + fitL.lines.length * fitL.lineHeight + 14) : 0;
-          const totalNeeded = fixedUsed + (naturalDescH ? naturalDescH + 22 : 16);
+          const maxAvailForDesc = Math.max(120, maxCardH - fixedUsed - 20);
+          const fitL = descText ? fitRtlTextBlock(ctx, descText, innerW - cp * 2 - 54, maxAvailForDesc - 66, 27, 16, '500') : null;
+          const naturalDescH = fitL ? Math.min(maxAvailForDesc, 66 + fitL.lines.length * fitL.lineHeight + 14) : 0;
+          const totalNeeded = fixedUsed + (naturalDescH ? naturalDescH + 20 : 16);
 
           const cardH = Math.min(maxCardH, Math.max(totalNeeded, maxCardH * 0.72));
           const cardY = curY + Math.round((maxCardH - cardH) / 2);
@@ -3291,7 +3291,7 @@
           ctx.fillStyle = th.cardBg; ctx.fill();
           ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2.5; ctx.stroke();
 
-          let iy = cardY + 38;
+          let iy = cardY + 36;
           if (storyPhotos.length > 0) {
             ctx.fillStyle = th.text;
             if (titleLinesL.length > 1) {
@@ -3306,32 +3306,30 @@
             drawStoryIcon(ctx, 'pin', W - padX - cp - 14, iy + 2, 28, th.accent);
             ctx.fillStyle = th.muted;
             drawFitText(ctx, safeAddr, W - padX - cp - 40, iy + 2, innerW - cp * 2 - 48, 29, 21, '600', 'right');
-            iy += 42;
+            iy += 40;
           }
 
-          iy += drawPriceBox(ctx, padX + cp, iy, innerW - cp * 2, th, isRent ? 'شرایط رهن و اجاره' : 'قیمت کل ملک', priceMain, priceSub) + 20;
+          iy += drawPriceBox(ctx, padX + cp, iy, innerW - cp * 2, th, isRent ? 'شرایط رهن و اجاره' : 'قیمت کل ملک', priceMain, priceSub) + 18;
 
           if (specs.length > 0) {
-            const cellW = (innerW - cp * 2 - lGap * (lCols - 1)) / lCols;
+            const cellW = (innerW - cp * 2 - lGap) / lCols;
             specs.forEach((sp, idx) => {
               const row = Math.floor(idx / lCols);
               const col = idx % lCols;
               const bx = W - padX - cp - cellW - col * (cellW + lGap);
               const by = iy + row * (lCellH + lGap);
               if (by + lCellH > cardY + cardH - 18) return;
-              roundRectPath(ctx, bx, by, cellW, lCellH, 18);
+              roundRectPath(ctx, bx, by, cellW, lCellH, 20);
               ctx.fillStyle = th.pillBg; ctx.fill();
               ctx.strokeStyle = th.pillBd; ctx.lineWidth = 1.5; ctx.stroke();
 
-              const iconSz = lCols === 3 ? 26 : 30;
-              const offX = lCols === 3 ? 52 : 64;
-              drawStoryIcon(ctx, sp.icon, bx + cellW - (lCols === 3 ? 26 : 34), by + lCellH / 2, iconSz, th.accent);
+              drawStoryIcon(ctx, sp.icon, bx + cellW - 36, by + lCellH / 2, 33, th.accent);
               ctx.fillStyle = th.muted;
-              ctx.font = `600 ${lCols === 3 ? 19 : 22}px Vazirmatn, Tahoma, sans-serif`;
+              ctx.font = '600 23px Vazirmatn, Tahoma, sans-serif';
               ctx.textAlign = 'right';
-              ctx.fillText(sp.k, bx + cellW - offX, by + (lCols === 3 ? 23 : 27));
+              ctx.fillText(sp.k, bx + cellW - 68, by + 28);
               ctx.fillStyle = th.text;
-              drawFitText(ctx, sp.v, bx + cellW - offX, by + (lCols === 3 ? 53 : 60), cellW - offX - 14, lCols === 3 ? 24 : 29, 17, 'bold', 'right');
+              drawFitText(ctx, sp.v, bx + cellW - 68, by + 62, cellW - 86, 30, 21, 'bold', 'right');
             });
             iy += Math.ceil(specs.length / lCols) * (lCellH + lGap) + 8;
           }
@@ -3345,9 +3343,9 @@
             iy += 62;
           }
 
-          const remH = cardY + cardH - 20 - iy;
+          const remH = cardY + cardH - 18 - iy;
           if (fitL && remH >= 84) {
-            const fitDescH = Math.min(remH, 68 + fitL.lines.length * fitL.lineHeight + 14);
+            const fitDescH = Math.min(remH, 66 + fitL.lines.length * fitL.lineHeight + 14);
             const dTop = iy + Math.max(0, Math.round((remH - fitDescH) / 2));
             roundRectPath(ctx, padX + cp, dTop, innerW - cp * 2, fitDescH, 22);
             ctx.fillStyle = th.pillBg; ctx.fill();
@@ -3369,7 +3367,7 @@
 
         // ==================== LAYOUT 2: GLASS FULLBLEED ====================
         } else if (layout === 'glass') {
-          const isLongDescG = descText.length > 360;
+          const isLongDescG = descText.length > 340;
           if (storyPhotos.length > 1) {
             const tw = 152, thH = 114, tg = 14;
             storyPhotos.slice(1).forEach((p, idx) => {
@@ -3389,34 +3387,34 @@
             drawFitText(ctx, badgeText, W - padX - bw / 2, 214, bw - 24, 28, 20, 'bold', 'center');
           }
 
-          const panelTop = storyPhotos.length > 0 ? (descText.length > 500 ? 480 : (isLongDescG ? 535 : 600)) : 202;
-          const maxPanelH = footerTop - panelTop - 22;
+          const panelTop = storyPhotos.length > 0 ? (descText.length > 520 ? 415 : (isLongDescG ? 470 : 570)) : 202;
+          const maxPanelH = footerTop - panelTop - 18;
           const gp = 36;
 
           ctx.font = 'bold 48px Vazirmatn, Tahoma, sans-serif';
           const gTitleLines = wrapRtlMultiLines(ctx, titleTxt, innerW - gp * 2, 2);
-          const gPriceH = priceSub ? 202 : 140;
-          const gCols = specs.length <= 4 ? 2 : 3;
-          const gCellH = 80;
-          const gGap = 12;
+          const gPriceH = priceSub ? 198 : 138;
+          const gCols = 2;
+          const gCellH = 88;
+          const gGap = 14;
 
-          let gFixed = 42 + (storyPhotos.length === 0 ? 44 : 0) + gTitleLines.length * 52 + 44 + gPriceH + 20;
-          if (specs.length > 0) gFixed += Math.ceil(specs.length / gCols) * (gCellH + gGap) + 10;
+          let gFixed = 40 + (storyPhotos.length === 0 ? 44 : 0) + gTitleLines.length * 52 + 42 + gPriceH + 18;
+          if (specs.length > 0) gFixed += Math.ceil(specs.length / gCols) * (gCellH + gGap) + 8;
           if (highlights) gFixed += 50;
 
-          const maxAvailG = Math.max(110, maxPanelH - gFixed - 24);
+          const maxAvailG = Math.max(110, maxPanelH - gFixed - 20);
           const fitG = descText ? fitRtlTextBlock(ctx, descText, innerW - gp * 2 - 48, maxAvailG - 28, 27, 16, '500') : null;
           const natGH = fitG ? Math.min(maxAvailG, 32 + fitG.lines.length * fitG.lineHeight) : 0;
           const gEst = gFixed + (natGH ? natGH + 18 : 16);
 
           const panelH = Math.min(maxPanelH, Math.max(gEst, storyPhotos.length > 0 ? maxPanelH * 0.78 : maxPanelH * 0.68));
-          const pTopFinal = storyPhotos.length > 0 ? footerTop - 22 - panelH : panelTop + Math.round((maxPanelH - panelH) / 2);
+          const pTopFinal = storyPhotos.length > 0 ? footerTop - 18 - panelH : panelTop + Math.round((maxPanelH - panelH) / 2);
 
           roundRectPath(ctx, padX, pTopFinal, innerW, panelH, 38);
           ctx.fillStyle = th.glassBg; ctx.fill();
           ctx.strokeStyle = th.glassBd; ctx.lineWidth = 3; ctx.stroke();
 
-          let gy = pTopFinal + 42;
+          let gy = pTopFinal + 40;
           if (storyPhotos.length === 0) {
             ctx.fillStyle = th.accent;
             ctx.font = 'bold 26px Vazirmatn, Tahoma, sans-serif';
@@ -3439,27 +3437,28 @@
           drawStoryIcon(ctx, 'pin', W - padX - gp - 14, gy, 28, th.accent);
           ctx.fillStyle = th.muted;
           drawFitText(ctx, safeAddr, W - padX - gp - 40, gy, innerW - gp * 2 - 48, 29, 21, '600', 'right');
-          gy += 44;
+          gy += 42;
 
-          gy += drawPriceBox(ctx, padX + gp, gy, innerW - gp * 2, th, isRent ? 'رهن و اجاره' : 'قیمت کل ملک', priceMain, priceSub) + 20;
+          gy += drawPriceBox(ctx, padX + gp, gy, innerW - gp * 2, th, isRent ? 'رهن و اجاره' : 'قیمت کل ملک', priceMain, priceSub) + 18;
 
           if (specs.length > 0) {
-            const cw = (innerW - gp * 2 - gGap * (gCols - 1)) / gCols;
+            const cw = (innerW - gp * 2 - gGap) / gCols;
             specs.forEach((sp, idx) => {
               const rIdx = Math.floor(idx / gCols);
               const cIdx = idx % gCols;
               const bx = W - padX - gp - cw - cIdx * (cw + gGap);
               const by = gy + rIdx * (gCellH + gGap);
               if (by + gCellH > pTopFinal + panelH - 18) return;
-              roundRectPath(ctx, bx, by, cw, gCellH, 18);
+              roundRectPath(ctx, bx, by, cw, gCellH, 20);
               ctx.fillStyle = th.pillBg; ctx.fill();
               ctx.strokeStyle = th.pillBd; ctx.lineWidth = 1.5; ctx.stroke();
+              drawStoryIcon(ctx, sp.icon, bx + cw - 34, by + gCellH / 2, 32, th.accent);
               ctx.fillStyle = th.muted;
-              ctx.font = '600 20px Vazirmatn, Tahoma, sans-serif';
-              ctx.textAlign = 'center';
-              ctx.fillText(sp.k, bx + cw / 2, by + 24);
+              ctx.font = '600 22px Vazirmatn, Tahoma, sans-serif';
+              ctx.textAlign = 'right';
+              ctx.fillText(sp.k, bx + cw - 64, by + 27);
               ctx.fillStyle = th.text;
-              drawFitText(ctx, sp.v, bx + cw / 2, by + 55, cw - 20, 26, 18, 'bold', 'center');
+              drawFitText(ctx, sp.v, bx + cw - 64, by + 59, cw - 82, 29, 20, 'bold', 'right');
             });
             gy += Math.ceil(specs.length / gCols) * (gCellH + gGap) + 8;
           }
@@ -3470,7 +3469,7 @@
             gy += 46;
           }
 
-          const remG = pTopFinal + panelH - 22 - gy;
+          const remG = pTopFinal + panelH - 20 - gy;
           if (fitG && remG >= 72) {
             const fitGH = Math.min(remG, 32 + fitG.lines.length * fitG.lineHeight);
             const gDTop = gy + Math.max(0, Math.round((remG - fitGH) / 2));
@@ -3488,8 +3487,8 @@
 
         // ==================== LAYOUT 3: MAGAZINE EDITORIAL ====================
         } else {
-          const isLongDescM = descText.length > 360;
-          const isVeryLongDescM = descText.length > 540;
+          const isLongDescM = descText.length > 340;
+          const isVeryLongDescM = descText.length > 520;
 
           ctx.font = 'bold 50px Vazirmatn, Tahoma, sans-serif';
           const mTitleLines = wrapRtlMultiLines(ctx, titleTxt, innerW, 2);
@@ -3498,18 +3497,18 @@
           if (mTitleLines.length > 1) {
             ctx.font = 'bold 46px Vazirmatn, Tahoma, sans-serif';
             mTitleLines.forEach((ln, li) => {
-              ctx.fillText(ln, W - padX, curY + 22 + li * 52);
+              ctx.fillText(ln, W - padX, curY + 20 + li * 50);
             });
-            curY += mTitleLines.length * 52 + 10;
+            curY += mTitleLines.length * 50 + 8;
           } else {
             drawFitText(ctx, titleTxt, W - padX, curY + 22, innerW, 54, 34, 'bold', 'right');
-            curY += 64;
+            curY += 62;
           }
 
           drawStoryIcon(ctx, 'pin', W - padX - 15, curY + 4, 30, th.accent);
           ctx.fillStyle = th.muted;
           drawFitText(ctx, safeAddr, W - padX - 42, curY + 4, innerW - 50, 31, 22, '600', 'right');
-          curY += 36;
+          curY += 34;
 
           const divGrad = ctx.createLinearGradient(W - padX, 0, padX, 0);
           divGrad.addColorStop(0, th.accent);
@@ -3517,30 +3516,30 @@
           divGrad.addColorStop(1, 'rgba(255,255,255,0.08)');
           ctx.fillStyle = divGrad;
           ctx.fillRect(padX, curY, innerW, 3);
-          curY += 20;
+          curY += 18;
 
           if (storyPhotos.length > 0) {
-            const mPH = isVeryLongDescM ? 345 : (isLongDescM ? 385 : 435);
+            const mPH = isVeryLongDescM ? 315 : (isLongDescM ? 355 : 430);
             drawPhotoStage(ctx, storyPhotos, padX, curY, innerW, mPH, 22, th.cardBd, badgeText, th);
-            curY += mPH + 20;
+            curY += mPH + 18;
           }
 
-          curY += drawPriceBox(ctx, padX, curY, innerW, th, isRent ? 'رهن و اجاره' : 'ارزش کل ملک', priceMain, priceSub) + 20;
+          curY += drawPriceBox(ctx, padX, curY, innerW, th, isRent ? 'رهن و اجاره' : 'ارزش کل ملک', priceMain, priceSub) + 18;
 
-          // Balanced Spec Matrix (3 cols x 2 rows when description is long so full text breathes!)
+          // Always spacious 2-column stacked Spec Matrix (never cramped 3 cols!)
           if (specs.length > 0) {
-            const cols = (specs.length >= 5 && isLongDescM) ? 3 : 2;
-            const rowH = cols === 3 ? 82 : 88;
+            const cols = 2;
+            const rowH = isVeryLongDescM ? 86 : 92;
             const rowsCnt = Math.ceil(specs.length / cols);
             const tblH = rowsCnt * rowH;
-            if (curY + tblH < footerTop - 24) {
+            if (curY + tblH < footerTop - 20) {
               roundRectPath(ctx, padX, curY, innerW, tblH, 22);
               ctx.fillStyle = th.cardBg; ctx.fill();
               ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2; ctx.stroke();
-              const cw = innerW / cols;
+              const cw = innerW / 2;
               specs.forEach((sp, idx) => {
-                const rIdx = Math.floor(idx / cols);
-                const cIdx = idx % cols;
+                const rIdx = Math.floor(idx / 2);
+                const cIdx = idx % 2;
                 const bx = W - padX - cw - cIdx * cw;
                 const by = curY + rIdx * rowH;
                 if (rIdx > 0 && cIdx === 0) {
@@ -3549,35 +3548,33 @@
                 }
                 if (cIdx > 0) {
                   ctx.fillStyle = th.pillBd;
-                  ctx.fillRect(bx + cw, by + 12, 1.5, rowH - 24);
+                  ctx.fillRect(bx + cw, by + 14, 1.5, rowH - 28);
                 }
-                const iconSz = cols === 3 ? 26 : 30;
-                const offX = cols === 3 ? 58 : 70;
-                drawStoryIcon(ctx, sp.icon, bx + cw - (cols === 3 ? 30 : 38), by + rowH / 2, iconSz, th.accent);
+                drawStoryIcon(ctx, sp.icon, bx + cw - 38, by + rowH / 2, 33, th.accent);
                 ctx.fillStyle = th.muted;
-                ctx.font = `600 ${cols === 3 ? 20 : 23}px Vazirmatn, Tahoma, sans-serif`;
+                ctx.font = '600 24px Vazirmatn, Tahoma, sans-serif';
                 ctx.textAlign = 'right';
-                ctx.fillText(sp.k, bx + cw - offX, by + 26);
+                ctx.fillText(sp.k, bx + cw - 72, by + 28);
                 ctx.fillStyle = th.text;
-                drawFitText(ctx, sp.v, bx + cw - offX, by + 58, cw - offX - 16, cols === 3 ? 25 : 29, 18, 'bold', 'right');
+                drawFitText(ctx, sp.v, bx + cw - 72, by + 62, cw - 92, 31, 22, 'bold', 'right');
               });
-              curY += tblH + 20;
+              curY += tblH + 18;
             }
           }
 
-          if (highlights && curY + 54 < footerTop - 22) {
-            roundRectPath(ctx, padX, curY, innerW, 50, 16);
+          if (highlights && curY + 52 < footerTop - 18) {
+            roundRectPath(ctx, padX, curY, innerW, 48, 16);
             ctx.fillStyle = th.pillBg; ctx.fill();
             ctx.strokeStyle = th.pillBd; ctx.lineWidth = 1.5; ctx.stroke();
             ctx.fillStyle = th.accent;
-            drawFitText(ctx, highlights, W / 2, curY + 26, innerW - 32, 24, 18, 'bold', 'center');
-            curY += 64;
+            drawFitText(ctx, highlights, W / 2, curY + 25, innerW - 32, 24, 18, 'bold', 'center');
+            curY += 60;
           }
 
-          const remM = footerTop - 20 - curY;
+          const remM = footerTop - 18 - curY;
           if (descText && remM >= 88) {
-            const fitM = fitRtlTextBlock(ctx, descText, innerW - 64, remM - 78, 28, 16, '500');
-            const fitDescH = Math.min(remM, 74 + fitM.lines.length * fitM.lineHeight + 14);
+            const fitM = fitRtlTextBlock(ctx, descText, innerW - 64, remM - 74, 28, 16, '500');
+            const fitDescH = Math.min(remM, 70 + fitM.lines.length * fitM.lineHeight + 14);
             const descTop = curY + Math.round((remM - fitDescH) / 2);
             roundRectPath(ctx, padX, descTop, innerW, fitDescH, 22);
             ctx.fillStyle = th.cardBg; ctx.fill();
@@ -3588,12 +3585,12 @@
             ctx.fillStyle = th.accent;
             ctx.font = 'bold 25px Vazirmatn, Tahoma, sans-serif';
             ctx.textAlign = 'right';
-            ctx.fillText('توضیحات کامل ملک:', W - padX - 30, descTop + 33);
+            ctx.fillText('توضیحات کامل ملک:', W - padX - 30, descTop + 31);
 
             ctx.fillStyle = th.text;
             ctx.font = `500 ${fitM.fontSize}px Vazirmatn, Tahoma, sans-serif`;
             fitM.lines.forEach((ln, li) => {
-              ctx.fillText(ln, W - padX - 30, descTop + 73 + li * fitM.lineHeight);
+              ctx.fillText(ln, W - padX - 30, descTop + 70 + li * fitM.lineHeight);
             });
           }
         }
