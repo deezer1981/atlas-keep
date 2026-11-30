@@ -489,6 +489,21 @@
     .st-mini-pill.active {
       background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); font-weight: 700;
     }
+    .btn-video {
+      background: linear-gradient(135deg, #059669, #047857); border-color: transparent; color: #fff;
+    }
+    .btn-video:hover { filter: brightness(1.06); background: linear-gradient(135deg, #059669, #047857); }
+    .st-prog-wrap {
+      display: flex; flex-direction: column; gap: 5px;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px;
+    }
+    .st-prog-track {
+      height: 7px; border-radius: 999px; background: rgba(128,128,128,0.2); overflow: hidden;
+    }
+    .st-prog-fill {
+      height: 100%; width: 0%; background: linear-gradient(90deg, #10b981, #fbbf24);
+      border-radius: 999px; transition: width 0.08s linear;
+    }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -794,6 +809,26 @@
           <button type="button" class="stheme-dot" data-stheme="navy"><span class="st-swatch" style="background:linear-gradient(135deg,#0b1224,#38bdf8);"></span>سرمه‌ای</button>
         </div>
 
+        <!-- Animation Controls (7-10s Video Story) -->
+        <div class="st-section-box">
+          <div class="st-section-head">
+            <span>🎬 انیمیشن استوری ویدیویی</span>
+            <button type="button" id="stPlayBtn" class="btn btn-sm" style="padding:4px 10px;font-size:11.5px;">▶️ پخش پیش‌نمایش</button>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button type="button" class="st-mini-pill" data-sanim="cinematic">🎞 سینمایی نرم</button>
+              <button type="button" class="st-mini-pill" data-sanim="dynamic">⚡ پویا و مدرن</button>
+              <button type="button" class="st-mini-pill" data-sanim="minimal">✨ مینیمال آرام</button>
+            </div>
+            <div style="display:flex;gap:4px;">
+              <button type="button" class="st-mini-pill" data-sdur="7">۷ ثانیه</button>
+              <button type="button" class="st-mini-pill" data-sdur="8">۸ ثانیه</button>
+              <button type="button" class="st-mini-pill" data-sdur="10">۱۰ ثانیه</button>
+            </div>
+          </div>
+        </div>
+
         <!-- Photos Box (up to 3) -->
         <div class="st-section-box">
           <div class="st-section-head">
@@ -900,9 +935,18 @@
         </div>
       </div>
       <div class="modal-foot">
-        <div style="display:flex;align-items:center;gap:8px;">
-          <button type="button" id="stShareBtn" class="btn btn-sm hidden" style="flex:1;">📤 اشتراک استوری</button>
-          <button type="button" id="stDownloadBtn" class="btn btn-primary btn-sm" style="flex:1;padding:10px 14px;">⬇️ دانلود عکس استوری (PNG)</button>
+        <div id="stProgWrap" class="st-prog-wrap hidden">
+          <div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:700;">
+            <span id="stProgText">در حال ساخت ویدیو...</span>
+            <button type="button" id="stCancelVideoBtn" style="border:0;background:transparent;color:var(--danger);font-size:11.5px;font-weight:700;cursor:pointer;">لغو</button>
+          </div>
+          <div class="st-prog-track"><div id="stProgFill" class="st-prog-fill"></div></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <button type="button" id="stDownloadBtn" class="btn btn-primary btn-sm" style="flex:1;padding:9px 10px;">⬇️ عکس (PNG)</button>
+          <button type="button" id="stVideoBtn" class="btn btn-video btn-sm" style="flex:1.15;padding:9px 10px;">🎬 ویدیو استوری</button>
+          <button type="button" id="stShareBtn" class="btn btn-sm hidden" title="اشتراک عکس">📤 عکس</button>
+          <button type="button" id="stShareVideoBtn" class="btn btn-sm hidden" title="اشتراک ویدیو">📤 ویدیو</button>
         </div>
       </div>
     </div>
@@ -947,6 +991,8 @@
         search: '',
         storyLayout: 'luxury',
         storyTheme: 'gold',
+        storyAnim: 'cinematic',
+        storyDuration: 8,
         storyAgentName: 'املاک اطلس',
         storyAgentPhone: '',
         storyInsta: ''
@@ -956,6 +1002,11 @@
       let modalDraft = null;
       let storyCard = null;
       let storyPhotos = []; // [{ img, url, isBlob }]
+      let storyAnimRaf = null;
+      let storyAnimStart = 0;
+      let storyExporting = false;
+      let storyExportAbort = false;
+      let lastStoryVideo = null; // { blob, fileName, mime }
       let toastTimer = null;
 
       const $ = (id) => document.getElementById(id);
@@ -2587,6 +2638,31 @@
         });
         $('stDownloadBtn').addEventListener('click', downloadStoryPng);
         $('stShareBtn').addEventListener('click', shareStoryPng);
+        $('stPlayBtn').addEventListener('click', () => {
+          if (storyAnimRaf) stopStoryPreview(true);
+          else startStoryPreview();
+        });
+        document.querySelectorAll('[data-sanim]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            prefs.storyAnim = btn.dataset.sanim;
+            saveAllData();
+            updateStoryThemeButtons();
+            startStoryPreview();
+          });
+        });
+        document.querySelectorAll('[data-sdur]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            prefs.storyDuration = Number(btn.dataset.sdur) || 8;
+            saveAllData();
+            updateStoryThemeButtons();
+            if (storyAnimRaf) startStoryPreview();
+          });
+        });
+        $('stVideoBtn').addEventListener('click', exportStoryVideo);
+        $('stCancelVideoBtn').addEventListener('click', () => {
+          storyExportAbort = true;
+        });
+        $('stShareVideoBtn').addEventListener('click', shareLastStoryVideo);
       }
 
       // ---- 1080x1920 Story Studio Engine (Zero Owner Info, Laleh-only Address) ----
@@ -2661,7 +2737,7 @@
         return { fontSize: minSize, lineHeight: lh, lines };
       }
 
-      function drawPriceBox(ctx, x, y, w, th, label, mainTxt, subTxt) {
+      function drawPriceBox(ctx, x, y, w, th, label, mainTxt, subTxt, anim) {
         const h = subTxt ? 202 : 140;
         roundRectPath(ctx, x, y, w, h, 26);
         ctx.fillStyle = th.priceBg;
@@ -2680,7 +2756,7 @@
 
         if (subTxt) {
           ctx.save();
-          ctx.globalAlpha = 0.45;
+          ctx.globalAlpha *= 0.45;
           ctx.strokeStyle = th.priceBd;
           ctx.lineWidth = 1.5;
           const divW = Math.round(w * 0.56);
@@ -2692,6 +2768,12 @@
 
           ctx.fillStyle = th.muted;
           drawFitText(ctx, subTxt, x + w / 2, y + 168, w - 48, 29, 20, '600', 'center');
+        }
+        if (anim) {
+          const sp1 = shimmerProg(anim, 2.3, 0.95);
+          const sp2 = shimmerProg(anim, anim.dur * 0.66, 0.95);
+          if (sp1 > 0) drawShimmer(ctx, x, y, w, h, 26, sp1);
+          if (sp2 > 0) drawShimmer(ctx, x, y, w, h, 26, sp2);
         }
         return h;
       }
@@ -2816,16 +2898,70 @@
         ctx.restore();
       }
 
-      function drawCoverImage(ctx, img, x, y, w, h, r) {
+      function drawCoverImage(ctx, img, x, y, w, h, r, zoom, panX, panY) {
         ctx.save();
         roundRectPath(ctx, x, y, w, h, r);
         ctx.clip();
-        const scale = Math.max(w / img.width, h / img.height);
+        const z = zoom && zoom > 1 ? zoom : 1;
+        const scale = Math.max(w / img.width, h / img.height) * z;
         const sw = w / scale;
         const sh = h / scale;
-        const sx = (img.width - sw) / 2;
-        const sy = (img.height - sh) / 2;
+        const maxDx = Math.max(0, (img.width - sw) / 2);
+        const maxDy = Math.max(0, (img.height - sh) / 2);
+        const sx = (img.width - sw) / 2 + maxDx * (panX || 0);
+        const sy = (img.height - sh) / 2 + maxDy * (panY || 0);
         ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+        ctx.restore();
+      }
+
+      function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+      function easeOutCubic(v) { const t = clamp01(v); return 1 - Math.pow(1 - t, 3); }
+      function easeOutBack(v) {
+        const t = clamp01(v);
+        const c1 = 1.15, c3 = c1 + 1;
+        return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+      }
+      function animSeg(anim, startSec, durSec, presetOverride) {
+        if (!anim) return { a: 1, p: 1 };
+        const p = clamp01((anim.t - startSec) / durSec);
+        const mode = presetOverride || anim.preset;
+        const eased = mode === 'dynamic' ? easeOutBack(p) : easeOutCubic(p);
+        return { a: easeOutCubic(clamp01(p * 1.15)), p: eased };
+      }
+      function drawShimmer(ctx, x, y, w, h, r, prog) {
+        if (prog <= 0 || prog >= 1) return;
+        ctx.save();
+        roundRectPath(ctx, x, y, w, h, r);
+        ctx.clip();
+        const sweepW = Math.max(140, w * 0.28);
+        const cx = x + w + sweepW - prog * (w + sweepW * 2.4);
+        const g = ctx.createLinearGradient(cx - sweepW, y, cx + sweepW, y + h * 0.5);
+        g.addColorStop(0, 'rgba(255,255,255,0)');
+        g.addColorStop(0.5, 'rgba(255,255,255,0.26)');
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(x, y, w, h);
+        ctx.restore();
+      }
+      function shimmerProg(anim, startSec, spanSec) {
+        if (!anim) return -1;
+        const p = (anim.t - startSec) / spanSec;
+        return (p > 0 && p < 1) ? p : -1;
+      }
+      function withSlide(ctx, seg, dx, dy, scaleOriginX, scaleOriginY, minScale, fn) {
+        if (!seg || (seg.a >= 0.999 && Math.abs(seg.p - 1) < 0.001)) { fn(); return; }
+        if (seg.a <= 0.005) return;
+        ctx.save();
+        ctx.globalAlpha *= seg.a;
+        const inv = 1 - seg.p;
+        ctx.translate(dx * inv, dy * inv);
+        if (minScale && minScale !== 1 && scaleOriginX !== undefined) {
+          const s = minScale + (1 - minScale) * seg.p;
+          ctx.translate(scaleOriginX, scaleOriginY);
+          ctx.scale(s, s);
+          ctx.translate(-scaleOriginX, -scaleOriginY);
+        }
+        fn();
         ctx.restore();
       }
 
@@ -2871,6 +3007,39 @@
         document.querySelectorAll('[data-stheme]').forEach((b) => {
           b.classList.toggle('active', b.dataset.stheme === (prefs.storyTheme || 'gold'));
         });
+        document.querySelectorAll('[data-sanim]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.sanim === (prefs.storyAnim || 'cinematic'));
+        });
+        document.querySelectorAll('[data-sdur]').forEach((b) => {
+          b.classList.toggle('active', Number(b.dataset.sdur) === (Number(prefs.storyDuration) || 8));
+        });
+      }
+
+      function stopStoryPreview(redrawStatic) {
+        if (storyAnimRaf) {
+          cancelAnimationFrame(storyAnimRaf);
+          storyAnimRaf = null;
+        }
+        $('stPlayBtn').textContent = '▶️ پخش پیش‌نمایش';
+        if (redrawStatic && storyCard) renderStoryCanvas();
+      }
+
+      function startStoryPreview() {
+        if (!storyCard) return;
+        stopStoryPreview(false);
+        storyAnimStart = performance.now();
+        $('stPlayBtn').textContent = '⏹ توقف';
+        const durMs = (Number(prefs.storyDuration) || 8) * 1000;
+        const step = (now) => {
+          if (!storyCard || !$('storyModal').classList.contains('open')) {
+            storyAnimRaf = null;
+            return;
+          }
+          const elapsed = (now - storyAnimStart) % durMs;
+          renderStoryCanvas(elapsed);
+          storyAnimRaf = requestAnimationFrame(step);
+        };
+        storyAnimRaf = requestAnimationFrame(step);
       }
 
       function updateStoryBadgeChips() {
@@ -2953,6 +3122,10 @@
 
         const canShareFiles = !!(navigator.share && navigator.canShare);
         $('stShareBtn').classList.toggle('hidden', !canShareFiles);
+        $('stShareVideoBtn').classList.add('hidden');
+        $('stProgWrap').classList.add('hidden');
+        lastStoryVideo = null;
+        stopStoryPreview(false);
         updateStoryThemeButtons();
         updateStoryBadgeChips();
         renderStoryThumbs();
@@ -2965,8 +3138,11 @@
       }
 
       function closeStoryModal() {
+        storyExportAbort = true;
+        stopStoryPreview(false);
         $('storyModal').classList.remove('open');
         clearStoryPhotos();
+        lastStoryVideo = null;
         storyCard = null;
       }
 
@@ -2985,159 +3161,224 @@
         return specs.slice(0, 6);
       }
 
-      function drawPhotoStage(ctx, imgs, x, y, w, h, r, bdColor, badgeText, th) {
+      function drawPhotoStage(ctx, imgs, x, y, w, h, r, bdColor, badgeText, th, anim) {
         const g = 18;
+        const pRatio = anim ? clamp01(anim.t / anim.dur) : 0;
+        const kbZoomMax = anim ? (anim.preset === 'dynamic' ? 1.12 : (anim.preset === 'minimal' ? 1.05 : 1.09)) : 1.0;
+        const z0 = anim ? 1 + (kbZoomMax - 1) * pRatio : 1;
+        const px0 = anim ? Math.sin(pRatio * Math.PI) * 0.45 : 0;
+        const s0 = animSeg(anim, 0.18, 0.72);
+        const s1 = animSeg(anim, 0.40, 0.65);
+        const s2 = animSeg(anim, 0.58, 0.65);
+
         if (imgs.length === 1) {
-          drawCoverImage(ctx, imgs[0].img, x, y, w, h, r);
-          roundRectPath(ctx, x, y, w, h, r);
-          ctx.strokeStyle = bdColor; ctx.lineWidth = 3; ctx.stroke();
+          withSlide(ctx, s0, 0, 26, x + w / 2, y + h / 2, 0.96, () => {
+            drawCoverImage(ctx, imgs[0].img, x, y, w, h, r, z0, px0, -px0 * 0.4);
+            roundRectPath(ctx, x, y, w, h, r);
+            ctx.strokeStyle = bdColor; ctx.lineWidth = 3; ctx.stroke();
+          });
         } else if (imgs.length === 2) {
           const w1 = Math.round(w * 0.58);
           const w2 = w - w1 - g;
-          drawCoverImage(ctx, imgs[0].img, x + w2 + g, y, w1, h, r);
-          drawCoverImage(ctx, imgs[1].img, x, y, w2, h, r);
-          roundRectPath(ctx, x + w2 + g, y, w1, h, r); ctx.strokeStyle = bdColor; ctx.lineWidth = 2.5; ctx.stroke();
-          roundRectPath(ctx, x, y, w2, h, r); ctx.stroke();
+          withSlide(ctx, s0, 22, 0, x + w2 + g + w1 / 2, y + h / 2, 0.97, () => {
+            drawCoverImage(ctx, imgs[0].img, x + w2 + g, y, w1, h, r, z0, px0, 0);
+            roundRectPath(ctx, x + w2 + g, y, w1, h, r); ctx.strokeStyle = bdColor; ctx.lineWidth = 2.5; ctx.stroke();
+          });
+          withSlide(ctx, s1, -22, 0, x + w2 / 2, y + h / 2, 0.97, () => {
+            drawCoverImage(ctx, imgs[1].img, x, y, w2, h, r, 1 + (kbZoomMax - 1) * (1 - pRatio), -px0, 0);
+            roundRectPath(ctx, x, y, w2, h, r); ctx.strokeStyle = bdColor; ctx.lineWidth = 2.5; ctx.stroke();
+          });
         } else {
           const w1 = Math.round(w * 0.60);
           const w2 = w - w1 - g;
           const h2 = Math.round((h - g) / 2);
-          drawCoverImage(ctx, imgs[0].img, x + w2 + g, y, w1, h, r);
-          drawCoverImage(ctx, imgs[1].img, x, y, w2, h2, Math.max(16, r - 10));
-          drawCoverImage(ctx, imgs[2].img, x, y + h2 + g, w2, h2, Math.max(16, r - 10));
-          roundRectPath(ctx, x + w2 + g, y, w1, h, r); ctx.strokeStyle = bdColor; ctx.lineWidth = 2.5; ctx.stroke();
-          roundRectPath(ctx, x, y, w2, h2, Math.max(16, r - 10)); ctx.stroke();
-          roundRectPath(ctx, x, y + h2 + g, w2, h2, Math.max(16, r - 10)); ctx.stroke();
+          withSlide(ctx, s0, 22, 0, x + w2 + g + w1 / 2, y + h / 2, 0.97, () => {
+            drawCoverImage(ctx, imgs[0].img, x + w2 + g, y, w1, h, r, z0, px0, 0);
+            roundRectPath(ctx, x + w2 + g, y, w1, h, r); ctx.strokeStyle = bdColor; ctx.lineWidth = 2.5; ctx.stroke();
+          });
+          withSlide(ctx, s1, -20, -14, x + w2 / 2, y + h2 / 2, 0.97, () => {
+            drawCoverImage(ctx, imgs[1].img, x, y, w2, h2, Math.max(16, r - 10), 1 + (kbZoomMax - 1) * pRatio * 0.8, 0, px0);
+            roundRectPath(ctx, x, y, w2, h2, Math.max(16, r - 10)); ctx.strokeStyle = bdColor; ctx.lineWidth = 2.5; ctx.stroke();
+          });
+          withSlide(ctx, s2, -20, 14, x + w2 / 2, y + h2 + g + h2 / 2, 0.97, () => {
+            drawCoverImage(ctx, imgs[2].img, x, y + h2 + g, w2, h2, Math.max(16, r - 10), 1 + (kbZoomMax - 1) * (1 - pRatio) * 0.8, 0, -px0);
+            roundRectPath(ctx, x, y + h2 + g, w2, h2, Math.max(16, r - 10)); ctx.strokeStyle = bdColor; ctx.lineWidth = 2.5; ctx.stroke();
+          });
         }
 
         if (badgeText) {
           ctx.font = 'bold 28px Vazirmatn, Tahoma, sans-serif';
           const bw = Math.min(380, Math.max(150, ctx.measureText(badgeText).width + 52));
-          roundRectPath(ctx, x + w - bw - 22, y + 22, bw, 56, 28);
-          ctx.fillStyle = th.accent;
-          ctx.fill();
-          ctx.fillStyle = th.accentInk;
-          ctx.textAlign = 'center';
-          drawFitText(ctx, badgeText, x + w - bw / 2 - 22, y + 51, bw - 24, 28, 20, 'bold', 'center');
-        }
-      }
-
-      function drawStoryHeaderBar(ctx, W, padX, y, th, isRent, code, showCode, badgeText, showBadgeInHeader) {
-        roundRectPath(ctx, W - padX - 76, y, 76, 76, 22);
-        ctx.fillStyle = th.accent;
-        ctx.fill();
-        drawStoryIcon(ctx, 'home', W - padX - 38, y + 38, 44, th.accentInk);
-
-        ctx.fillStyle = th.text;
-        ctx.font = 'bold 38px Vazirmatn, Tahoma, sans-serif';
-        ctx.textAlign = 'right';
-        ctx.fillText('املاک اطلس', W - padX - 96, y + 25);
-        ctx.fillStyle = th.muted;
-        ctx.font = '600 22px Vazirmatn, Tahoma, sans-serif';
-        ctx.fillText('فایل منتخب مشاوران', W - padX - 96, y + 60);
-
-        let leftX = padX;
-        const dealLabel = isRent ? 'رهن و اجاره' : 'فروش ویژه';
-        ctx.font = 'bold 26px Vazirmatn, Tahoma, sans-serif';
-        const dealW = Math.max(176, ctx.measureText(dealLabel).width + 48);
-        roundRectPath(ctx, leftX, y + 8, dealW, 58, 29);
-        ctx.fillStyle = isRent ? th.dealRent : th.dealSale;
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.textAlign = 'center';
-        ctx.fillText(dealLabel, leftX + dealW / 2, y + 38);
-        leftX += dealW + 12;
-
-        if (showCode && code) {
-          const codeTxt = `کد ${toFaDigits(code)}`;
-          ctx.font = 'bold 25px Vazirmatn, Tahoma, sans-serif';
-          const codeW = Math.max(124, ctx.measureText(codeTxt).width + 40);
-          roundRectPath(ctx, leftX, y + 8, codeW, 58, 29);
-          ctx.fillStyle = th.pillBg;
-          ctx.fill();
-          ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2; ctx.stroke();
-          ctx.fillStyle = th.text;
-          ctx.fillText(codeTxt, leftX + codeW / 2, y + 38);
-          leftX += codeW + 12;
-        }
-
-        if (showBadgeInHeader && badgeText) {
-          ctx.font = 'bold 24px Vazirmatn, Tahoma, sans-serif';
-          const bw = Math.min(240, Math.max(110, ctx.measureText(badgeText).width + 38));
-          if (leftX + bw < W - padX - 320) {
-            roundRectPath(ctx, leftX, y + 8, bw, 58, 29);
+          const sBadge = animSeg(anim, 0.55, 0.45, 'dynamic');
+          const bx = x + w - bw - 22;
+          const by = y + 22;
+          withSlide(ctx, sBadge, 0, -14, bx + bw / 2, by + 28, 0.88, () => {
+            roundRectPath(ctx, bx, by, bw, 56, 28);
             ctx.fillStyle = th.accent;
             ctx.fill();
             ctx.fillStyle = th.accentInk;
-            drawFitText(ctx, badgeText, leftX + bw / 2, y + 38, bw - 20, 24, 18, 'bold', 'center');
-          }
+            ctx.textAlign = 'center';
+            drawFitText(ctx, badgeText, x + w - bw / 2 - 22, y + 51, bw - 24, 28, 20, 'bold', 'center');
+          });
         }
       }
 
-      function drawStoryFooterBar(ctx, W, padX, innerW, footerTop, th) {
-        const footerH = 180;
-        roundRectPath(ctx, padX, footerTop, innerW, footerH, 34);
-        ctx.fillStyle = th.footerBg;
-        ctx.fill();
-        ctx.strokeStyle = th.cardBd;
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
-
-        const agentName = sanitizeStoryUserText($('stAgentName').value) || 'املاک اطلس';
-        const agentPhone = normalizePhone($('stAgentPhone').value);
-        const instaRaw = cleanText($('stInsta').value).replace(/\s+/g, '');
-        const insta = instaRaw ? (instaRaw.startsWith('@') ? instaRaw : '@' + instaRaw) : '';
-
-        ctx.fillStyle = th.muted;
-        ctx.font = '600 24px Vazirmatn, Tahoma, sans-serif';
-        ctx.textAlign = 'right';
-        ctx.fillText('جهت هماهنگی و بازدید تماس بگیرید', W - padX - 36, footerTop + (insta ? 42 : 58));
-
-        ctx.fillStyle = th.text;
-        drawFitText(ctx, agentName, W - padX - 36, footerTop + (insta ? 92 : 114), 480, 38, 26, 'bold', 'right');
-
-        if (insta) {
-          drawStoryIcon(ctx, 'insta', W - padX - 50, footerTop + 142, 26, th.accent);
+      function drawStoryHeaderBar(ctx, W, padX, y, th, isRent, code, showCode, badgeText, showBadgeInHeader, anim) {
+        const seg = animSeg(anim, 0.0, 0.58);
+        withSlide(ctx, seg, 0, -24, undefined, undefined, undefined, () => {
+          roundRectPath(ctx, W - padX - 76, y, 76, 76, 22);
           ctx.fillStyle = th.accent;
-          drawFitText(ctx, `\u2066${insta}\u2069`, W - padX - 76, footerTop + 142, 430, 26, 20, 'bold', 'right');
-        }
+          ctx.fill();
+          drawStoryIcon(ctx, 'home', W - padX - 38, y + 38, 44, th.accentInk);
 
-        const phoneText = agentPhone ? `\u2066${agentPhone}\u2069` : 'پیام در دایرکت';
-        let phoneFontSize = 34;
-        ctx.font = `bold ${phoneFontSize}px Vazirmatn, Tahoma, sans-serif`;
-        const iconW = 32;
-        const iconGap = 14;
-        let textW = ctx.measureText(phoneText).width;
-        const pBtnW = Math.min(430, Math.max(316, textW + iconW + iconGap + 72));
-        while (phoneFontSize > 22 && textW + iconW + iconGap + 44 > pBtnW) {
-          phoneFontSize -= 2;
-          ctx.font = `bold ${phoneFontSize}px Vazirmatn, Tahoma, sans-serif`;
-          textW = ctx.measureText(phoneText).width;
-        }
-        const btnX = padX + 26;
-        const btnY = footerTop + 40;
-        const btnH = 100;
-        roundRectPath(ctx, btnX, btnY, pBtnW, btnH, 28);
-        ctx.fillStyle = th.accent;
-        ctx.fill();
+          ctx.fillStyle = th.text;
+          ctx.font = 'bold 38px Vazirmatn, Tahoma, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText('املاک اطلس', W - padX - 96, y + 25);
+          ctx.fillStyle = th.muted;
+          ctx.font = '600 22px Vazirmatn, Tahoma, sans-serif';
+          ctx.fillText('فایل منتخب مشاوران', W - padX - 96, y + 60);
 
-        const totalInnerW = iconW + iconGap + textW;
-        const groupStartLeft = btnX + (pBtnW - totalInnerW) / 2;
-        const iconCx = groupStartLeft + totalInnerW - iconW / 2;
-        const textCenterLeft = groupStartLeft + textW / 2;
-        drawStoryIcon(ctx, 'phone', iconCx, btnY + btnH / 2, iconW, th.accentInk);
-        ctx.fillStyle = th.accentInk;
-        ctx.font = `bold ${phoneFontSize}px Vazirmatn, Tahoma, sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.fillText(phoneText, textCenterLeft, btnY + btnH / 2 + 1);
+          let leftX = padX;
+          const dealLabel = isRent ? 'رهن و اجاره' : 'فروش ویژه';
+          ctx.font = 'bold 26px Vazirmatn, Tahoma, sans-serif';
+          const dealW = Math.max(176, ctx.measureText(dealLabel).width + 48);
+          roundRectPath(ctx, leftX, y + 8, dealW, 58, 29);
+          ctx.fillStyle = isRent ? th.dealRent : th.dealSale;
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.textAlign = 'center';
+          ctx.fillText(dealLabel, leftX + dealW / 2, y + 38);
+          leftX += dealW + 12;
+
+          if (showCode && code) {
+            const codeTxt = `کد ${toFaDigits(code)}`;
+            ctx.font = 'bold 25px Vazirmatn, Tahoma, sans-serif';
+            const codeW = Math.max(124, ctx.measureText(codeTxt).width + 40);
+            roundRectPath(ctx, leftX, y + 8, codeW, 58, 29);
+            ctx.fillStyle = th.pillBg;
+            ctx.fill();
+            ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2; ctx.stroke();
+            ctx.fillStyle = th.text;
+            ctx.fillText(codeTxt, leftX + codeW / 2, y + 38);
+            leftX += codeW + 12;
+          }
+
+          if (showBadgeInHeader && badgeText) {
+            ctx.font = 'bold 24px Vazirmatn, Tahoma, sans-serif';
+            const bw = Math.min(240, Math.max(110, ctx.measureText(badgeText).width + 38));
+            if (leftX + bw < W - padX - 320) {
+              roundRectPath(ctx, leftX, y + 8, bw, 58, 29);
+              ctx.fillStyle = th.accent;
+              ctx.fill();
+              ctx.fillStyle = th.accentInk;
+              drawFitText(ctx, badgeText, leftX + bw / 2, y + 38, bw - 20, 24, 18, 'bold', 'center');
+            }
+          }
+        });
       }
 
-      function renderStoryCanvas() {
+      function drawStoryFooterBar(ctx, W, padX, innerW, footerTop, th, anim) {
+        const footerH = 180;
+        const seg = animSeg(anim, 1.85, 0.65);
+        withSlide(ctx, seg, 0, 32, undefined, undefined, undefined, () => {
+          roundRectPath(ctx, padX, footerTop, innerW, footerH, 34);
+          ctx.fillStyle = th.footerBg;
+          ctx.fill();
+          ctx.strokeStyle = th.cardBd;
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+
+          const agentName = sanitizeStoryUserText($('stAgentName').value) || 'املاک اطلس';
+          const agentPhone = normalizePhone($('stAgentPhone').value);
+          const instaRaw = cleanText($('stInsta').value).replace(/\s+/g, '');
+          const insta = instaRaw ? (instaRaw.startsWith('@') ? instaRaw : '@' + instaRaw) : '';
+
+          ctx.fillStyle = th.muted;
+          ctx.font = '600 24px Vazirmatn, Tahoma, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText('جهت هماهنگی و بازدید تماس بگیرید', W - padX - 36, footerTop + (insta ? 42 : 58));
+
+          ctx.fillStyle = th.text;
+          drawFitText(ctx, agentName, W - padX - 36, footerTop + (insta ? 92 : 114), 480, 38, 26, 'bold', 'right');
+
+          if (insta) {
+            drawStoryIcon(ctx, 'insta', W - padX - 50, footerTop + 142, 26, th.accent);
+            ctx.fillStyle = th.accent;
+            drawFitText(ctx, `\u2066${insta}\u2069`, W - padX - 76, footerTop + 142, 430, 26, 20, 'bold', 'right');
+          }
+
+          const phoneText = agentPhone ? `\u2066${agentPhone}\u2069` : 'پیام در دایرکت';
+          let phoneFontSize = 34;
+          ctx.font = `bold ${phoneFontSize}px Vazirmatn, Tahoma, sans-serif`;
+          const iconW = 32;
+          const iconGap = 14;
+          let textW = ctx.measureText(phoneText).width;
+          const pBtnW = Math.min(430, Math.max(316, textW + iconW + iconGap + 72));
+          while (phoneFontSize > 22 && textW + iconW + iconGap + 44 > pBtnW) {
+            phoneFontSize -= 2;
+            ctx.font = `bold ${phoneFontSize}px Vazirmatn, Tahoma, sans-serif`;
+            textW = ctx.measureText(phoneText).width;
+          }
+          const btnX = padX + 26;
+          const btnY = footerTop + 40;
+          const btnH = 100;
+
+          // Subtle gentle CTA pulse at t~3.4s and t~dur-1.5s
+          let ctaPulse = 1;
+          if (anim) {
+            const p1 = shimmerProg(anim, 3.3, 0.85);
+            const p2 = shimmerProg(anim, anim.dur - 1.8, 0.85);
+            const activeP = p1 > 0 ? p1 : (p2 > 0 ? p2 : -1);
+            if (activeP > 0) ctaPulse = 1 + Math.sin(activeP * Math.PI) * 0.032;
+          }
+
+          ctx.save();
+          if (ctaPulse !== 1) {
+            ctx.translate(btnX + pBtnW / 2, btnY + btnH / 2);
+            ctx.scale(ctaPulse, ctaPulse);
+            ctx.translate(-(btnX + pBtnW / 2), -(btnY + btnH / 2));
+          }
+          roundRectPath(ctx, btnX, btnY, pBtnW, btnH, 28);
+          ctx.fillStyle = th.accent;
+          ctx.fill();
+
+          const totalInnerW = iconW + iconGap + textW;
+          const groupStartLeft = btnX + (pBtnW - totalInnerW) / 2;
+          const iconCx = groupStartLeft + totalInnerW - iconW / 2;
+          const textCenterLeft = groupStartLeft + textW / 2;
+          drawStoryIcon(ctx, 'phone', iconCx, btnY + btnH / 2, iconW, th.accentInk);
+          ctx.fillStyle = th.accentInk;
+          ctx.font = `bold ${phoneFontSize}px Vazirmatn, Tahoma, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillText(phoneText, textCenterLeft, btnY + btnH / 2 + 1);
+
+          if (anim) {
+            const spA = shimmerProg(anim, 3.3, 0.85);
+            const spB = shimmerProg(anim, anim.dur - 1.8, 0.85);
+            if (spA > 0) drawShimmer(ctx, btnX, btnY, pBtnW, btnH, 28, spA);
+            if (spB > 0) drawShimmer(ctx, btnX, btnY, pBtnW, btnH, 28, spB);
+          }
+          ctx.restore();
+        });
+      }
+
+      function renderStoryCanvas(animTimeMs, customCtx, outW, outH) {
         if (!storyCard) return;
         const c = storyCard;
         const canvas = $('storyCanvas');
-        const ctx = canvas.getContext('2d');
+        const ctx = customCtx || canvas.getContext('2d');
         const W = 1080, H = 1920;
+        const scaleX = outW ? outW / W : 1;
+        const scaleY = outH ? outH / H : 1;
+        const isAnimated = typeof animTimeMs === 'number' && Number.isFinite(animTimeMs);
+        const durSec = Number(prefs.storyDuration) || 8;
+        const anim = isAnimated ? {
+          t: Math.max(0, animTimeMs / 1000),
+          dur: durSec,
+          preset: prefs.storyAnim || 'cinematic'
+        } : null;
+
         const th = STORY_THEMES[prefs.storyTheme] || STORY_THEMES.gold;
         const layout = prefs.storyLayout || 'luxury';
         const isRent = c.deal === 'رهن و اجاره';
@@ -3154,6 +3395,7 @@
         const specs = showSpecs ? buildStorySpecsList(c) : [];
 
         ctx.save();
+        if (scaleX !== 1 || scaleY !== 1) ctx.scale(scaleX, scaleY);
         ctx.direction = 'rtl';
         ctx.textBaseline = 'middle';
 
@@ -3169,13 +3411,16 @@
         ctx.fillRect(0, 0, W, H);
 
         if (layout === 'glass' && storyPhotos.length > 0) {
-          // Full-bleed hero photo in upper 66% fading into background
+          // Full-bleed hero photo in upper 66% fading into background (with gentle Ken Burns!)
           const heroPhotoH = 1280;
           ctx.save();
           const img = storyPhotos[0].img;
-          const sc = Math.max(W / img.width, heroPhotoH / img.height);
+          const pR = anim ? clamp01(anim.t / anim.dur) : 0;
+          const kbZ = anim ? 1 + (anim.preset === 'dynamic' ? 0.10 : 0.06) * pR : 1;
+          const sc = Math.max(W / img.width, heroPhotoH / img.height) * kbZ;
           const sw = W / sc, sh = heroPhotoH / sc;
-          ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, W, heroPhotoH);
+          const panDx = anim ? ((img.width - sw) / 2) * Math.sin(pR * Math.PI) * 0.35 : 0;
+          ctx.drawImage(img, (img.width - sw) / 2 + panDx, (img.height - sh) / 2, sw, sh, 0, 0, W, heroPhotoH);
           const topVig = ctx.createLinearGradient(0, 0, 0, 260);
           topVig.addColorStop(0, 'rgba(0,0,0,0.68)');
           topVig.addColorStop(1, 'rgba(0,0,0,0)');
@@ -3190,10 +3435,12 @@
           ctx.fillRect(0, 480, W, heroPhotoH - 480);
           ctx.restore();
         } else {
+          const orbDx = anim ? Math.sin(anim.t * 0.7) * 28 : 0;
+          const orbDy = anim ? Math.cos(anim.t * 0.55) * 24 : 0;
           ctx.fillStyle = th.orb1;
-          ctx.beginPath(); ctx.arc(920, 210, 380, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(920 + orbDx, 210 + orbDy, 380, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = th.orb2;
-          ctx.beginPath(); ctx.arc(150, 1520, 440, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(150 - orbDx, 1520 - orbDy, 440, 0, Math.PI * 2); ctx.fill();
           // Subtle architectural grid lines
           ctx.save();
           ctx.strokeStyle = th.isLight ? 'rgba(0,0,0,0.035)' : 'rgba(255,255,255,0.035)';
@@ -3219,9 +3466,9 @@
         if (layout === 'glass' && storyPhotos.length > 0) {
           // Dark overlay compatible header colors
           const hdrTh = { ...th, text: '#ffffff', muted: '#e2e8f0', pillBg: 'rgba(0,0,0,0.45)', cardBd: 'rgba(255,255,255,0.35)' };
-          drawStoryHeaderBar(ctx, W, padX, 74, hdrTh, isRent, c.code, showCode, badgeText, false);
+          drawStoryHeaderBar(ctx, W, padX, 74, hdrTh, isRent, c.code, showCode, badgeText, false, anim);
         } else {
-          drawStoryHeaderBar(ctx, W, padX, 74, th, isRent, c.code, showCode, badgeText, storyPhotos.length === 0 || layout === 'magazine');
+          drawStoryHeaderBar(ctx, W, padX, 74, th, isRent, c.code, showCode, badgeText, storyPhotos.length === 0 || layout === 'magazine', anim);
         }
 
         let curY = 184;
@@ -3232,33 +3479,35 @@
           const isVeryLongDesc = descText.length > 520;
           if (storyPhotos.length > 0) {
             const pH = isVeryLongDesc ? 330 : (isLongDesc ? 375 : 450);
-            drawPhotoStage(ctx, storyPhotos, padX, curY, innerW, pH, 34, th.cardBd, badgeText, th);
+            drawPhotoStage(ctx, storyPhotos, padX, curY, innerW, pH, 34, th.cardBd, badgeText, th, anim);
             curY += pH + 18;
           } else {
             ctx.font = 'bold 52px Vazirmatn, Tahoma, sans-serif';
             const tLines = wrapRtlMultiLines(ctx, titleTxt, innerW - 80, 2);
             const heroH = tLines.length > 1 ? 242 : 206;
-            roundRectPath(ctx, padX, curY, innerW, heroH, 34);
-            ctx.fillStyle = th.cardBg; ctx.fill();
-            ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2.5; ctx.stroke();
+            withSlide(ctx, animSeg(anim, 0.25, 0.65), 0, 24, W / 2, curY + heroH / 2, 0.96, () => {
+              roundRectPath(ctx, padX, curY, innerW, heroH, 34);
+              ctx.fillStyle = th.cardBg; ctx.fill();
+              ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2.5; ctx.stroke();
 
-            ctx.fillStyle = th.accent;
-            ctx.font = 'bold 26px Vazirmatn, Tahoma, sans-serif';
-            ctx.textAlign = 'right';
-            ctx.fillText(badgeText ? `★ ${badgeText}` : (isRent ? 'پیشنهاد ویژه رهن و اجاره' : 'پیشنهاد ویژه سرمایه‌گذاری و سکونت'), W - padX - 40, curY + 44);
+              ctx.fillStyle = th.accent;
+              ctx.font = 'bold 26px Vazirmatn, Tahoma, sans-serif';
+              ctx.textAlign = 'right';
+              ctx.fillText(badgeText ? `★ ${badgeText}` : (isRent ? 'پیشنهاد ویژه رهن و اجاره' : 'پیشنهاد ویژه سرمایه‌گذاری و سکونت'), W - padX - 40, curY + 44);
 
-            ctx.fillStyle = th.text;
-            if (tLines.length > 1) {
-              ctx.font = 'bold 46px Vazirmatn, Tahoma, sans-serif';
-              tLines.forEach((ln, li) => ctx.fillText(ln, W - padX - 40, curY + 100 + li * 52));
-            } else {
-              drawFitText(ctx, titleTxt, W - padX - 40, curY + 110, innerW - 80, 56, 36, 'bold', 'right');
-            }
+              ctx.fillStyle = th.text;
+              if (tLines.length > 1) {
+                ctx.font = 'bold 46px Vazirmatn, Tahoma, sans-serif';
+                tLines.forEach((ln, li) => ctx.fillText(ln, W - padX - 40, curY + 100 + li * 52));
+              } else {
+                drawFitText(ctx, titleTxt, W - padX - 40, curY + 110, innerW - 80, 56, 36, 'bold', 'right');
+              }
 
-            const addrY = curY + heroH - 40;
-            drawStoryIcon(ctx, 'pin', W - padX - 52, addrY, 28, th.accent);
-            ctx.fillStyle = th.muted;
-            drawFitText(ctx, safeAddr, W - padX - 76, addrY, innerW - 116, 30, 22, '600', 'right');
+              const addrY = curY + heroH - 40;
+              drawStoryIcon(ctx, 'pin', W - padX - 52, addrY, 28, th.accent);
+              ctx.fillStyle = th.muted;
+              drawFitText(ctx, safeAddr, W - padX - 76, addrY, innerW - 116, 30, 22, '600', 'right');
+            });
             curY += heroH + 18;
           }
 
@@ -3287,29 +3536,39 @@
 
           const cardH = Math.min(maxCardH, Math.max(totalNeeded, maxCardH * 0.72));
           const cardY = curY + Math.round((maxCardH - cardH) / 2);
-          roundRectPath(ctx, padX, cardY, innerW, cardH, 34);
-          ctx.fillStyle = th.cardBg; ctx.fill();
-          ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2.5; ctx.stroke();
+          withSlide(ctx, animSeg(anim, 0.45, 0.65), 0, 28, undefined, undefined, undefined, () => {
+            roundRectPath(ctx, padX, cardY, innerW, cardH, 34);
+            ctx.fillStyle = th.cardBg; ctx.fill();
+            ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2.5; ctx.stroke();
+          });
 
           let iy = cardY + 36;
           if (storyPhotos.length > 0) {
-            ctx.fillStyle = th.text;
-            if (titleLinesL.length > 1) {
-              ctx.font = 'bold 40px Vazirmatn, Tahoma, sans-serif';
-              ctx.textAlign = 'right';
-              titleLinesL.forEach((ln, li) => ctx.fillText(ln, W - padX - cp, iy + li * 48));
-              iy += titleLinesL.length * 48 + 6;
-            } else {
-              drawFitText(ctx, titleTxt, W - padX - cp, iy + 4, innerW - cp * 2, 44, 30, 'bold', 'right');
-              iy += 50;
-            }
-            drawStoryIcon(ctx, 'pin', W - padX - cp - 14, iy + 2, 28, th.accent);
-            ctx.fillStyle = th.muted;
-            drawFitText(ctx, safeAddr, W - padX - cp - 40, iy + 2, innerW - cp * 2 - 48, 29, 21, '600', 'right');
-            iy += 40;
+            const titY = iy;
+            withSlide(ctx, animSeg(anim, 0.65, 0.58), 44, 0, undefined, undefined, undefined, () => {
+              let sy = titY;
+              ctx.fillStyle = th.text;
+              if (titleLinesL.length > 1) {
+                ctx.font = 'bold 40px Vazirmatn, Tahoma, sans-serif';
+                ctx.textAlign = 'right';
+                titleLinesL.forEach((ln, li) => ctx.fillText(ln, W - padX - cp, sy + li * 48));
+                sy += titleLinesL.length * 48 + 6;
+              } else {
+                drawFitText(ctx, titleTxt, W - padX - cp, sy + 4, innerW - cp * 2, 44, 30, 'bold', 'right');
+                sy += 50;
+              }
+              drawStoryIcon(ctx, 'pin', W - padX - cp - 14, sy + 2, 28, th.accent);
+              ctx.fillStyle = th.muted;
+              drawFitText(ctx, safeAddr, W - padX - cp - 40, sy + 2, innerW - cp * 2 - 48, 29, 21, '600', 'right');
+            });
+            iy += (titleLinesL.length > 1 ? titleLinesL.length * 48 + 6 : 50) + 40;
           }
 
-          iy += drawPriceBox(ctx, padX + cp, iy, innerW - cp * 2, th, isRent ? 'شرایط رهن و اجاره' : 'قیمت کل ملک', priceMain, priceSub) + 18;
+          const pBoxY = iy;
+          withSlide(ctx, animSeg(anim, 0.95, 0.62), 0, 24, W / 2, pBoxY + 95, 0.96, () => {
+            drawPriceBox(ctx, padX + cp, pBoxY, innerW - cp * 2, th, isRent ? 'شرایط رهن و اجاره' : 'قیمت کل ملک', priceMain, priceSub, anim);
+          });
+          iy += (priceSub ? 202 : 140) + 18;
 
           if (specs.length > 0) {
             const cellW = (innerW - cp * 2 - lGap) / lCols;
@@ -3319,27 +3578,32 @@
               const bx = W - padX - cp - cellW - col * (cellW + lGap);
               const by = iy + row * (lCellH + lGap);
               if (by + lCellH > cardY + cardH - 18) return;
-              roundRectPath(ctx, bx, by, cellW, lCellH, 20);
-              ctx.fillStyle = th.pillBg; ctx.fill();
-              ctx.strokeStyle = th.pillBd; ctx.lineWidth = 1.5; ctx.stroke();
+              withSlide(ctx, animSeg(anim, 1.25 + idx * 0.11, 0.48), 0, 18, bx + cellW / 2, by + lCellH / 2, 0.95, () => {
+                roundRectPath(ctx, bx, by, cellW, lCellH, 20);
+                ctx.fillStyle = th.pillBg; ctx.fill();
+                ctx.strokeStyle = th.pillBd; ctx.lineWidth = 1.5; ctx.stroke();
 
-              drawStoryIcon(ctx, sp.icon, bx + cellW - 36, by + lCellH / 2, 33, th.accent);
-              ctx.fillStyle = th.muted;
-              ctx.font = '600 23px Vazirmatn, Tahoma, sans-serif';
-              ctx.textAlign = 'right';
-              ctx.fillText(sp.k, bx + cellW - 68, by + 28);
-              ctx.fillStyle = th.text;
-              drawFitText(ctx, sp.v, bx + cellW - 68, by + 62, cellW - 86, 30, 21, 'bold', 'right');
+                drawStoryIcon(ctx, sp.icon, bx + cellW - 36, by + lCellH / 2, 33, th.accent);
+                ctx.fillStyle = th.muted;
+                ctx.font = '600 23px Vazirmatn, Tahoma, sans-serif';
+                ctx.textAlign = 'right';
+                ctx.fillText(sp.k, bx + cellW - 68, by + 28);
+                ctx.fillStyle = th.text;
+                drawFitText(ctx, sp.v, bx + cellW - 68, by + 62, cellW - 86, 30, 21, 'bold', 'right');
+              });
             });
             iy += Math.ceil(specs.length / lCols) * (lCellH + lGap) + 8;
           }
 
           if (highlights && iy + 52 < cardY + cardH - 16) {
-            roundRectPath(ctx, padX + cp, iy, innerW - cp * 2, 50, 16);
-            ctx.fillStyle = th.pillBg; ctx.fill();
-            ctx.strokeStyle = th.pillBd; ctx.lineWidth = 1.5; ctx.stroke();
-            ctx.fillStyle = th.accent;
-            drawFitText(ctx, `★ ${highlights}`, W / 2, iy + 26, innerW - cp * 2 - 28, 24, 18, 'bold', 'center');
+            const hlY = iy;
+            withSlide(ctx, animSeg(anim, 1.75, 0.50), 0, 14, undefined, undefined, undefined, () => {
+              roundRectPath(ctx, padX + cp, hlY, innerW - cp * 2, 50, 16);
+              ctx.fillStyle = th.pillBg; ctx.fill();
+              ctx.strokeStyle = th.pillBd; ctx.lineWidth = 1.5; ctx.stroke();
+              ctx.fillStyle = th.accent;
+              drawFitText(ctx, `★ ${highlights}`, W / 2, hlY + 26, innerW - cp * 2 - 28, 24, 18, 'bold', 'center');
+            });
             iy += 62;
           }
 
@@ -3347,21 +3611,23 @@
           if (fitL && remH >= 84) {
             const fitDescH = Math.min(remH, 66 + fitL.lines.length * fitL.lineHeight + 14);
             const dTop = iy + Math.max(0, Math.round((remH - fitDescH) / 2));
-            roundRectPath(ctx, padX + cp, dTop, innerW - cp * 2, fitDescH, 22);
-            ctx.fillStyle = th.pillBg; ctx.fill();
-            ctx.strokeStyle = th.cardBd; ctx.lineWidth = 1.5; ctx.stroke();
-            roundRectPath(ctx, W - padX - cp - 8, dTop + 16, 6, fitDescH - 32, 3);
-            ctx.fillStyle = th.accent; ctx.fill();
+            withSlide(ctx, animSeg(anim, 1.95, 0.65), 0, 22, undefined, undefined, undefined, () => {
+              roundRectPath(ctx, padX + cp, dTop, innerW - cp * 2, fitDescH, 22);
+              ctx.fillStyle = th.pillBg; ctx.fill();
+              ctx.strokeStyle = th.cardBd; ctx.lineWidth = 1.5; ctx.stroke();
+              roundRectPath(ctx, W - padX - cp - 8, dTop + 16, 6, fitDescH - 32, 3);
+              ctx.fillStyle = th.accent; ctx.fill();
 
-            ctx.fillStyle = th.accent;
-            ctx.font = 'bold 24px Vazirmatn, Tahoma, sans-serif';
-            ctx.textAlign = 'right';
-            ctx.fillText('توضیحات کامل ملک:', W - padX - cp - 26, dTop + 30);
+              ctx.fillStyle = th.accent;
+              ctx.font = 'bold 24px Vazirmatn, Tahoma, sans-serif';
+              ctx.textAlign = 'right';
+              ctx.fillText('توضیحات کامل ملک:', W - padX - cp - 26, dTop + 30);
 
-            ctx.fillStyle = th.text;
-            ctx.font = `500 ${fitL.fontSize}px Vazirmatn, Tahoma, sans-serif`;
-            fitL.lines.forEach((ln, li) => {
-              ctx.fillText(ln, W - padX - cp - 26, dTop + 68 + li * fitL.lineHeight);
+              ctx.fillStyle = th.text;
+              ctx.font = `500 ${fitL.fontSize}px Vazirmatn, Tahoma, sans-serif`;
+              fitL.lines.forEach((ln, li) => {
+                ctx.fillText(ln, W - padX - cp - 26, dTop + 68 + li * fitL.lineHeight);
+              });
             });
           }
 
@@ -3372,19 +3638,23 @@
             const tw = 152, thH = 114, tg = 14;
             storyPhotos.slice(1).forEach((p, idx) => {
               const tx = padX + idx * (tw + tg);
-              drawCoverImage(ctx, p.img, tx, 180, tw, thH, 20);
-              roundRectPath(ctx, tx, 180, tw, thH, 20);
-              ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 3; ctx.stroke();
+              withSlide(ctx, animSeg(anim, 0.35 + idx * 0.18, 0.55), 0, 18, tx + tw / 2, 180 + thH / 2, 0.94, () => {
+                drawCoverImage(ctx, p.img, tx, 180, tw, thH, 20, anim ? 1 + 0.05 * clamp01(anim.t / anim.dur) : 1);
+                roundRectPath(ctx, tx, 180, tw, thH, 20);
+                ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 3; ctx.stroke();
+              });
             });
           }
 
           if (badgeText && storyPhotos.length > 0) {
             ctx.font = 'bold 28px Vazirmatn, Tahoma, sans-serif';
             const bw = Math.min(360, Math.max(160, ctx.measureText(badgeText).width + 54));
-            roundRectPath(ctx, W - padX - bw, 184, bw, 58, 29);
-            ctx.fillStyle = th.accent; ctx.fill();
-            ctx.fillStyle = th.accentInk;
-            drawFitText(ctx, badgeText, W - padX - bw / 2, 214, bw - 24, 28, 20, 'bold', 'center');
+            withSlide(ctx, animSeg(anim, 0.45, 0.48, 'dynamic'), 0, -12, W - padX - bw / 2, 213, 0.88, () => {
+              roundRectPath(ctx, W - padX - bw, 184, bw, 58, 29);
+              ctx.fillStyle = th.accent; ctx.fill();
+              ctx.fillStyle = th.accentInk;
+              drawFitText(ctx, badgeText, W - padX - bw / 2, 214, bw - 24, 28, 20, 'bold', 'center');
+            });
           }
 
           const panelTop = storyPhotos.length > 0 ? (descText.length > 520 ? 415 : (isLongDescG ? 470 : 570)) : 202;
@@ -3410,36 +3680,44 @@
           const panelH = Math.min(maxPanelH, Math.max(gEst, storyPhotos.length > 0 ? maxPanelH * 0.78 : maxPanelH * 0.68));
           const pTopFinal = storyPhotos.length > 0 ? footerTop - 18 - panelH : panelTop + Math.round((maxPanelH - panelH) / 2);
 
-          roundRectPath(ctx, padX, pTopFinal, innerW, panelH, 38);
-          ctx.fillStyle = th.glassBg; ctx.fill();
-          ctx.strokeStyle = th.glassBd; ctx.lineWidth = 3; ctx.stroke();
+          withSlide(ctx, animSeg(anim, 0.40, 0.68), 0, 32, undefined, undefined, undefined, () => {
+            roundRectPath(ctx, padX, pTopFinal, innerW, panelH, 38);
+            ctx.fillStyle = th.glassBg; ctx.fill();
+            ctx.strokeStyle = th.glassBd; ctx.lineWidth = 3; ctx.stroke();
+          });
 
           let gy = pTopFinal + 40;
-          if (storyPhotos.length === 0) {
-            ctx.fillStyle = th.accent;
-            ctx.font = 'bold 26px Vazirmatn, Tahoma, sans-serif';
-            ctx.textAlign = 'right';
-            ctx.fillText(badgeText ? `★ ${badgeText}` : (isRent ? 'پیشنهاد ویژه رهن و اجاره' : 'پیشنهاد ویژه فروش'), W - padX - gp, gy);
-            gy += 44;
-          }
+          const gyStart = gy;
+          withSlide(ctx, animSeg(anim, 0.65, 0.58), 44, 0, undefined, undefined, undefined, () => {
+            let ty = gyStart;
+            if (storyPhotos.length === 0) {
+              ctx.fillStyle = th.accent;
+              ctx.font = 'bold 26px Vazirmatn, Tahoma, sans-serif';
+              ctx.textAlign = 'right';
+              ctx.fillText(badgeText ? `★ ${badgeText}` : (isRent ? 'پیشنهاد ویژه رهن و اجاره' : 'پیشنهاد ویژه فروش'), W - padX - gp, ty);
+              ty += 44;
+            }
+            ctx.fillStyle = th.text;
+            if (gTitleLines.length > 1) {
+              ctx.font = 'bold 44px Vazirmatn, Tahoma, sans-serif';
+              ctx.textAlign = 'right';
+              gTitleLines.forEach((ln, li) => ctx.fillText(ln, W - padX - gp, ty + li * 50));
+              ty += gTitleLines.length * 50 + 6;
+            } else {
+              drawFitText(ctx, titleTxt, W - padX - gp, ty + 4, innerW - gp * 2, 50, 32, 'bold', 'right');
+              ty += 52;
+            }
+            drawStoryIcon(ctx, 'pin', W - padX - gp - 14, ty, 28, th.accent);
+            ctx.fillStyle = th.muted;
+            drawFitText(ctx, safeAddr, W - padX - gp - 40, ty, innerW - gp * 2 - 48, 29, 21, '600', 'right');
+          });
+          gy += (storyPhotos.length === 0 ? 44 : 0) + (gTitleLines.length > 1 ? gTitleLines.length * 50 + 6 : 52) + 42;
 
-          ctx.fillStyle = th.text;
-          if (gTitleLines.length > 1) {
-            ctx.font = 'bold 44px Vazirmatn, Tahoma, sans-serif';
-            ctx.textAlign = 'right';
-            gTitleLines.forEach((ln, li) => ctx.fillText(ln, W - padX - gp, gy + li * 50));
-            gy += gTitleLines.length * 50 + 6;
-          } else {
-            drawFitText(ctx, titleTxt, W - padX - gp, gy + 4, innerW - gp * 2, 50, 32, 'bold', 'right');
-            gy += 52;
-          }
-
-          drawStoryIcon(ctx, 'pin', W - padX - gp - 14, gy, 28, th.accent);
-          ctx.fillStyle = th.muted;
-          drawFitText(ctx, safeAddr, W - padX - gp - 40, gy, innerW - gp * 2 - 48, 29, 21, '600', 'right');
-          gy += 42;
-
-          gy += drawPriceBox(ctx, padX + gp, gy, innerW - gp * 2, th, isRent ? 'رهن و اجاره' : 'قیمت کل ملک', priceMain, priceSub) + 18;
+          const gpY = gy;
+          withSlide(ctx, animSeg(anim, 0.95, 0.62), 0, 24, W / 2, gpY + 95, 0.96, () => {
+            drawPriceBox(ctx, padX + gp, gpY, innerW - gp * 2, th, isRent ? 'رهن و اجاره' : 'قیمت کل ملک', priceMain, priceSub, anim);
+          });
+          gy += (priceSub ? 202 : 140) + 18;
 
           if (specs.length > 0) {
             const cw = (innerW - gp * 2 - gGap) / gCols;
@@ -3449,23 +3727,28 @@
               const bx = W - padX - gp - cw - cIdx * (cw + gGap);
               const by = gy + rIdx * (gCellH + gGap);
               if (by + gCellH > pTopFinal + panelH - 18) return;
-              roundRectPath(ctx, bx, by, cw, gCellH, 20);
-              ctx.fillStyle = th.pillBg; ctx.fill();
-              ctx.strokeStyle = th.pillBd; ctx.lineWidth = 1.5; ctx.stroke();
-              drawStoryIcon(ctx, sp.icon, bx + cw - 34, by + gCellH / 2, 32, th.accent);
-              ctx.fillStyle = th.muted;
-              ctx.font = '600 22px Vazirmatn, Tahoma, sans-serif';
-              ctx.textAlign = 'right';
-              ctx.fillText(sp.k, bx + cw - 64, by + 27);
-              ctx.fillStyle = th.text;
-              drawFitText(ctx, sp.v, bx + cw - 64, by + 59, cw - 82, 29, 20, 'bold', 'right');
+              withSlide(ctx, animSeg(anim, 1.25 + idx * 0.11, 0.48), 0, 18, bx + cw / 2, by + gCellH / 2, 0.95, () => {
+                roundRectPath(ctx, bx, by, cw, gCellH, 20);
+                ctx.fillStyle = th.pillBg; ctx.fill();
+                ctx.strokeStyle = th.pillBd; ctx.lineWidth = 1.5; ctx.stroke();
+                drawStoryIcon(ctx, sp.icon, bx + cw - 34, by + gCellH / 2, 32, th.accent);
+                ctx.fillStyle = th.muted;
+                ctx.font = '600 22px Vazirmatn, Tahoma, sans-serif';
+                ctx.textAlign = 'right';
+                ctx.fillText(sp.k, bx + cw - 64, by + 27);
+                ctx.fillStyle = th.text;
+                drawFitText(ctx, sp.v, bx + cw - 64, by + 59, cw - 82, 29, 20, 'bold', 'right');
+              });
             });
             gy += Math.ceil(specs.length / gCols) * (gCellH + gGap) + 8;
           }
 
           if (highlights && gy + 48 < pTopFinal + panelH - 18) {
-            ctx.fillStyle = th.accent;
-            drawFitText(ctx, `★ ${highlights}`, W / 2, gy + 18, innerW - gp * 2, 24, 18, 'bold', 'center');
+            const ghlY = gy;
+            withSlide(ctx, animSeg(anim, 1.75, 0.50), 0, 14, undefined, undefined, undefined, () => {
+              ctx.fillStyle = th.accent;
+              drawFitText(ctx, `★ ${highlights}`, W / 2, ghlY + 18, innerW - gp * 2, 24, 18, 'bold', 'center');
+            });
             gy += 46;
           }
 
@@ -3473,16 +3756,18 @@
           if (fitG && remG >= 72) {
             const fitGH = Math.min(remG, 32 + fitG.lines.length * fitG.lineHeight);
             const gDTop = gy + Math.max(0, Math.round((remG - fitGH) / 2));
-            roundRectPath(ctx, padX + gp, gDTop, innerW - gp * 2, fitGH, 20);
-            ctx.fillStyle = th.pillBg; ctx.fill();
-            ctx.fillStyle = th.accent;
-            roundRectPath(ctx, W - padX - gp - 8, gDTop + 14, 6, fitGH - 28, 3);
-            ctx.fill();
-            ctx.fillStyle = th.text;
-            ctx.font = `500 ${fitG.fontSize}px Vazirmatn, Tahoma, sans-serif`;
-            ctx.textAlign = 'right';
-            const startY = gDTop + 18 + Math.round(fitG.lineHeight / 2);
-            fitG.lines.forEach((ln, li) => ctx.fillText(ln, W - padX - gp - 26, startY + li * fitG.lineHeight));
+            withSlide(ctx, animSeg(anim, 1.95, 0.65), 0, 22, undefined, undefined, undefined, () => {
+              roundRectPath(ctx, padX + gp, gDTop, innerW - gp * 2, fitGH, 20);
+              ctx.fillStyle = th.pillBg; ctx.fill();
+              ctx.fillStyle = th.accent;
+              roundRectPath(ctx, W - padX - gp - 8, gDTop + 14, 6, fitGH - 28, 3);
+              ctx.fill();
+              ctx.fillStyle = th.text;
+              ctx.font = `500 ${fitG.fontSize}px Vazirmatn, Tahoma, sans-serif`;
+              ctx.textAlign = 'right';
+              const startY = gDTop + 18 + Math.round(fitG.lineHeight / 2);
+              fitG.lines.forEach((ln, li) => ctx.fillText(ln, W - padX - gp - 26, startY + li * fitG.lineHeight));
+            });
           }
 
         // ==================== LAYOUT 3: MAGAZINE EDITORIAL ====================
@@ -3492,39 +3777,48 @@
 
           ctx.font = 'bold 50px Vazirmatn, Tahoma, sans-serif';
           const mTitleLines = wrapRtlMultiLines(ctx, titleTxt, innerW, 2);
-          ctx.fillStyle = th.text;
-          ctx.textAlign = 'right';
-          if (mTitleLines.length > 1) {
-            ctx.font = 'bold 46px Vazirmatn, Tahoma, sans-serif';
-            mTitleLines.forEach((ln, li) => {
-              ctx.fillText(ln, W - padX, curY + 20 + li * 50);
-            });
-            curY += mTitleLines.length * 50 + 8;
-          } else {
-            drawFitText(ctx, titleTxt, W - padX, curY + 22, innerW, 54, 34, 'bold', 'right');
-            curY += 62;
-          }
+          const mTitleTop = curY;
+          withSlide(ctx, animSeg(anim, 0.15, 0.60), 48, 0, undefined, undefined, undefined, () => {
+            let my = mTitleTop;
+            ctx.fillStyle = th.text;
+            ctx.textAlign = 'right';
+            if (mTitleLines.length > 1) {
+              ctx.font = 'bold 46px Vazirmatn, Tahoma, sans-serif';
+              mTitleLines.forEach((ln, li) => {
+                ctx.fillText(ln, W - padX, my + 20 + li * 50);
+              });
+              my += mTitleLines.length * 50 + 8;
+            } else {
+              drawFitText(ctx, titleTxt, W - padX, my + 22, innerW, 54, 34, 'bold', 'right');
+              my += 62;
+            }
+            drawStoryIcon(ctx, 'pin', W - padX - 15, my + 4, 30, th.accent);
+            ctx.fillStyle = th.muted;
+            drawFitText(ctx, safeAddr, W - padX - 42, my + 4, innerW - 50, 31, 22, '600', 'right');
+          });
+          curY += (mTitleLines.length > 1 ? mTitleLines.length * 50 + 8 : 62) + 34;
 
-          drawStoryIcon(ctx, 'pin', W - padX - 15, curY + 4, 30, th.accent);
-          ctx.fillStyle = th.muted;
-          drawFitText(ctx, safeAddr, W - padX - 42, curY + 4, innerW - 50, 31, 22, '600', 'right');
-          curY += 34;
-
+          const divSeg = animSeg(anim, 0.35, 0.55);
           const divGrad = ctx.createLinearGradient(W - padX, 0, padX, 0);
           divGrad.addColorStop(0, th.accent);
           divGrad.addColorStop(0.45, th.cardBd);
           divGrad.addColorStop(1, 'rgba(255,255,255,0.08)');
           ctx.fillStyle = divGrad;
-          ctx.fillRect(padX, curY, innerW, 3);
+          const divLen = innerW * clamp01(divSeg.p);
+          ctx.fillRect(W - padX - divLen, curY, divLen, 3);
           curY += 18;
 
           if (storyPhotos.length > 0) {
             const mPH = isVeryLongDescM ? 315 : (isLongDescM ? 355 : 430);
-            drawPhotoStage(ctx, storyPhotos, padX, curY, innerW, mPH, 22, th.cardBd, badgeText, th);
+            drawPhotoStage(ctx, storyPhotos, padX, curY, innerW, mPH, 22, th.cardBd, badgeText, th, anim);
             curY += mPH + 18;
           }
 
-          curY += drawPriceBox(ctx, padX, curY, innerW, th, isRent ? 'رهن و اجاره' : 'ارزش کل ملک', priceMain, priceSub) + 18;
+          const mpY = curY;
+          withSlide(ctx, animSeg(anim, 0.90, 0.62), 0, 24, W / 2, mpY + 95, 0.96, () => {
+            drawPriceBox(ctx, padX, mpY, innerW, th, isRent ? 'رهن و اجاره' : 'ارزش کل ملک', priceMain, priceSub, anim);
+          });
+          curY += (priceSub ? 202 : 140) + 18;
 
           // Always spacious 2-column stacked Spec Matrix (never cramped 3 cols!)
           if (specs.length > 0) {
@@ -3533,41 +3827,49 @@
             const rowsCnt = Math.ceil(specs.length / cols);
             const tblH = rowsCnt * rowH;
             if (curY + tblH < footerTop - 20) {
-              roundRectPath(ctx, padX, curY, innerW, tblH, 22);
-              ctx.fillStyle = th.cardBg; ctx.fill();
-              ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2; ctx.stroke();
+              const tblTop = curY;
+              withSlide(ctx, animSeg(anim, 1.15, 0.55), 0, 20, undefined, undefined, undefined, () => {
+                roundRectPath(ctx, padX, tblTop, innerW, tblH, 22);
+                ctx.fillStyle = th.cardBg; ctx.fill();
+                ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2; ctx.stroke();
+              });
               const cw = innerW / 2;
               specs.forEach((sp, idx) => {
                 const rIdx = Math.floor(idx / 2);
                 const cIdx = idx % 2;
                 const bx = W - padX - cw - cIdx * cw;
-                const by = curY + rIdx * rowH;
-                if (rIdx > 0 && cIdx === 0) {
-                  ctx.fillStyle = th.pillBd;
-                  ctx.fillRect(padX + 18, by, innerW - 36, 1.5);
-                }
-                if (cIdx > 0) {
-                  ctx.fillStyle = th.pillBd;
-                  ctx.fillRect(bx + cw, by + 14, 1.5, rowH - 28);
-                }
-                drawStoryIcon(ctx, sp.icon, bx + cw - 38, by + rowH / 2, 33, th.accent);
-                ctx.fillStyle = th.muted;
-                ctx.font = '600 24px Vazirmatn, Tahoma, sans-serif';
-                ctx.textAlign = 'right';
-                ctx.fillText(sp.k, bx + cw - 72, by + 28);
-                ctx.fillStyle = th.text;
-                drawFitText(ctx, sp.v, bx + cw - 72, by + 62, cw - 92, 31, 22, 'bold', 'right');
+                const by = tblTop + rIdx * rowH;
+                withSlide(ctx, animSeg(anim, 1.25 + idx * 0.11, 0.48), 0, 14, undefined, undefined, undefined, () => {
+                  if (rIdx > 0 && cIdx === 0) {
+                    ctx.fillStyle = th.pillBd;
+                    ctx.fillRect(padX + 18, by, innerW - 36, 1.5);
+                  }
+                  if (cIdx > 0) {
+                    ctx.fillStyle = th.pillBd;
+                    ctx.fillRect(bx + cw, by + 14, 1.5, rowH - 28);
+                  }
+                  drawStoryIcon(ctx, sp.icon, bx + cw - 38, by + rowH / 2, 33, th.accent);
+                  ctx.fillStyle = th.muted;
+                  ctx.font = '600 24px Vazirmatn, Tahoma, sans-serif';
+                  ctx.textAlign = 'right';
+                  ctx.fillText(sp.k, bx + cw - 72, by + 28);
+                  ctx.fillStyle = th.text;
+                  drawFitText(ctx, sp.v, bx + cw - 72, by + 62, cw - 92, 31, 22, 'bold', 'right');
+                });
               });
               curY += tblH + 18;
             }
           }
 
           if (highlights && curY + 52 < footerTop - 18) {
-            roundRectPath(ctx, padX, curY, innerW, 48, 16);
-            ctx.fillStyle = th.pillBg; ctx.fill();
-            ctx.strokeStyle = th.pillBd; ctx.lineWidth = 1.5; ctx.stroke();
-            ctx.fillStyle = th.accent;
-            drawFitText(ctx, highlights, W / 2, curY + 25, innerW - 32, 24, 18, 'bold', 'center');
+            const mhlY = curY;
+            withSlide(ctx, animSeg(anim, 1.75, 0.50), 0, 14, undefined, undefined, undefined, () => {
+              roundRectPath(ctx, padX, mhlY, innerW, 48, 16);
+              ctx.fillStyle = th.pillBg; ctx.fill();
+              ctx.strokeStyle = th.pillBd; ctx.lineWidth = 1.5; ctx.stroke();
+              ctx.fillStyle = th.accent;
+              drawFitText(ctx, highlights, W / 2, mhlY + 25, innerW - 32, 24, 18, 'bold', 'center');
+            });
             curY += 60;
           }
 
@@ -3576,34 +3878,36 @@
             const fitM = fitRtlTextBlock(ctx, descText, innerW - 64, remM - 74, 28, 16, '500');
             const fitDescH = Math.min(remM, 70 + fitM.lines.length * fitM.lineHeight + 14);
             const descTop = curY + Math.round((remM - fitDescH) / 2);
-            roundRectPath(ctx, padX, descTop, innerW, fitDescH, 22);
-            ctx.fillStyle = th.cardBg; ctx.fill();
-            ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2; ctx.stroke();
-            roundRectPath(ctx, W - padX - 10, descTop + 18, 6, fitDescH - 36, 3);
-            ctx.fillStyle = th.accent; ctx.fill();
+            withSlide(ctx, animSeg(anim, 1.95, 0.65), 0, 22, undefined, undefined, undefined, () => {
+              roundRectPath(ctx, padX, descTop, innerW, fitDescH, 22);
+              ctx.fillStyle = th.cardBg; ctx.fill();
+              ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2; ctx.stroke();
+              roundRectPath(ctx, W - padX - 10, descTop + 18, 6, fitDescH - 36, 3);
+              ctx.fillStyle = th.accent; ctx.fill();
 
-            ctx.fillStyle = th.accent;
-            ctx.font = 'bold 25px Vazirmatn, Tahoma, sans-serif';
-            ctx.textAlign = 'right';
-            ctx.fillText('توضیحات کامل ملک:', W - padX - 30, descTop + 31);
+              ctx.fillStyle = th.accent;
+              ctx.font = 'bold 25px Vazirmatn, Tahoma, sans-serif';
+              ctx.textAlign = 'right';
+              ctx.fillText('توضیحات کامل ملک:', W - padX - 30, descTop + 31);
 
-            ctx.fillStyle = th.text;
-            ctx.font = `500 ${fitM.fontSize}px Vazirmatn, Tahoma, sans-serif`;
-            fitM.lines.forEach((ln, li) => {
-              ctx.fillText(ln, W - padX - 30, descTop + 70 + li * fitM.lineHeight);
+              ctx.fillStyle = th.text;
+              ctx.font = `500 ${fitM.fontSize}px Vazirmatn, Tahoma, sans-serif`;
+              fitM.lines.forEach((ln, li) => {
+                ctx.fillText(ln, W - padX - 30, descTop + 70 + li * fitM.lineHeight);
+              });
             });
           }
         }
 
         // ---- Bottom Agency Dock ----
-        drawStoryFooterBar(ctx, W, padX, innerW, footerTop, th);
+        drawStoryFooterBar(ctx, W, padX, innerW, footerTop, th, anim);
 
         ctx.restore();
       }
 
-      function storyFileName() {
+      function storyFileName(ext) {
         const code = storyCard && storyCard.code ? toAsciiDigits(storyCard.code) : 'file';
-        return `atlas-story-${code}.png`;
+        return `atlas-story-${code}.${ext || 'png'}`;
       }
 
       function canvasToPngBlob(canvas) {
@@ -3620,16 +3924,10 @@
       }
 
       async function downloadStoryPng() {
+        stopStoryPreview(true);
         try {
           const blob = await canvasToPngBlob($('storyCanvas'));
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = storyFileName();
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 1200);
+          triggerBlobDownload(blob, storyFileName('png'));
           showToast('عکس استوری دانلود شد');
         } catch {
           // If external image tainted canvas, keep local gallery photos and retry cleanly
@@ -3637,22 +3935,16 @@
           renderStoryThumbs();
           renderStoryCanvas();
           const blob = await canvasToPngBlob($('storyCanvas'));
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = storyFileName();
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 1200);
+          triggerBlobDownload(blob, storyFileName('png'));
           showToast('عکس استوری دانلود شد (بدون عکس لینک خارجی)');
         }
       }
 
       async function shareStoryPng() {
+        stopStoryPreview(true);
         try {
           const blob = await canvasToPngBlob($('storyCanvas'));
-          const file = new File([blob], storyFileName(), { type: 'image/png' });
+          const file = new File([blob], storyFileName('png'), { type: 'image/png' });
           if (navigator.canShare && navigator.canShare({ files: [file] })) {
             await navigator.share({
               files: [file],
@@ -3663,6 +3955,464 @@
           }
         } catch (err) {
           if (err && err.name !== 'AbortError') downloadStoryPng();
+        }
+      }
+
+      function triggerBlobDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      }
+
+      // ---- 100% Offline Pure-JS ISO BMFF (.mp4) Muxer + WebCodecs H.264 Exporter ----
+      function mp4U32(n) {
+        return new Uint8Array([(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255]);
+      }
+      function mp4U16(n) {
+        return new Uint8Array([(n >>> 8) & 255, n & 255]);
+      }
+      function mp4I16(n) {
+        const v = n < 0 ? 0x10000 + n : n;
+        return mp4U16(v);
+      }
+      function mp4Ascii(s) {
+        const b = new Uint8Array(s.length);
+        for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i) & 127;
+        return b;
+      }
+      function mp4Concat(parts) {
+        let total = 0;
+        for (const p of parts) total += p.byteLength;
+        const out = new Uint8Array(total);
+        let off = 0;
+        for (const p of parts) {
+          out.set(p, off);
+          off += p.byteLength;
+        }
+        return out;
+      }
+      function mp4Box(type, ...parts) {
+        const body = mp4Concat(parts);
+        return mp4Concat([mp4U32(8 + body.byteLength), mp4Ascii(type), body]);
+      }
+      function mp4FullBox(type, version, flags, ...parts) {
+        const vf = new Uint8Array([version & 255, (flags >>> 16) & 255, (flags >>> 8) & 255, flags & 255]);
+        return mp4Box(type, vf, ...parts);
+      }
+
+      function splitAnnexBNals(bytes) {
+        const nals = [];
+        let i = 0;
+        const len = bytes.byteLength;
+        const findStart = (pos) => {
+          for (let j = pos; j < len - 2; j++) {
+            if (bytes[j] === 0 && bytes[j + 1] === 0) {
+              if (bytes[j + 2] === 1) return [j, 3];
+              if (j + 3 < len && bytes[j + 2] === 0 && bytes[j + 3] === 1) return [j, 4];
+            }
+          }
+          return [-1, 0];
+        };
+        let [cur, scLen] = findStart(0);
+        while (cur >= 0) {
+          const dataStart = cur + scLen;
+          const [nxt, nxtLen] = findStart(dataStart);
+          const dataEnd = nxt >= 0 ? nxt : len;
+          if (dataEnd > dataStart) nals.push(bytes.subarray(dataStart, dataEnd));
+          cur = nxt;
+          scLen = nxtLen;
+        }
+        return nals;
+      }
+
+      function normalizeAvcChunksAndDesc(rawChunks, rawAvcC) {
+        let avcC = rawAvcC ? new Uint8Array(rawAvcC) : null;
+        const hasValidAvcC = avcC && avcC.byteLength >= 7 && avcC[0] === 1;
+        let firstIsAnnexB = false;
+        if (rawChunks.length) {
+          const d0 = rawChunks[0].data;
+          if (d0.byteLength >= 4 && d0[0] === 0 && d0[1] === 0 && (d0[2] === 1 || (d0[2] === 0 && d0[3] === 1))) {
+            firstIsAnnexB = !hasValidAvcC;
+          }
+        }
+        if (hasValidAvcC && !firstIsAnnexB) {
+          return { chunks: rawChunks, avcC };
+        }
+        let sps = null, pps = null;
+        const fixedChunks = [];
+        for (const ch of rawChunks) {
+          const nals = splitAnnexBNals(ch.data);
+          if (!nals.length) {
+            fixedChunks.push(ch);
+            continue;
+          }
+          const avccParts = [];
+          for (const nal of nals) {
+            const nalType = nal[0] & 0x1f;
+            if (nalType === 7 && !sps) sps = nal;
+            else if (nalType === 8 && !pps) pps = nal;
+            avccParts.push(mp4U32(nal.byteLength), nal);
+          }
+          fixedChunks.push({ isKey: ch.isKey, data: mp4Concat(avccParts) });
+        }
+        if ((!hasValidAvcC) && sps && pps) {
+          avcC = mp4Concat([
+            new Uint8Array([1, sps[1] || 100, sps[2] || 0, sps[3] || 40, 0xff, 0xe1]),
+            mp4U16(sps.byteLength), sps,
+            new Uint8Array([1]),
+            mp4U16(pps.byteLength), pps
+          ]);
+        }
+        if (!avcC || avcC.byteLength < 7) {
+          throw new Error('پیکربندی H.264 برای ساخت MP4 در دسترس نیست');
+        }
+        return { chunks: fixedChunks, avcC };
+      }
+
+      function mp4MuxH264({ width, height, fps, chunks, avcC }) {
+        const timescale = 90000;
+        const ticksPerFrame = Math.round(timescale / fps);
+        const duration = chunks.length * ticksPerFrame;
+        const ftyp = mp4Box('ftyp', mp4Ascii('isom'), mp4U32(0x200), mp4Ascii('isom'), mp4Ascii('iso2'), mp4Ascii('avc1'), mp4Ascii('mp41'));
+
+        const matrix = mp4Concat([
+          mp4U32(0x00010000), mp4U32(0), mp4U32(0),
+          mp4U32(0), mp4U32(0x00010000), mp4U32(0),
+          mp4U32(0), mp4U32(0), mp4U32(0x40000000)
+        ]);
+
+        const mvhd = mp4FullBox('mvhd', 0, 0,
+          mp4U32(0), mp4U32(0),
+          mp4U32(timescale), mp4U32(duration),
+          mp4U32(0x00010000), mp4U16(0x0100),
+          new Uint8Array(10),
+          matrix,
+          new Uint8Array(24),
+          mp4U32(2)
+        );
+
+        const tkhd = mp4FullBox('tkhd', 0, 3,
+          mp4U32(0), mp4U32(0),
+          mp4U32(1), mp4U32(0),
+          mp4U32(duration),
+          new Uint8Array(8),
+          mp4U16(0), mp4U16(0), mp4U16(0), mp4U16(0),
+          matrix,
+          mp4U32(width << 16), mp4U32(height << 16)
+        );
+
+        const mdhd = mp4FullBox('mdhd', 0, 0,
+          mp4U32(0), mp4U32(0),
+          mp4U32(timescale), mp4U32(duration),
+          mp4U16(0x55c4), mp4U16(0)
+        );
+
+        const hdlr = mp4FullBox('hdlr', 0, 0,
+          mp4U32(0), mp4Ascii('vide'),
+          new Uint8Array(12),
+          mp4Ascii('VideoHandler\0')
+        );
+
+        const vmhd = mp4FullBox('vmhd', 0, 1, new Uint8Array(8));
+        const dref = mp4FullBox('dref', 0, 0, mp4U32(1), mp4FullBox('url ', 0, 1));
+        const dinf = mp4Box('dinf', dref);
+
+        const compressor = new Uint8Array(32);
+        const avc1 = mp4Box('avc1',
+          new Uint8Array(6),
+          mp4U16(1),
+          new Uint8Array(16),
+          mp4U16(width), mp4U16(height),
+          mp4U32(0x00480000), mp4U32(0x00480000),
+          mp4U32(0),
+          mp4U16(1),
+          compressor,
+          mp4U16(0x0018),
+          mp4I16(-1),
+          mp4Box('avcC', avcC),
+          mp4Box('pasp', mp4U32(1), mp4U32(1))
+        );
+        const stsd = mp4FullBox('stsd', 0, 0, mp4U32(1), avc1);
+        const stts = mp4FullBox('stts', 0, 0, mp4U32(1), mp4U32(chunks.length), mp4U32(ticksPerFrame));
+
+        const syncNums = [];
+        for (let i = 0; i < chunks.length; i++) {
+          if (chunks[i].isKey) syncNums.push(mp4U32(i + 1));
+        }
+        if (!syncNums.length && chunks.length) syncNums.push(mp4U32(1));
+        const stss = mp4FullBox('stss', 0, 0, mp4U32(syncNums.length), ...syncNums);
+        const stsc = mp4FullBox('stsc', 0, 0, mp4U32(1), mp4U32(1), mp4U32(1), mp4U32(1));
+        const stsz = mp4FullBox('stsz', 0, 0, mp4U32(0), mp4U32(chunks.length), ...chunks.map((c) => mp4U32(c.data.byteLength)));
+
+        const buildMoov = (offsets) => {
+          const stco = mp4FullBox('stco', 0, 0, mp4U32(offsets.length), ...offsets.map(mp4U32));
+          const stbl = mp4Box('stbl', stsd, stts, stss, stsc, stsz, stco);
+          const minf = mp4Box('minf', vmhd, dinf, stbl);
+          const mdia = mp4Box('mdia', mdhd, hdlr, minf);
+          const trak = mp4Box('trak', tkhd, mdia);
+          return mp4Box('moov', mvhd, trak);
+        };
+
+        const dummyMoov = buildMoov(new Array(chunks.length).fill(0));
+        const mdatDataStart = ftyp.byteLength + dummyMoov.byteLength + 8;
+        const offsets = [];
+        let cursor = mdatDataStart;
+        let mdatPayloadSize = 0;
+        for (const ch of chunks) {
+          offsets.push(cursor);
+          cursor += ch.data.byteLength;
+          mdatPayloadSize += ch.data.byteLength;
+        }
+        const moov = buildMoov(offsets);
+        const mdatHeader = mp4Concat([mp4U32(8 + mdatPayloadSize), mp4Ascii('mdat')]);
+        const blobParts = [ftyp, moov, mdatHeader, ...chunks.map((c) => c.data)];
+        return new Blob(blobParts, { type: 'video/mp4' });
+      }
+
+      async function pickSupportedAvcConfig(fps) {
+        if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') return null;
+        const candidates = [
+          { codec: 'avc1.640028', width: 1080, height: 1920, bitrate: 6000000, framerate: fps, avc: { format: 'avc' } },
+          { codec: 'avc1.4D4028', width: 1080, height: 1920, bitrate: 5500000, framerate: fps, avc: { format: 'avc' } },
+          { codec: 'avc1.42E028', width: 1080, height: 1920, bitrate: 5000000, framerate: fps, avc: { format: 'avc' } },
+          { codec: 'avc1.4D401F', width: 720, height: 1280, bitrate: 3500000, framerate: fps, avc: { format: 'avc' } },
+          { codec: 'avc1.42E01F', width: 720, height: 1280, bitrate: 3000000, framerate: fps, avc: { format: 'avc' } }
+        ];
+        for (const cfg of candidates) {
+          try {
+            const res = await VideoEncoder.isConfigSupported(cfg);
+            if (res && res.supported) return cfg;
+          } catch {}
+        }
+        return null;
+      }
+
+      async function exportViaWebCodecs(cfg, durSec, fps, onProgress) {
+        const offCanvas = document.createElement('canvas');
+        offCanvas.width = cfg.width;
+        offCanvas.height = cfg.height;
+        const offCtx = offCanvas.getContext('2d', { alpha: false });
+        const totalFrames = Math.round(durSec * fps);
+        const chunks = [];
+        let avcCDesc = null;
+        let encError = null;
+
+        const encoder = new VideoEncoder({
+          output: (chunk, meta) => {
+            if (!avcCDesc && meta && meta.decoderConfig && meta.decoderConfig.description) {
+              avcCDesc = new Uint8Array(meta.decoderConfig.description);
+            }
+            const buf = new Uint8Array(chunk.byteLength);
+            chunk.copyTo(buf);
+            chunks.push({ isKey: chunk.type === 'key', data: buf });
+          },
+          error: (err) => { encError = err; }
+        });
+        encoder.configure(cfg);
+
+        for (let i = 0; i < totalFrames; i++) {
+          if (storyExportAbort) {
+            try { encoder.close(); } catch {}
+            throw new Error('EXPORT_ABORTED');
+          }
+          if (encError) throw encError;
+          const timeMs = (i / fps) * 1000;
+          renderStoryCanvas(timeMs, offCtx, cfg.width, cfg.height);
+          const timestampUs = Math.round((i * 1000000) / fps);
+          const frame = new VideoFrame(offCanvas, { timestamp: timestampUs, duration: Math.round(1000000 / fps) });
+          try {
+            encoder.encode(frame, { keyFrame: i % (fps * 2) === 0 });
+          } finally {
+            frame.close();
+          }
+          while (encoder.encodeQueueSize > 4 && !encError && !storyExportAbort) {
+            await new Promise((r) => setTimeout(r, 4));
+          }
+          if (i % 6 === 0 || i === totalFrames - 1) {
+            onProgress((i + 1) / totalFrames, `${toFaDigits(i + 1)} / ${toFaDigits(totalFrames)} فریم`);
+            await new Promise((r) => setTimeout(r, 0));
+          }
+        }
+        await encoder.flush();
+        encoder.close();
+        if (encError) throw encError;
+
+        const norm = normalizeAvcChunksAndDesc(chunks, avcCDesc);
+        const blob = mp4MuxH264({
+          width: cfg.width,
+          height: cfg.height,
+          fps,
+          chunks: norm.chunks,
+          avcC: norm.avcC
+        });
+        return { blob, ext: 'mp4', mime: 'video/mp4' };
+      }
+
+      async function exportViaMediaRecorder(durSec, fps, onProgress) {
+        if (typeof MediaRecorder === 'undefined') {
+          throw new Error('مرورگر از ضبط ویدیو پشتیبانی نمی‌کند');
+        }
+        const offCanvas = document.createElement('canvas');
+        offCanvas.width = 720;
+        offCanvas.height = 1280;
+        const offCtx = offCanvas.getContext('2d', { alpha: false });
+        if (typeof offCanvas.captureStream !== 'function') {
+          throw new Error('قابلیت captureStream در این مرورگر فعال نیست');
+        }
+        const mimes = [
+          'video/mp4;codecs=avc1',
+          'video/mp4',
+          'video/webm;codecs=vp9',
+          'video/webm;codecs=vp8',
+          'video/webm'
+        ];
+        const mime = mimes.find((m) => MediaRecorder.isTypeSupported(m)) || '';
+        const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+        const stream = offCanvas.captureStream(fps);
+        const recorder = mime
+          ? new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 3500000 })
+          : new MediaRecorder(stream);
+
+        const parts = [];
+        recorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) parts.push(ev.data);
+        };
+
+        return new Promise((resolve, reject) => {
+          const durMs = durSec * 1000;
+          const start = performance.now();
+          let stopped = false;
+
+          recorder.onerror = (ev) => reject(ev.error || new Error('خطا در ضبط ویدیو'));
+          recorder.onstop = () => {
+            stream.getTracks().forEach((t) => t.stop());
+            if (storyExportAbort) { reject(new Error('EXPORT_ABORTED')); return; }
+            const finalMime = recorder.mimeType || mime || 'video/webm';
+            resolve({ blob: new Blob(parts, { type: finalMime }), ext, mime: finalMime });
+          };
+
+          renderStoryCanvas(0, offCtx, 720, 1280);
+          recorder.start(250);
+
+          const tick = () => {
+            if (storyExportAbort && !stopped) {
+              stopped = true;
+              try { recorder.stop(); } catch {}
+              return;
+            }
+            const elapsed = performance.now() - start;
+            const ratio = clamp01(elapsed / durMs);
+            renderStoryCanvas(Math.min(elapsed, durMs), offCtx, 720, 1280);
+            onProgress(ratio, `${toFaDigits(Math.round(ratio * 100))}٪`);
+            if (elapsed >= durMs && !stopped) {
+              stopped = true;
+              setTimeout(() => { try { recorder.stop(); } catch {} }, 120);
+              return;
+            }
+            requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        });
+      }
+
+      async function exportStoryVideo() {
+        if (!storyCard || storyExporting) return;
+        stopStoryPreview(true);
+        storyExporting = true;
+        storyExportAbort = false;
+        const durSec = Number(prefs.storyDuration) || 8;
+        const fps = 30;
+        const progWrap = $('stProgWrap');
+        const progFill = $('stProgFill');
+        const progText = $('stProgText');
+        const videoBtn = $('stVideoBtn');
+
+        progWrap.classList.remove('hidden');
+        progFill.style.width = '0%';
+        progText.textContent = 'در حال آماده‌سازی انکدر ویدیو...';
+        videoBtn.disabled = true;
+
+        const updateProg = (ratio, detail) => {
+          const pct = Math.min(100, Math.round(ratio * 100));
+          progFill.style.width = `${pct}%`;
+          progText.textContent = `در حال ساخت استوری ویدیویی (${detail})...`;
+        };
+
+        const runExport = async () => {
+          const avcCfg = await pickSupportedAvcConfig(fps);
+          if (avcCfg) {
+            try {
+              return await exportViaWebCodecs(avcCfg, durSec, fps, updateProg);
+            } catch (err) {
+              if (err && err.message === 'EXPORT_ABORTED') throw err;
+              // Fallback to MediaRecorder if hardware WebCodecs encoder fails on this device
+            }
+          }
+          return await exportViaMediaRecorder(durSec, fps, updateProg);
+        };
+
+        try {
+          let res;
+          try {
+            res = await runExport();
+          } catch (err) {
+            if (err && err.message === 'EXPORT_ABORTED') throw err;
+            // Handle CORS-tainted external photos cleanly just like PNG export
+            if (storyPhotos.some((p) => !p.isBlob)) {
+              storyPhotos = storyPhotos.filter((p) => p.isBlob);
+              renderStoryThumbs();
+              renderStoryCanvas();
+              res = await runExport();
+              showToast('ویدیو بدون عکس لینک خارجی ساخته شد');
+            } else {
+              throw err;
+            }
+          }
+
+          const fileName = storyFileName(res.ext);
+          lastStoryVideo = { blob: res.blob, fileName, mime: res.mime };
+          triggerBlobDownload(res.blob, fileName);
+
+          const canShare = !!(navigator.share && navigator.canShare);
+          $('stShareVideoBtn').classList.toggle('hidden', !canShare);
+          const mb = (res.blob.size / (1024 * 1024)).toFixed(1);
+          showToast(`ویدیو استوری (${res.ext.toUpperCase()} · ${toFaDigits(mb)}MB) آماده و دانلود شد`);
+        } catch (err) {
+          if (err && err.message === 'EXPORT_ABORTED') {
+            showToast('ساخت ویدیو لغو شد');
+          } else {
+            showToast((err && err.message) || 'خطا در ساخت ویدیو');
+          }
+        } finally {
+          storyExporting = false;
+          storyExportAbort = false;
+          videoBtn.disabled = false;
+          progWrap.classList.add('hidden');
+          renderStoryCanvas();
+        }
+      }
+
+      async function shareLastStoryVideo() {
+        if (!lastStoryVideo) return;
+        try {
+          const file = new File([lastStoryVideo.blob], lastStoryVideo.fileName, { type: lastStoryVideo.mime });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              files: [file],
+              title: 'ویدیو استوری ملک اطلس'
+            });
+          } else {
+            triggerBlobDownload(lastStoryVideo.blob, lastStoryVideo.fileName);
+          }
+        } catch (err) {
+          if (err && err.name !== 'AbortError') {
+            triggerBlobDownload(lastStoryVideo.blob, lastStoryVideo.fileName);
+          }
         }
       }
 
