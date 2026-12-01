@@ -4953,20 +4953,20 @@
       // Centered variant: the icon+key+value group sits on the horizontal centre of the cell
       // (keeps IG / YouTube safe-zone margins identical on both sides of every spec row).
       function drawInlineSpecContentCentered(ctx, sp, bx, by, cw, rowH, th, isMagazine) {
-        const midY = by + rowH / 2 + 1;
+        const midY = by + rowH / 2 + 2;
         const keyTxt = `${sp.k}:\u200F`;
-        const iconSz = isMagazine ? 29 : 28;
-        const availW = cw - 24;
-        let kFs = isMagazine ? 25 : 24;
-        let vFs = isMagazine ? 28 : 27;
+        const iconSz = isMagazine ? 34 : 33;
+        const availW = cw - 20;
+        let kFs = isMagazine ? 30 : 29;
+        let vFs = isMagazine ? 37 : 36;
         let keyW = 0, vW = 0, grpW = 0;
         for (; kFs >= 15; kFs -= 1) {
-          vFs = kFs + (isMagazine ? 3 : 3);
-          ctx.font = storyFont('600', kFs);
+          vFs = kFs + 6;
+          ctx.font = storyFont('700', kFs);
           keyW = ctx.measureText(keyTxt).width;
-          ctx.font = storyFont('bold', vFs);
+          ctx.font = storyFont('800', vFs);
           vW = ctx.measureText(sp.v).width;
-          grpW = iconSz + 12 + keyW + 8 + vW;
+          grpW = iconSz + 12 + keyW + 9 + vW;
           if (grpW <= availW) break;
         }
         let iconX = -1;
@@ -4980,10 +4980,10 @@
           const gR = bx + (cw + grpW) / 2;
           ctx.fillStyle = th.muted;
           ctx.textAlign = 'right';
-          ctx.font = storyFont('600', kFs);
+          ctx.font = storyFont('700', kFs);
           ctx.fillText(keyTxt, gR, midY);
           ctx.fillStyle = th.text;
-          ctx.font = storyFont('bold', vFs);
+          ctx.font = storyFont('800', vFs);
           ctx.textAlign = 'right';
           ctx.fillText(sp.v, gR - keyW - 10, midY);
           ctx.restore();
@@ -4991,11 +4991,11 @@
           const gR = bx + (cw + grpW) / 2;
           iconX = gR - iconSz / 2;
           ctx.fillStyle = th.text;
-          ctx.font = storyFont('bold', vFs);
+          ctx.font = storyFont('800', vFs);
           ctx.textAlign = 'right';
-          ctx.fillText(sp.v, gR - iconSz - 12 - keyW - 8, midY);
+          ctx.fillText(sp.v, gR - iconSz - 12 - keyW - 9, midY);
           ctx.fillStyle = th.muted;
-          ctx.font = storyFont('600', kFs);
+          ctx.font = storyFont('700', kFs);
           ctx.textAlign = 'right';
           ctx.fillText(keyTxt, gR - iconSz - 12, midY);
         }
@@ -5529,7 +5529,7 @@
           const cp = 34;
           const priceH = priceSub ? 198 : 138;
           const specRowsL = specs.length > 0 ? layoutStorySpecRows(specs) : [];
-          const lCellH = 66;
+          const lCellH = 86;
           const lGap = 12;
 
           let fixedUsed = 32;
@@ -5544,8 +5544,8 @@
           if (highlights) fixedUsed += 62;
 
           const maxAvailForDesc = Math.max(120, maxCardH - fixedUsed - 20);
-          const fitL = descText ? fitRtlTextBlock(ctx, descText, innerW - cp * 2 - 54, maxAvailForDesc - 66, 27, 16, '500') : null;
-          const naturalDescH = fitL ? Math.min(maxAvailForDesc, 66 + fitL.lines.length * fitL.lineHeight + 14) : 0;
+          const fitL = descText ? fitRtlTextBlock(ctx, descText, innerW - cp * 2 - 54, maxAvailForDesc - 92, 27, 16, '500') : null;
+          const naturalDescH = fitL ? Math.min(maxAvailForDesc, 92 + fitL.lines.length * fitL.lineHeight + 16) : 0;
           const totalNeeded = fixedUsed + (naturalDescH ? naturalDescH + 20 : 16);
 
           const cardH = Math.min(maxCardH, Math.max(totalNeeded, maxCardH * 0.72));
@@ -5688,7 +5688,7 @@
           const gTitleLines = wrapRtlMultiLines(ctx, titleTxt, innerW - gp * 2, 2);
           const gPriceH = priceSub ? 198 : 138;
           const specRowsG = specs.length > 0 ? layoutStorySpecRows(specs) : [];
-          const gCellH = 64;
+          const gCellH = 84;
           const gGap = 12;
 
           let gFixed = 40 + (storyPhotos.length === 0 ? 44 : 0) + gTitleLines.length * 52 + 42 + gPriceH + 18;
@@ -5696,8 +5696,8 @@
           if (highlights) gFixed += 50;
 
           const maxAvailG = Math.max(110, maxPanelH - gFixed - 20);
-          const fitG = descText ? fitRtlTextBlock(ctx, descText, innerW - gp * 2 - 48, maxAvailG - 28, 27, 16, '500') : null;
-          const natGH = fitG ? Math.min(maxAvailG, 32 + fitG.lines.length * fitG.lineHeight) : 0;
+          const fitG = descText ? fitRtlTextBlock(ctx, descText, innerW - gp * 2 - 48, maxAvailG - 56, 27, 16, '500') : null;
+          const natGH = fitG ? Math.min(maxAvailG, 56 + fitG.lines.length * fitG.lineHeight) : 0;
           const gEst = gFixed + (natGH ? natGH + 18 : 16);
 
           const panelH = Math.min(maxPanelH, Math.max(gEst, storyPhotos.length > 0 ? maxPanelH * 0.78 : maxPanelH * 0.68));
@@ -5861,7 +5861,7 @@
           // Inline 2-column Spec Matrix (full-width row automatically for long specs like مدارک)
           if (specs.length > 0) {
             const specRowsM = layoutStorySpecRows(specs);
-            const rowH = 68;
+            const rowH = 86;
             const tblH = specRowsM.length * rowH;
             if (curY + tblH < footerTop - 20) {
               const tblTop = curY;
