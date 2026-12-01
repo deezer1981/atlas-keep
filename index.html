@@ -4272,7 +4272,7 @@
       }
 
       function drawPriceBox(ctx, x, y, w, th, label, mainTxt, subTxt, anim) {
-        const h = subTxt ? 202 : 140;
+        const h = subTxt ? 176 : 140;
         roundRectPath(ctx, x, y, w, h, 26);
         ctx.fillStyle = th.priceBg;
         ctx.fill();
@@ -4286,7 +4286,7 @@
         ctx.fillText(label, x + w / 2, y + 34);
 
         ctx.fillStyle = th.text;
-        drawFitText(ctx, mainTxt, x + w / 2, y + (subTxt ? 86 : 90), w - 48, 56, 32, 'bold', 'center');
+        drawFitText(ctx, mainTxt, x + w / 2, y + (subTxt ? 80 : 90), w - 48, 56, 32, 'bold', 'center');
 
         if (subTxt) {
           ctx.save();
@@ -4295,15 +4295,15 @@
           ctx.lineWidth = 1.5;
           const divW = Math.round(w * 0.56);
           ctx.beginPath();
-          ctx.moveTo(x + (w - divW) / 2, y + 132);
-          ctx.lineTo(x + (w + divW) / 2, y + 132);
+          ctx.moveTo(x + (w - divW) / 2, y + 116);
+          ctx.lineTo(x + (w + divW) / 2, y + 116);
           ctx.stroke();
           ctx.restore();
 
           ctx.save();
           ctx.globalAlpha *= 0.88;
           ctx.fillStyle = th.text;
-          drawFitText(ctx, subTxt, x + w / 2, y + 168, w - 48, 31, 21, 'bold', 'center');
+          drawFitText(ctx, subTxt, x + w / 2, y + 146, w - 48, 31, 21, 'bold', 'center');
           ctx.restore();
         }
         if (anim) {
@@ -5593,7 +5593,7 @@
 
         if (layout === 'glass' && storyPhotos.length > 0) {
           // Full-bleed hero photo in upper 66% fading into background (with gentle Ken Burns!)
-          const heroPhotoH = 1280;
+          const heroPhotoH = 1336;
           ctx.save();
           const img = storyPhotos[0].img;
           const pR = anim ? clamp01(anim.t / anim.dur) : 0;
@@ -5713,13 +5713,13 @@
           const isLongDesc = descText.length > 340;
           const isVeryLongDesc = descText.length > 520;
           if (storyPhotos.length > 0) {
-            const pH = isVeryLongDesc ? 330 : (isLongDesc ? 375 : 450);
+            const pH = isVeryLongDesc ? 348 : (isLongDesc ? 396 : 474);
             drawPhotoStage(ctx, storyPhotos, padX, curY, innerW, pH, 34, th.cardBd, badgeText, th, anim);
             curY += pH + 18;
           } else {
             ctx.font = storyFont('bold', 52);
             const tLines = wrapRtlMultiLines(ctx, titleTxt, innerW - 80, 2);
-            const heroH = tLines.length > 1 ? 242 : 206;
+            const heroH = tLines.length > 1 ? 258 : 222;
             withSlide(ctx, animSeg(anim, 0.25, 0.65), 0, 24, W / 2, curY + heroH / 2, 0.96, () => {
               roundRectPath(ctx, padX, curY, innerW, heroH, 34);
               ctx.fillStyle = th.cardBg; ctx.fill();
@@ -5739,7 +5739,7 @@
                 drawFitText(ctx, titleTxt, heroCx, curY + 110, heroInnerW, 56, 36, 'bold', 'center');
               }
 
-              const addrY = curY + heroH - 40;
+              const addrY = curY + heroH - 34;
               let hFs = 30;
               ctx.font = storyFont('600', hFs);
               while (hFs > 20 && ctx.measureText(safeAddr).width > heroInnerW - 46) { hFs -= 1; ctx.font = storyFont('600', hFs); }
@@ -5755,7 +5755,7 @@
 
           const maxCardH = footerTop - curY - 18;
           const cp = 34;
-          const priceH = priceSub ? 198 : 138;
+          const priceH = priceSub ? 176 : 138;
           const specRowsL = specs.length > 0 ? layoutStorySpecRows(specs) : [];
           const lCellH = 74;
           const lGap = 12;
@@ -5788,7 +5788,7 @@
           if (storyPhotos.length > 0) {
             const titY = iy;
             withSlide(ctx, animSeg(anim, 0.65, 0.58), 44, 0, undefined, undefined, undefined, () => {
-              let sy = titY;
+              let sy = titY + 4;
               const lCx = W / 2;
               const lInnerW = innerW - cp * 2;
               ctx.fillStyle = th.text;
@@ -5801,6 +5801,7 @@
                 drawFitText(ctx, titleTxt, lCx, sy + 4, lInnerW, 44, 30, 'bold', 'center');
                 sy += 50;
               }
+              sy += 16;   // extra gap between the headline and the address line
               let lAFs = 29;
               ctx.font = storyFont('600', lAFs);
               while (lAFs > 20 && ctx.measureText(safeAddr).width > lInnerW - 46) { lAFs -= 1; ctx.font = storyFont('600', lAFs); }
@@ -5811,14 +5812,14 @@
               ctx.textAlign = 'right';
               ctx.fillText(safeAddr, lagL + 28 + 12 + law, sy + 2);
             });
-            iy += (titleLinesL.length > 1 ? titleLinesL.length * 48 + 6 : 50) + 40;
+            iy += (titleLinesL.length > 1 ? titleLinesL.length * 48 + 6 : 50) + 52;
           }
 
           const pBoxY = iy;
           withSlide(ctx, animSeg(anim, 0.95, 0.62), 0, 24, W / 2, pBoxY + 95, 0.96, () => {
             drawPriceBox(ctx, padX + cp, pBoxY, innerW - cp * 2, th, isRent ? 'شرایط رهن و اجاره' : 'قیمت کل ملک', priceMain, priceSub, anim);
           });
-          iy += (priceSub ? 202 : 140) + 18;
+          iy += (priceSub ? 176 : 140) + 18;
 
           if (specRowsL.length > 0) {
             const fullW = innerW - cp * 2;
@@ -5857,25 +5858,20 @@
 
           const remH = cardY + cardH - 18 - iy;
           if (fitL && remH >= 84) {
-            const fitDescH = Math.min(remH, 92 + fitL.lines.length * fitL.lineHeight + 16);
+            const fitDescH = Math.min(remH, 44 + fitL.lines.length * fitL.lineHeight + 14);
             const lSlack = remH - fitDescH;
             const dTop = iy + (lSlack > 260 ? Math.round(lSlack / 2) : 0);
             withSlide(ctx, animSeg(anim, 1.95, 0.65), 0, 22, undefined, undefined, undefined, () => {
               roundRectPath(ctx, padX + cp, dTop, innerW - cp * 2, fitDescH, 22);
               ctx.fillStyle = th.pillBg; ctx.fill();
               ctx.strokeStyle = th.cardBd; ctx.lineWidth = 1.5; ctx.stroke();
-              roundRectPath(ctx, W / 2 - 26, dTop + 16, 52, 4, 2);
+              roundRectPath(ctx, W / 2 - 26, dTop + 14, 52, 4, 2);
               ctx.fillStyle = th.accent; ctx.fill();
-
-              ctx.fillStyle = th.accent;
-              ctx.font = storyFont('bold', 24);
-              ctx.textAlign = 'center';
-              ctx.fillText('توضیحات کامل ملک:', W / 2, dTop + 42);
 
               ctx.fillStyle = th.text;
               ctx.font = storyFont('500', fitL.fontSize);
               ctx.textAlign = 'center';
-              const dLStart = dTop + 100;
+              const dLStart = dTop + 54;
               fitL.lines.forEach((ln, li) => {
                 ctx.fillText(ln, W / 2, dLStart + li * fitL.lineHeight);
               });
@@ -5914,7 +5910,7 @@
 
           ctx.font = storyFont('bold', 48);
           const gTitleLines = wrapRtlMultiLines(ctx, titleTxt, innerW - gp * 2, 2);
-          const gPriceH = priceSub ? 198 : 138;
+          const gPriceH = priceSub ? 176 : 138;
           const specRowsG = specs.length > 0 ? layoutStorySpecRows(specs) : [];
           const gCellH = 74;
           const gGap = 12;
@@ -5958,6 +5954,7 @@
               drawFitText(ctx, titleTxt, gCx, ty + 4, gInnerW, 50, 32, 'bold', 'center');
               ty += 52;
             }
+            ty += 16;   // extra gap between the headline and the address line
             let gAFs = 29;
             ctx.font = storyFont('600', gAFs);
             while (gAFs > 20 && ctx.measureText(safeAddr).width > gInnerW - 46) { gAFs -= 1; ctx.font = storyFont('600', gAFs); }
@@ -5968,13 +5965,13 @@
             ctx.textAlign = 'right';
             ctx.fillText(safeAddr, gagL + 28 + 12 + gaw, ty);
           });
-          gy += (storyPhotos.length === 0 ? 44 : 0) + (gTitleLines.length > 1 ? gTitleLines.length * 50 + 6 : 52) + 42;
+          gy += (storyPhotos.length === 0 ? 44 : 0) + (gTitleLines.length > 1 ? gTitleLines.length * 50 + 6 : 52) + 56;
 
           const gpY = gy;
           withSlide(ctx, animSeg(anim, 0.95, 0.62), 0, 24, W / 2, gpY + 95, 0.96, () => {
             drawPriceBox(ctx, padX + gp, gpY, innerW - gp * 2, th, isRent ? 'رهن و اجاره' : 'قیمت کل ملک', priceMain, priceSub, anim);
           });
-          gy += (priceSub ? 202 : 140) + 18;
+          gy += (priceSub ? 176 : 140) + 18;
 
           if (specRowsG.length > 0) {
             const fullW = innerW - gp * 2;
@@ -6050,6 +6047,7 @@
               drawFitText(ctx, titleTxt, mCx, my + 22, innerW, 54, 34, 'bold', 'center');
               my += 62;
             }
+            my += 16;   // extra gap between the headline and the address line
             let mAFs = 31;
             ctx.font = storyFont('600', mAFs);
             while (mAFs > 20 && ctx.measureText(safeAddr).width > innerW - 50) { mAFs -= 1; ctx.font = storyFont('600', mAFs); }
@@ -6060,7 +6058,7 @@
             ctx.textAlign = 'right';
             ctx.fillText(safeAddr, magL + 30 + 12 + maw, my + 4);
           });
-          curY += (mTitleLines.length > 1 ? mTitleLines.length * 50 + 8 : 62) + 34;
+          curY += (mTitleLines.length > 1 ? mTitleLines.length * 50 + 8 : 62) + 48;
 
           const divSeg = animSeg(anim, 0.35, 0.55);
           const divGrad = ctx.createLinearGradient(W / 2 - innerW / 2, 0, W / 2 + innerW / 2, 0);
@@ -6075,7 +6073,7 @@
           curY += 18;
 
           if (storyPhotos.length > 0) {
-            const mPH = isVeryLongDescM ? 315 : (isLongDescM ? 355 : 430);
+            const mPH = isVeryLongDescM ? 330 : (isLongDescM ? 372 : 452);
             drawPhotoStage(ctx, storyPhotos, padX, curY, innerW, mPH, 22, th.cardBd, badgeText, th, anim);
             curY += mPH + 18;
           }
@@ -6084,7 +6082,7 @@
           withSlide(ctx, animSeg(anim, 0.90, 0.62), 0, 24, W / 2, mpY + 95, 0.96, () => {
             drawPriceBox(ctx, padX, mpY, innerW, th, isRent ? 'رهن و اجاره' : 'ارزش کل ملک', priceMain, priceSub, anim);
           });
-          curY += (priceSub ? 202 : 140) + 18;
+          curY += (priceSub ? 176 : 140) + 18;
 
           // Inline 2-column Spec Matrix (full-width row automatically for long specs like مدارک)
           if (specs.length > 0) {
@@ -6139,7 +6137,7 @@
           const remM = footerTop - 18 - curY;
           if (descText && remM >= 88) {
             const fitM = fitRtlTextBlock(ctx, descText, innerW - 64, remM - 74, 28, 16, '500');
-            const fitDescH = Math.min(remM, 96 + fitM.lines.length * fitM.lineHeight + 16);
+            const fitDescH = Math.min(remM, 46 + fitM.lines.length * fitM.lineHeight + 14);
             // sit the block right under the highlights; only float it when there is a lot of slack
             const mSlack = remM - fitDescH;
             const descTop = curY + (mSlack > 260 ? Math.round(mSlack / 2) : 0);
@@ -6147,19 +6145,14 @@
               roundRectPath(ctx, padX, descTop, innerW, fitDescH, 22);
               ctx.fillStyle = th.cardBg; ctx.fill();
               ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2; ctx.stroke();
-              roundRectPath(ctx, W / 2 - 28, descTop + 18, 56, 4, 2);
+              roundRectPath(ctx, W / 2 - 28, descTop + 16, 56, 4, 2);
               ctx.fillStyle = th.accent; ctx.fill();
-
-              ctx.fillStyle = th.accent;
-              ctx.font = storyFont('bold', 25);
-              ctx.textAlign = 'center';
-              ctx.fillText('توضیحات کامل ملک:', W / 2, descTop + 46);
 
               ctx.fillStyle = th.text;
               ctx.font = storyFont('500', fitM.fontSize);
               ctx.textAlign = 'center';
               fitM.lines.forEach((ln, li) => {
-                ctx.fillText(ln, W / 2, descTop + 106 + li * fitM.lineHeight);
+                ctx.fillText(ln, W / 2, descTop + 56 + li * fitM.lineHeight);
               });
             });
           }
