@@ -510,6 +510,29 @@
     }
     .stheme-dot.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
     .st-swatch { width: 11px; height: 11px; border-radius: 50%; display: inline-block; border: 1px solid rgba(128,128,128,0.35); }
+    /* --- Story settings as swipeable accordion rows (one open at a time) --- */
+    .st-acc { display: flex; flex-direction: column; gap: 5px; }
+    .st-acc-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 7px 10px; border-radius: 10px; cursor: pointer;
+      background: var(--surface); border: 1.5px solid var(--border);
+      font-size: 12px; font-weight: 800; color: var(--text-2); white-space: nowrap;
+    }
+    .st-acc-head .st-acc-chev { font-size: 10px; opacity: 0.6; transition: transform 0.16s; }
+    .st-acc.open > .st-acc-head {
+      border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink);
+    }
+    .st-acc.open > .st-acc-head .st-acc-chev { transform: rotate(-90deg); }
+    .st-acc-body { display: none; padding: 2px 1px 1px; }
+    .st-acc.open > .st-acc-body { display: flex; flex-direction: column; gap: 7px; }
+    .st-spec-pill {
+      padding: 5px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+      border: 1.5px solid var(--border); background: var(--surface); color: var(--text-2);
+      cursor: pointer; white-space: nowrap; flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .st-spec-pill.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); font-weight: 800; }
+    .st-spec-pill .st-spec-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: inline-block; }
+    .st-spec-pill:not(.filled) .st-spec-dot { background: transparent; border: 1.5px dashed var(--border); }
     .st-section-box {
       background: var(--surface-2); border: 1px solid var(--border);
       border-radius: 13px; padding: 9px 10px; display: flex; flex-direction: column; gap: 7px;
@@ -1075,113 +1098,148 @@
           <div class="st-section-head">
             <span>🏷 هدر، نشان ویژه و عنوان اصلی</span>
           </div>
-          <div class="grid-2">
-            <div class="field">
-              <label>زیرعنوان بالای استوری</label>
-              <input id="stHeaderSub" class="input" placeholder="فایل منتخب مشاوران" />
+          <div class="st-acc" id="stAccTexts">
+            <div class="st-acc-head" data-acc="texts"><span>📝 متن استوری (عنوان، آدرس، نشان)</span><span class="st-acc-chev">◀</span></div>
+            <div class="st-acc-body">
+              <div class="grid-2">
+                <div class="field">
+                  <label>زیرعنوان بالای استوری</label>
+                  <input id="stHeaderSub" class="input" placeholder="فایل منتخب مشاوران" />
+                </div>
+                <div class="field">
+                  <label>برچسب معامله بالا</label>
+                  <input id="stDealLabel" class="input" placeholder="فروش ویژه / رهن و اجاره" />
+                </div>
+              </div>
+              <div class="st-hscroll" id="stBadgeChips">
+                <span class="st-row-label">نشان:</span>
+                <button type="button" class="st-mini-pill" data-sbadge="">بدون نشان</button>
+                <button type="button" class="st-mini-pill" data-sbadge="فوری">فوری</button>
+                <button type="button" class="st-mini-pill" data-sbadge="زیر قیمت">زیر قیمت</button>
+                <button type="button" class="st-mini-pill" data-sbadge="اکازیون">اکازیون</button>
+                <button type="button" class="st-mini-pill" data-sbadge="نوساز">نوساز</button>
+                <button type="button" class="st-mini-pill" data-sbadge="کلید نخورده">کلید نخورده</button>
+                <button type="button" class="st-mini-pill" data-sbadge="قابل تهاتر">تهاتر</button>
+              </div>
+              <div class="grid-2">
+                <div class="field">
+                  <label>متن نشان دلخواه</label>
+                  <input id="stBadge" class="input" placeholder="مثلاً: فروش فوری" />
+                </div>
+                <div class="field">
+                  <label>تیتر اصلی استوری</label>
+                  <input id="stTitle" class="input" placeholder="مثلاً: آپارتمان ۹۵ متری خوش‌نقشه" />
+                </div>
+              </div>
+              <div class="field">
+                <label>آدرس ایمن روی استوری (فقط محدوده و لاله چندم)</label>
+                <input id="stAddress" class="input" />
+              </div>
             </div>
-            <div class="field">
-              <label>برچسب معامله بالا</label>
-              <input id="stDealLabel" class="input" placeholder="فروش ویژه / رهن و اجاره" />
-            </div>
-          </div>
-          <div class="st-hscroll" id="stBadgeChips">
-            <span class="st-row-label">نشان:</span>
-            <button type="button" class="st-mini-pill" data-sbadge="">بدون نشان</button>
-            <button type="button" class="st-mini-pill" data-sbadge="فوری">فوری</button>
-            <button type="button" class="st-mini-pill" data-sbadge="زیر قیمت">زیر قیمت</button>
-            <button type="button" class="st-mini-pill" data-sbadge="اکازیون">اکازیون</button>
-            <button type="button" class="st-mini-pill" data-sbadge="نوساز">نوساز</button>
-            <button type="button" class="st-mini-pill" data-sbadge="کلید نخورده">کلید نخورده</button>
-            <button type="button" class="st-mini-pill" data-sbadge="قابل تهاتر">تهاتر</button>
-          </div>
-          <div class="grid-2">
-            <div class="field">
-              <label>متن نشان دلخواه</label>
-              <input id="stBadge" class="input" placeholder="مثلاً: فروش فوری" />
-            </div>
-            <div class="field">
-              <label>تیتر اصلی استوری</label>
-              <input id="stTitle" class="input" placeholder="مثلاً: آپارتمان ۹۵ متری خوش‌نقشه" />
-            </div>
-          </div>
-          <div class="field">
-            <label>آدرس ایمن روی استوری (فقط محدوده و لاله چندم)</label>
-            <input id="stAddress" class="input" />
           </div>
         </div>
 
-        <!-- Price & Extra Specs Inputs -->
+        <!-- Price & Extra Specs -->
         <div class="st-section-box">
-          <div class="st-section-head">
-            <span>💰 قیمت و مشخصات نمایشی</span>
-          </div>
-          <div class="grid-2">
-            <div class="field">
-              <label>قیمت اصلی</label>
-              <input id="stPriceMain" class="input" placeholder="۶.۸۰۰ میلیارد تومان" />
-            </div>
-            <div class="field">
-              <label>زیرنویس قیمت / متری</label>
-              <input id="stPriceSub" class="input" placeholder="متری ۷۱ میلیون · قابل مذاکره" />
-            </div>
-          </div>
-          <div class="grid-2">
-            <div class="field">
-              <label>سال ساخت / وضعیت بنا</label>
-              <input id="stBuildYear" class="input" placeholder="مثلاً: نوساز ۱۴۰۵ یا ۵ ساله" />
-            </div>
-            <div class="field">
-              <label>نکته ویژه یا امکانات اضافه (اختیاری)</label>
-              <input id="stHighlights" class="input" placeholder="مثلاً: دو نبش · نورگیر عالی · دسترسی سریع" />
+          <div class="st-acc" id="stAccPrice">
+            <div class="st-acc-head" data-acc="price"><span>💰 قیمت</span><span class="st-acc-chev">◀</span></div>
+            <div class="st-acc-body">
+              <div class="grid-2">
+                <div class="field">
+                  <label>قیمت اصلی</label>
+                  <input id="stPriceMain" class="input" placeholder="۶.۸۰۰ میلیارد تومان" />
+                </div>
+                <div class="field">
+                  <label>زیرنویس قیمت / متری</label>
+                  <input id="stPriceSub" class="input" placeholder="متری ۷۱ میلیون · قابل مذاکره" />
+                </div>
+              </div>
             </div>
           </div>
-          <div class="field">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-              <label>توضیحات روی استوری (متن کامل آگهی فایل)</label>
-              <button type="button" id="stAutoDescBtn" style="border:0;background:transparent;color:var(--accent-ink);font-size:11px;font-weight:700;cursor:pointer;">↺ بازگردانی متن کامل فایل</button>
+
+          <div class="st-acc" id="stAccSpecs">
+            <div class="st-acc-head" data-acc="specs"><span>📐 مشخصات (۸ خانه قابل ویرایش)</span><span class="st-acc-chev">◀</span></div>
+            <div class="st-acc-body">
+              <div class="st-hscroll" id="stSpecChips"></div>
+              <div class="field">
+                <label>عنوان خانه</label>
+                <input id="stSpecKey" class="input" placeholder="مثلاً: پارکینگ" />
+              </div>
+              <div class="field">
+                <label>مقدار خانه</label>
+                <input id="stSpecVal" class="input" placeholder="مثلاً: دارد" />
+              </div>
+              <div style="display:flex;gap:6px;">
+                <button type="button" id="stSpecClearBtn" class="btn btn-sm" style="flex:1;padding:5px 8px;font-size:11px;">🗑 خالی کردن این خانه</button>
+                <button type="button" id="stSpecResetBtn" class="btn btn-sm" style="flex:1.2;padding:5px 8px;font-size:11px;">↺ پر کردن خودکار از فایل</button>
+              </div>
             </div>
-            <textarea id="stDesc" class="textarea" rows="4" style="min-height:84px;" placeholder="توضیحات کامل فایل..."></textarea>
+          </div>
+
+          <div class="st-acc" id="stAccExtra">
+            <div class="st-acc-head" data-acc="extra"><span>✨ امکانات ویژه و توضیحات</span><span class="st-acc-chev">◀</span></div>
+            <div class="st-acc-body">
+              <div class="grid-2">
+                <div class="field">
+                  <label>سال ساخت / وضعیت بنا</label>
+                  <input id="stBuildYear" class="input" placeholder="مثلاً: نوساز ۱۴۰۵ یا ۵ ساله" />
+                </div>
+                <div class="field">
+                  <label>نکته ویژه یا امکانات اضافه (اختیاری)</label>
+                  <input id="stHighlights" class="input" placeholder="مثلاً: دو نبش · نورگیر عالی · دسترسی سریع" />
+                </div>
+              </div>
+              <div class="field">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                  <label>توضیحات روی استوری (متن کامل آگهی فایل)</label>
+                  <button type="button" id="stAutoDescBtn" style="border:0;background:transparent;color:var(--accent-ink);font-size:11px;font-weight:700;cursor:pointer;">↺ بازگردانی متن کامل فایل</button>
+                </div>
+                <textarea id="stDesc" class="textarea" rows="3" style="min-height:70px;" placeholder="توضیحات کامل فایل..."></textarea>
+              </div>
+            </div>
           </div>
         </div>
 
         <!-- Bottom Contact Bar & Toggles -->
         <div class="st-section-box">
-          <div class="st-section-head">
-            <span>📞 اطلاعات تماس مشاور (پایین استوری)</span>
+          <div class="st-acc" id="stAccContact">
+            <div class="st-acc-head" data-acc="contact"><span>📞 اطلاعات تماس مشاور</span><span class="st-acc-chev">◀</span></div>
+            <div class="st-acc-body">
+              <div class="grid-3">
+                <div class="field">
+                  <label>نام دفتر / مشاور</label>
+                  <input id="stAgentName" class="input" placeholder="اطلس املاک" />
+                </div>
+                <div class="field">
+                  <label>شماره مشاور</label>
+                  <input id="stAgentPhone" class="input ltr-num" type="tel" placeholder="0910..." />
+                </div>
+                <div class="field">
+                  <label>آیدی اینستاگرام</label>
+                  <input id="stInsta" class="input ltr-num" placeholder="@atlas.amlak" />
+                </div>
+              </div>
+              <div class="grid-2">
+                <div class="field">
+                  <label>آدرس سایت (اختیاری)</label>
+                  <input id="stSite" class="input ltr-num" placeholder="atlasamlak.ir" />
+                </div>
+                <div class="field">
+                  <label>یوتیوب (اختیاری)</label>
+                  <input id="stYoutube" class="input ltr-num" placeholder="@atlasamlak" />
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="grid-3">
-            <div class="field">
-              <label>نام دفتر / مشاور</label>
-              <input id="stAgentName" class="input" placeholder="اطلس املاک" />
-            </div>
-            <div class="field">
-              <label>شماره مشاور</label>
-              <input id="stAgentPhone" class="input ltr-num" type="tel" placeholder="0910..." />
-            </div>
-            <div class="field">
-              <label>آیدی اینستاگرام</label>
-              <input id="stInsta" class="input ltr-num" placeholder="@atlas.amlak" />
-            </div>
-          </div>
-          <div class="grid-2">
-            <div class="field">
-              <label>آدرس سایت (اختیاری)</label>
-              <input id="stSite" class="input ltr-num" placeholder="atlasamlak.ir" />
-            </div>
-            <div class="field">
-              <label>یوتیوب (اختیاری)</label>
-              <input id="stYoutube" class="input ltr-num" placeholder="@atlasamlak" />
-            </div>
-          </div>
-          <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-top:2px;">
-            <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;">
-              <input id="stShowCode" type="checkbox" checked style="width:16px;height:16px;accent-color:var(--accent);" />
+
+          <div class="st-hscroll" style="padding-top:2px;">
+            <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;cursor:pointer;white-space:nowrap;">
+              <input id="stShowCode" type="checkbox" checked style="width:15px;height:15px;accent-color:var(--accent);" />
               <span>نمایش کد فایل</span>
             </label>
-            <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;">
-              <input id="stShowSpecs" type="checkbox" checked style="width:16px;height:16px;accent-color:var(--accent);" />
-              <span>نمایش باکس مشخصات (متراژ/خواب/طبقه...)</span>
+            <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;cursor:pointer;white-space:nowrap;">
+              <input id="stShowSpecs" type="checkbox" checked style="width:15px;height:15px;accent-color:var(--accent);" />
+              <span>نمایش باکس مشخصات</span>
             </label>
           </div>
         </div>
@@ -1256,6 +1314,8 @@
         storyInsta: '',
         storySite: '',
         storyYoutube: '',
+        storySpecs: null,      // 8 editable slots: { icon, k, v } — null = auto build
+        storySpecSlot: 0,      // which slot the editor is showing
         sheetSyncUrl: '',
         sheetSyncSecret: '',
         sheetAutoPull: true,
@@ -3778,6 +3838,24 @@
           saveAllData();
           renderStoryCanvas();
         });
+        // ---- Story settings: one accordion row open at a time (keeps the panel short) ----
+        const openAcc = (name) => {
+          document.querySelectorAll('#storyModal .st-acc').forEach((box) => {
+            const head = box.querySelector('.st-acc-head');
+            box.classList.toggle('open', !!head && head.dataset.acc === name);
+          });
+        };
+        document.querySelectorAll('#storyModal .st-acc-head').forEach((head) => {
+          head.addEventListener('click', () => {
+            const box = head.parentElement;
+            const willOpen = !box.classList.contains('open');
+            document.querySelectorAll('#storyModal .st-acc').forEach((b) => b.classList.remove('open'));
+            if (willOpen) box.classList.add('open');
+          });
+        });
+        openAcc('texts');
+        bindSpecSlotUI();
+
         ['stDealLabel', 'stTitle', 'stAddress', 'stPriceMain', 'stPriceSub', 'stBuildYear', 'stHighlights', 'stDesc', 'stShowCode', 'stShowSpecs'].forEach((id) => {
           $(id).addEventListener('input', renderStoryCanvas);
           $(id).addEventListener('change', renderStoryCanvas);
@@ -4859,6 +4937,10 @@
         $('stYoutube').value = prefs.storyYoutube || '';
         $('stShowCode').checked = !!card.code;
         $('stShowSpecs').checked = true;
+        // 8 editable spec slots: re-seed per card so each file starts from its own data
+        seedStorySpecs(card, true);
+        renderSpecChips();
+        loadSpecSlot();
 
         const canShareFiles = !!(navigator.share && navigator.canShare);
         $('stShareBtn').classList.toggle('hidden', !canShareFiles);
@@ -4894,19 +4976,165 @@
         storyCard = null;
       }
 
-      function buildStorySpecsList(c) {
+      const STORY_SPEC_SLOTS = 8;
+
+      // Which type-dependent extra specs make sense for this property?
+      //  villa/building → parking only when present, never an elevator line
+      //  apartment      → parking + elevator + storage always shown
+      //  land/garden    → only when "دارد"
+      function storySpecPolicy(typeName) {
+        const t = String(typeName || '');
+        if (t === 'زمین' || t === 'باغچه') return { parking: 'ifYes', elevator: 'never', storage: 'ifYes' };
+        if (t === 'خانه ویلایی' || t === 'باغ‌ویلا') return { parking: 'ifYes', elevator: 'never', storage: 'ifYes' };
+        return { parking: 'always', elevator: 'always', storage: 'always' };
+      }
+
+      // Automatic spec list straight from the card (used to seed / reset the slots)
+      function buildAutoStorySpecs(c) {
         const specs = [];
+        const pol = storySpecPolicy(c.type);
         const buildYr = sanitizeStoryUserText($('stBuildYear').value);
         if (c.area) specs.push({ icon: 'area', k: 'متراژ', v: `${toFaDigits(c.area)} متر` });
         if (c.rooms) specs.push({ icon: 'bed', k: 'تعداد خواب', v: `${toFaDigits(c.rooms)} خواب` });
         if (c.floor) specs.push({ icon: 'floor', k: 'طبقه', v: toFaDigits(c.floor) });
         if (buildYr) specs.push({ icon: 'year', k: 'سال ساخت', v: toFaDigits(buildYr) });
         if (c.docs) specs.push({ icon: 'docs', k: 'مدارک', v: c.docs });
-        const isLand = c.type === 'زمین' || c.type === 'باغچه';
-        if (!isLand || c.parking === 'دارد') specs.push({ icon: 'check', k: 'پارکینگ', v: c.parking === 'دارد' ? 'دارد' : 'ندارد' });
-        if (!isLand || c.elevator === 'دارد') specs.push({ icon: 'check', k: 'آسانسور', v: c.elevator === 'دارد' ? 'دارد' : 'ندارد' });
-        if (specs.length < 6 && (!isLand || c.storage === 'دارد')) specs.push({ icon: 'check', k: 'انباری', v: c.storage === 'دارد' ? 'دارد' : 'ندارد' });
-        return specs.slice(0, 6);
+        const addYesNo = (rule, key, icon) => {
+          if (rule === 'never') return;
+          if (rule === 'ifYes' && c[key] !== 'دارد') return;
+          specs.push({ icon, k: key === 'parking' ? 'پارکینگ' : (key === 'elevator' ? 'آسانسور' : 'انباری'), v: c[key] === 'دارد' ? 'دارد' : 'ندارد' });
+        };
+        addYesNo(pol.parking, 'parking', 'check');
+        addYesNo(pol.elevator, 'elevator', 'check');
+        addYesNo(pol.storage, 'storage', 'check');
+        return specs.slice(0, STORY_SPEC_SLOTS);
+      }
+
+      // The 8 slots actually shown on the story
+      function getStorySpecSlots() {
+        if (!Array.isArray(prefs.storySpecs)) return null;
+        const slots = [];
+        for (let i = 0; i < STORY_SPEC_SLOTS; i++) {
+          const s = prefs.storySpecs[i];
+          if (s && cleanText(s.k)) slots.push({ icon: s.icon || 'check', k: cleanText(s.k), v: cleanText(s.v) || '—' });
+        }
+        return slots;
+      }
+
+      // Seeds the slots from the card. 5 primary specs are filled, the rest stay empty
+      // so the page never looks crowded but the agent can add up to 8.
+      function seedStorySpecs(c, force) {
+        if (Array.isArray(prefs.storySpecs) && !force) return;
+        const auto = buildAutoStorySpecs(c);
+        const slots = [];
+        for (let i = 0; i < STORY_SPEC_SLOTS; i++) {
+          slots.push(auto[i] ? { icon: auto[i].icon, k: auto[i].k, v: auto[i].v } : { icon: '', k: '', v: '' });
+        }
+        prefs.storySpecs = slots;
+        if (prefs.storySpecSlot === undefined || prefs.storySpecSlot === null) prefs.storySpecSlot = 0;
+      }
+
+      // ---- 8 editable spec slots ----
+      function renderSpecChips() {
+        const row = $('stSpecChips');
+        if (!row) return;
+        const slots = Array.isArray(prefs.storySpecs) ? prefs.storySpecs : [];
+        row.innerHTML = '';
+        for (let i = 0; i < STORY_SPEC_SLOTS; i++) {
+          const s = slots[i] || {};
+          const filled = !!cleanText(s.k);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'st-spec-pill' + (i === prefs.storySpecSlot ? ' active' : '') + (filled ? ' filled' : '');
+          btn.dataset.specslot = String(i);
+          btn.textContent = filled ? `${toFaDigits(i + 1)} · ${cleanText(s.k)}` : `${toFaDigits(i + 1)} · خالی`;
+          row.appendChild(btn);
+        }
+        row.querySelectorAll('[data-specslot]').forEach((b) => {
+          b.addEventListener('click', () => {
+            prefs.storySpecSlot = Number(b.dataset.specslot) || 0;
+            saveAllData();
+            renderSpecChips();
+            loadSpecSlot();
+          });
+        });
+      }
+
+      function loadSpecSlot() {
+        const slots = Array.isArray(prefs.storySpecs) ? prefs.storySpecs : [];
+        const i = Math.min(STORY_SPEC_SLOTS - 1, Math.max(0, Number(prefs.storySpecSlot) || 0));
+        const s = slots[i] || {};
+        $('stSpecKey').value = cleanText(s.k);
+        $('stSpecVal').value = cleanText(s.v);
+      }
+
+      function saveSpecSlot() {
+        if (!Array.isArray(prefs.storySpecs)) prefs.storySpecs = [];
+        const i = Math.min(STORY_SPEC_SLOTS - 1, Math.max(0, Number(prefs.storySpecSlot) || 0));
+        const k = sanitizeStoryUserText($('stSpecKey').value).slice(0, 18);
+        const v = sanitizeStoryUserText($('stSpecVal').value).slice(0, 26);
+        const prevIcon = (prefs.storySpecs[i] && prefs.storySpecs[i].icon) || 'check';
+        const guess = /متراژ|متراژ/.test(k) ? 'area' : (/خواب/.test(k) ? 'bed' : (/طبقه/.test(k) ? 'floor' : (/سال/.test(k) ? 'year' : (/مدارک|سند/.test(k) ? 'docs' : 'check'))));
+        prefs.storySpecs[i] = { icon: prevIcon === 'check' ? guess : prevIcon, k, v };
+        saveAllData();
+        renderSpecChips();
+        renderStoryCanvas();
+      }
+
+      ['stSpecKey', 'stSpecVal'].forEach((id) => {
+        $(id).addEventListener('input', saveSpecSlot);
+      });
+      $('stSpecClearBtn').addEventListener('click', () => {
+        const i = Math.min(STORY_SPEC_SLOTS - 1, Math.max(0, Number(prefs.storySpecSlot) || 0));
+        if (!Array.isArray(prefs.storySpecs)) prefs.storySpecs = [];
+        prefs.storySpecs[i] = { icon: '', k: '', v: '' };
+        saveAllData();
+        loadSpecSlot();
+        renderSpecChips();
+        renderStoryCanvas();
+      });
+      $('stSpecResetBtn').addEventListener('click', () => {
+        if (!storyCard) return;
+        seedStorySpecs(storyCard, true);
+        saveAllData();
+        loadSpecSlot();
+        renderSpecChips();
+        renderStoryCanvas();
+        showToast('خانه‌های مشخصات از اطلاعات فایل پر شد');
+      });
+
+
+      function bindSpecSlotUI() {
+        ['stSpecKey', 'stSpecVal'].forEach((id) => {
+          const el = $(id);
+          if (el) el.addEventListener('input', saveSpecSlot);
+        });
+        const clr = $('stSpecClearBtn');
+        if (clr) clr.addEventListener('click', () => {
+          const i = Math.min(STORY_SPEC_SLOTS - 1, Math.max(0, Number(prefs.storySpecSlot) || 0));
+          if (!Array.isArray(prefs.storySpecs)) prefs.storySpecs = [];
+          prefs.storySpecs[i] = { icon: '', k: '', v: '' };
+          saveAllData();
+          loadSpecSlot();
+          renderSpecChips();
+          renderStoryCanvas();
+        });
+        const rst = $('stSpecResetBtn');
+        if (rst) rst.addEventListener('click', () => {
+          if (!storyCard) return;
+          seedStorySpecs(storyCard, true);
+          saveAllData();
+          loadSpecSlot();
+          renderSpecChips();
+          renderStoryCanvas();
+          showToast('خانه‌های مشخصات از اطلاعات فایل پر شد');
+        });
+      }
+
+      function buildStorySpecsList(c) {
+        const slots = getStorySpecSlots();
+        if (slots) return slots;
+        return buildAutoStorySpecs(c);
       }
 
       function layoutStorySpecRows(specs) {
@@ -4955,10 +5183,10 @@
       function drawInlineSpecContentCentered(ctx, sp, bx, by, cw, rowH, th, isMagazine) {
         const midY = by + rowH / 2 + 2;
         const keyTxt = `${sp.k}:\u200F`;
-        const iconSz = isMagazine ? 34 : 33;
+        const iconSz = isMagazine ? 31 : 30;
         const availW = cw - 20;
-        let kFs = isMagazine ? 30 : 29;
-        let vFs = isMagazine ? 37 : 36;
+        let kFs = isMagazine ? 28 : 27;
+        let vFs = isMagazine ? 34 : 33;
         let keyW = 0, vW = 0, grpW = 0;
         for (; kFs >= 15; kFs -= 1) {
           vFs = kFs + 6;
@@ -5529,7 +5757,7 @@
           const cp = 34;
           const priceH = priceSub ? 198 : 138;
           const specRowsL = specs.length > 0 ? layoutStorySpecRows(specs) : [];
-          const lCellH = 86;
+          const lCellH = 74;
           const lGap = 12;
 
           let fixedUsed = 32;
@@ -5688,7 +5916,7 @@
           const gTitleLines = wrapRtlMultiLines(ctx, titleTxt, innerW - gp * 2, 2);
           const gPriceH = priceSub ? 198 : 138;
           const specRowsG = specs.length > 0 ? layoutStorySpecRows(specs) : [];
-          const gCellH = 84;
+          const gCellH = 74;
           const gGap = 12;
 
           let gFixed = 40 + (storyPhotos.length === 0 ? 44 : 0) + gTitleLines.length * 52 + 42 + gPriceH + 18;
@@ -5861,7 +6089,7 @@
           // Inline 2-column Spec Matrix (full-width row automatically for long specs like مدارک)
           if (specs.length > 0) {
             const specRowsM = layoutStorySpecRows(specs);
-            const rowH = 86;
+            const rowH = 74;
             const tblH = specRowsM.length * rowH;
             if (curY + tblH < footerTop - 20) {
               const tblTop = curY;
