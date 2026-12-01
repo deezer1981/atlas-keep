@@ -366,6 +366,22 @@
     }
     .fab:active { transform: scale(0.96); }
 
+    .sheet-tabs-hint {
+      background: rgba(245,158,11,.10); border: 1px solid rgba(245,158,11,.30);
+      border-radius: 10px; padding: 9px 11px; font-size: 12px;
+    }
+    .sheet-tabs-hint .sth-title { font-weight: 800; color: var(--text); margin-bottom: 5px; }
+    .sheet-tabs-hint .sth-rows { display: flex; flex-direction: column; gap: 3px; }
+    .sheet-tabs-hint .sth-row { display: flex; align-items: center; gap: 6px; color: var(--text-2); }
+    .sheet-tabs-hint .sth-row b { color: var(--accent); }
+    .sheet-tabs-hint .sth-guide { margin-top: 6px; }
+    .sheet-tabs-hint .sth-guide summary { cursor: pointer; font-weight: 700; color: var(--text-2); }
+    .sheet-tabs-hint .sth-guide div { margin-top: 5px; color: var(--text-2); line-height: 1.75; }
+    .sheet-tabs-hint code {
+      background: rgba(128,128,128,.16); border-radius: 4px; padding: 1px 4px;
+      font-size: 11px; direction: ltr; display: inline-block;
+    }
+
     /* ===== Customers tab ===== */
     .cust-view {
       display: none; max-width: 1160px; margin: 6px auto 0; padding: 4px 12px 96px;
@@ -435,7 +451,7 @@
     .cust-name-wrap { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
     .cust-phone-line {
       font-size: 12.5px; font-weight: 700; color: var(--text-2);
-      font-variant-numeric: tabular-nums; direction: rtl;
+      font-variant-numeric: tabular-nums;
     }
     .cust-phone-line a { color: var(--text-2); text-decoration: none; display: inline-flex; gap: 4px; }
     .cust-phone-line a:hover { color: var(--accent); }
@@ -1182,6 +1198,22 @@
           <div style="font-size:12px;color:var(--text-2);line-height:1.6;">
             تنظیمات فقط روی گوشی خودتان ذخیره می‌شود و در سورس اپ قرار نمی‌گیرد. حتی پس از بستن دسترسی عمومی شیت هم با رمز امنیتی کار می‌کند؛ فعلاً هیچ تغییری به شیت ارسال نمی‌شود (رنگ، پین و یادداشت‌های گوشی محفوظ می‌مانند).
           </div>
+          <div class="sheet-tabs-hint">
+            <div class="sth-title">۳ تب شیت خوانده می‌شود</div>
+            <div class="sth-rows">
+              <div class="sth-row"><b>فروش</b><span>→ کارت فایل</span></div>
+              <div class="sth-row"><b>رهن و اجاره</b><span>→ کارت فایل</span></div>
+              <div class="sth-row"><b>کاربران</b><span>→ کارت مشتری در تب مشتریان</span></div>
+            </div>
+            <details class="sth-guide">
+              <summary>ستون‌های تب کاربران</summary>
+              <div>
+                <code>نام</code> · <code>شماره تماس</code> · <code>نوع مشتری</code> (خریدار / فروشنده / مستأجر / موجر) ·
+                <code>منطقه</code> · <code>بودجه</code> · <code>وضعیت</code> · <code>متراژ موردنظر</code> ·
+                <code>تعداد خواب</code> · <code>آخرین تماس</code> · <code>یادداشت</code> · <code>کد فایل</code> (اختیاری، برای وصل شدن به ملک)
+              </div>
+            </details>
+          </div>
           <div class="field">
             <label for="gsUrlInput">لینک Web App اسکریپت Google Sheets (/exec)</label>
             <input id="gsUrlInput" name="atlas_gs_endpoint" type="url" class="input ltr-num" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" />
@@ -1223,7 +1255,7 @@
           <div style="font-size:13.5px;font-weight:800;margin-bottom:4px;">انتخاب فایل از گوشی یا کامپیوتر</div>
           <div style="font-size:12px;color:var(--text-2);line-height:1.5;">
             پشتیبانی کامل از <b>.json</b> (فایل آماده املاک اطلس)،<br/>
-            <b>.xlsx</b> (خروجی مستقیم اکسل RealEstateDB با هر دو تب)، و <b>.csv / .tsv</b>
+            <b>.xlsx</b> (خروجی اکسل با تب‌های فروش / رهن و اجاره / کاربران)، و <b>.csv / .tsv</b>
           </div>
           <input id="fileImportInput" type="file" accept=".json,.csv,.tsv,.xlsx,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hidden" />
         </label>
@@ -3375,8 +3407,11 @@
           targets.push({ name: sName, target });
         }
 
+        const userTabs = targets.filter((t) => /کاربر|مشتری|user|customer/i.test(t.name));
         const realEstateTabs = targets.filter((t) => t.name === 'فروش' || t.name === 'رهن و اجاره');
-        const chosenTabs = realEstateTabs.length ? realEstateTabs : targets.slice(0, 3);
+        const chosenTabs = (realEstateTabs.length || userTabs.length)
+          ? [...realEstateTabs, ...userTabs]
+          : targets.slice(0, 3);
         const wantedPaths = new Set(['xl/sharedStrings.xml', ...chosenTabs.map((t) => t.target)]);
 
         const dataEntries = await unzipSelectedEntries(arrayBuffer, (n) => wantedPaths.has(n));
@@ -3393,6 +3428,7 @@
         }
 
         const allImported = [];
+        const allImportedCustomers = [];
         for (const tab of chosenTabs) {
           const xml = dataEntries[tab.target];
           if (!xml) continue;
@@ -3433,16 +3469,22 @@
           if (rows.length < 2) continue;
           const headers = rows[0].map(cleanText);
           const forcedDeal = tab.name === 'فروش' || tab.name === 'رهن و اجاره' ? tab.name : '';
+          const isUserTab = /کاربر|مشتری|user|customer/i.test(tab.name);
           for (let r = 1; r < rows.length; r++) {
             const obj = {};
             for (let c = 0; c < headers.length; c++) {
               if (headers[c] && !(headers[c] in obj)) obj[headers[c]] = rows[r][c] || '';
             }
-            const card = mapRowToCard(obj, forcedDeal, r + 1);
-            if (card) allImported.push(card);
+            if (isUserTab) {
+              const cust = mapRowToCustomer(obj, r + 1);
+              if (cust) allImportedCustomers.push(cust);
+            } else {
+              const card = mapRowToCard(obj, forcedDeal, r + 1);
+              if (card) allImported.push(card);
+            }
           }
         }
-        return allImported;
+        return { cards: allImported, customers: allImportedCustomers };
       }
 
       function applyImportedCards(incoming, mergeMode) {
@@ -3543,7 +3585,14 @@
             }));
           } else if (name.endsWith('.xlsx')) {
             const buf = await file.arrayBuffer();
-            incoming = await parseXlsxBuffer(buf);
+            const xlsxRes = await parseXlsxBuffer(buf);
+            incoming = xlsxRes.cards || [];
+            if (xlsxRes.customers && xlsxRes.customers.length) {
+              const linked = linkSheetCustomers(xlsxRes.customers);
+              const rC = mergeCustomersFromSheet(linked);
+              updateImportButtonsVisibility();
+              if (rC.added || rC.updated) showToast(`${toFaDigits(rC.added)} مشتری جدید از اکسل، ${toFaDigits(rC.updated)} آپدیت`);
+            }
           } else {
             const text = await file.text();
             incoming = parseDelimitedText(text, forcedDeal);
@@ -3632,7 +3681,9 @@
           '// و آیدی شیت خود را در ATLAS_SHEET_ID قرار دهید.',
           "const ATLAS_SHEET_ID = ''; // در پروژه جدا: آیدی شیت را بگذارید | در اسکریپت متصل به شیت: خالی بماند",
           `const ATLAS_READ_SECRET = ${sec}; // رمز امنیتی اختصاصی اپ`,
-          "const ATLAS_TABS = ['فروش', 'رهن و اجاره'];",
+          "const ATLAS_PROPERTY_TABS = ['فروش', 'رهن و اجاره'];",
+          "const ATLAS_USER_TABS = ['کاربران', 'مشتریان']; // تب مشتری‌ها",
+          "const ATLAS_TABS = ATLAS_PROPERTY_TABS.concat(ATLAS_USER_TABS);",
           '',
           'function doGet(e) {',
           '  return atlasReadOnlyGet_(e);',
@@ -3830,6 +3881,138 @@
           });
         }
         return out;
+      }
+
+      // Rows from a «کاربران» / «مشتریان» sheet tab become customer records.
+      function mapRowToCustomer(obj, rowIndex) {
+        const d = {};
+        Object.keys(obj || {}).forEach((k) => {
+          const ck = cleanText(k);
+          if (ck && !(ck in d)) d[ck] = obj[k];
+        });
+        const pick = (...keys) => {
+          for (const k of keys) {
+            const v = cleanText(d[k]);
+            if (v) return v;
+          }
+          return '';
+        };
+
+        let kind = pick('نوع مشتری', 'نوع', 'kind', 'customerType');
+        if (!CUST_KINDS.includes(kind)) {
+          if (/فروشنده|مالک|موجر/.test(kind) && /موجر/.test(kind)) kind = 'موجر';
+          else if (/فروشنده|مالک/.test(kind)) kind = 'فروشنده';
+          else if (/مستأجر|اجاره/.test(kind)) kind = 'مستأجر';
+          else if (/خریدار|خرید/.test(kind)) kind = 'خریدار';
+          else kind = 'خریدار';
+        }
+
+        const name = pick('نام', 'نام مشتری', 'نام و نام خانوادگی', 'name').slice(0, 60);
+        const phone = normalizePhone(pick('شماره تماس', 'موبایل', 'تلفن', 'شماره', 'phone'));
+        const area = pick('منطقه', 'محله', 'منطقه موردنظر', 'آدرس', 'area').slice(0, 60);
+        const budget = pick('بودجه', 'بودجه خرید', 'قیمت درخواستی', 'اجاره درخواستی', 'budget').slice(0, 40);
+        const wantArea = toAsciiDigits(pick('متراژ موردنظر', 'متراژ', 'wantArea')).slice(0, 12);
+        const wantRooms = toAsciiDigits(pick('تعداد خواب', 'خواب', 'wantRooms')).slice(0, 10);
+        const lastCall = toAsciiDigits(pick('آخرین تماس', 'تاریخ تماس', 'lastCall')).slice(0, 16);
+        let status = pick('وضعیت', 'وضعیت پیگیری', 'status');
+        if (!CUST_STATUSES.includes(status)) status = CUST_STATUSES[0];
+        const note = pick('یادداشت', 'توضیحات', 'note').slice(0, 400);
+        const codeRef = toAsciiDigits(pick('کد فایل', 'کد ملک', 'کد', 'cardCode')).slice(0, 20);
+
+        if (!name && !phone) return null;
+
+        return {
+          id: `uc_${codeRef || 'row' + rowIndex}_${(phone || name).slice(-4)}`,
+          kind, name, phone, area, budget, status, wantArea, wantRooms, lastCall,
+          note, codeRef,
+          cardId: '',
+          color: 'default',
+          createdAt: new Date().toISOString(),
+          fromSheet: true
+        };
+      }
+
+      // Splits a sheet payload into property cards and customer records.
+      function extractFromSheetPayload(data) {
+        const cards = [];
+        const customers = [];
+        if (data && data.tabs && typeof data.tabs === 'object') {
+          Object.keys(data.tabs).forEach((tabName) => {
+            const tabVal = data.tabs[tabName];
+            const isUserTab = /کاربر|مشتری|user|customer/i.test(tabName);
+            const forcedDeal = !isUserTab && (tabName === 'رهن و اجاره' || tabName.includes('رهن'))
+              ? 'رهن و اجاره'
+              : (!isUserTab && (tabName === 'فروش' || tabName.includes('فروش')) ? 'فروش' : '');
+
+            let rowObjects = [];
+            if (Array.isArray(tabVal)) {
+              rowObjects = tabVal;
+            } else if (tabVal && Array.isArray(tabVal.headers) && Array.isArray(tabVal.rows)) {
+              const hdrs = tabVal.headers.map(cleanText);
+              rowObjects = tabVal.rows.map((cells) => {
+                const obj = {};
+                for (let c = 0; c < hdrs.length; c++) {
+                  if (hdrs[c] && !(hdrs[c] in obj) && cells[c] != null) obj[hdrs[c]] = cells[c];
+                }
+                return obj;
+              });
+            }
+
+            rowObjects.forEach((obj, idx) => {
+              if (!obj || typeof obj !== 'object') return;
+              if (isUserTab) {
+                const cust = mapRowToCustomer(obj, idx + 2);
+                if (cust) customers.push(cust);
+              } else {
+                const card = mapRowToCard(obj, forcedDeal, idx + 2);
+                if (card) cards.push(card);
+              }
+            });
+          });
+        } else if (data && Array.isArray(data.items)) {
+          data.items.forEach((obj, idx) => {
+            if (!obj || typeof obj !== 'object') return;
+            const card = mapRowToCard(obj, '', idx + 2);
+            if (card) cards.push(card);
+          });
+        }
+        return { cards, customers };
+      }
+
+      // Links a sheet customer to a real file by the «کد فایل» column when possible.
+      function linkSheetCustomers(list) {
+        list.forEach((cust) => {
+          if (cust.cardId || !cust.codeRef) return;
+          const hit = cards.find((c) => toAsciiDigits(cleanText(c.code)) === cust.codeRef);
+          if (hit) cust.cardId = hit.id;
+          delete cust.codeRef;
+        });
+        return list;
+      }
+
+      function mergeCustomersFromSheet(incoming) {
+        const key = (c) => `${normFaDigits(cleanText(c.phone))}|${cleanText(c.name).trim()}`;
+        const have = new Map(customers.map((c) => [key(c), c]));
+        let added = 0;
+        let updated = 0;
+        incoming.forEach((inc) => {
+          const k = key(inc);
+          if (have.has(k)) {
+            const old = have.get(k);
+            // the sheet owns the profile columns; the agent's private note always wins
+            Object.keys(inc).forEach((f) => {
+              if (f === 'note' || f === 'id' || f === 'createdAt' || f === 'color') return;
+              if (inc[f] !== '' && inc[f] != null) old[f] = inc[f];
+            });
+            if (!cleanText(old.note) && cleanText(inc.note)) old.note = inc.note;
+            updated++;
+          } else {
+            customers.push({ ...inc });
+            have.set(k, inc);
+            added++;
+          }
+        });
+        return { added, updated };
       }
 
       function mergeSheetCardsReadOnly(incoming) {
@@ -4083,10 +4266,13 @@
 
         try {
           const data = await fetchSheetJson(chk.url, 'atlas_read', prefs.sheetSyncSecret);
-          const incoming = extractCardsFromSheetPayload(data);
-          if (!incoming.length) {
+          const split = extractFromSheetPayload(data);
+          const incoming = split.cards;
+          const inCust = linkSheetCustomers(split.customers || []);
+
+          if (!incoming.length && !inCust.length) {
             prefs.lastSheetSyncAt = new Date().toISOString();
-            prefs.lastSheetSyncText = '⚠️ شیت خوانده شد اما ردیف فایل معتبری در تب‌های فروش / رهن و اجاره پیدا نشد.';
+            prefs.lastSheetSyncText = '⚠️ شیت خوانده شد اما ردیف معتبری در تب‌های فروش / رهن و اجاره / کاربران پیدا نشد.';
             sheetSyncState = 'ok';
             sheetSyncMsg = prefs.lastSheetSyncText;
             saveSheetConfig(true);
@@ -4094,21 +4280,28 @@
             return;
           }
 
-          const res = mergeSheetCardsReadOnly(incoming);
+          const res = incoming.length ? mergeSheetCardsReadOnly(incoming) : { added: 0, updated: 0 };
+          const resC = inCust.length ? mergeCustomersFromSheet(inCust) : { added: 0, updated: 0 };
           prefs.lastSheetSyncAt = new Date().toISOString();
           const tFa = formatSyncTimeFa(prefs.lastSheetSyncAt);
-          if (res.added > 0 || res.updated > 0) {
-            prefs.lastSheetSyncText = `✅ ساعت ${tFa}: ${res.added} جدید، ${res.updated} به‌روزرسانی شد (مجموع ${cards.length} کارت).`;
+          const cardChanged = res.added > 0 || res.updated > 0;
+          const custChanged = resC.added > 0 || resC.updated > 0;
+          if (cardChanged || custChanged) {
+            const bits = [];
+            if (cardChanged) bits.push(`${toFaDigits(res.added)} فایل جدید، ${toFaDigits(res.updated)} آپدیت`);
+            if (custChanged) bits.push(`${toFaDigits(resC.added)} مشتری جدید، ${toFaDigits(resC.updated)} آپدیت مشتری`);
+            prefs.lastSheetSyncText = `✅ ساعت ${tFa}: ${bits.join(' · ')} (مجموع ${toFaDigits(cards.length)} فایل، ${toFaDigits(customers.length)} مشتری).`;
             sheetSyncState = 'ok';
             sheetSyncMsg = prefs.lastSheetSyncText;
             prefs.sheetUpdatedAt = Date.now();
             saveAllData();
             saveSheetConfig(false);
             renderAll();
+            if ($('custView').classList.contains('on')) renderCustomers();
             updateImportButtonsVisibility();
-            showToast(`☁️ از شیت دریافت شد: ${res.added} جدید، ${res.updated} آپدیت`);
+            showToast(`☁️ از شیت: ${bits.join(' · ')}`);
           } else {
-            prefs.lastSheetSyncText = `✅ ساعت ${tFa}: اطلاعات با شیت کاملاً به‌روز است (${cards.length} کارت).`;
+            prefs.lastSheetSyncText = `✅ ساعت ${tFa}: اطلاعات با شیت کاملاً به‌روز است (${toFaDigits(cards.length)} فایل، ${toFaDigits(customers.length)} مشتری).`;
             sheetSyncState = 'ok';
             sheetSyncMsg = prefs.lastSheetSyncText;
             saveSheetConfig(true);
