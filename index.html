@@ -960,11 +960,6 @@
             <button type="button" class="slayout-btn" data-slayout="luxury">🏛 کلاسیک لوکس</button>
             <button type="button" class="slayout-btn" data-slayout="glass">🪟 تمام‌صفحه شیشه‌ای</button>
             <button type="button" class="slayout-btn" data-slayout="magazine">📰 مجله‌ای مدرن</button>
-            <button type="button" class="slayout-btn" data-slayout="arch">🖼 طاق گالری</button>
-            <button type="button" class="slayout-btn" data-slayout="bento">💠 گرید بنتو</button>
-            <button type="button" class="slayout-btn" data-slayout="split">📐 اسپلیت مدرن</button>
-            <button type="button" class="slayout-btn" data-slayout="minimal">✨ مینیمال پوستری</button>
-            <button type="button" class="slayout-btn" data-slayout="diamond">🔷 موزاییک الماسی</button>
           </div>
           <div id="stThemePaletteRow" class="st-hscroll">
             <span class="st-row-label">تم:</span>
@@ -4257,35 +4252,6 @@
         ctx.closePath();
       }
 
-      function archRectPath(ctx, x, y, w, h, br) {
-        const archH = Math.min(w * 0.44, h * 0.56);
-        const rad = Math.min(br || 22, w / 2 - 2, Math.max(4, h - archH - 4));
-        ctx.beginPath();
-        ctx.ellipse(x + w / 2, y + archH, w / 2, archH, 0, Math.PI, 0, false);
-        ctx.lineTo(x + w, y + h - rad);
-        ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
-        ctx.lineTo(x + rad, y + h);
-        ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
-        ctx.closePath();
-      }
-
-      function drawCoverImagePath(ctx, img, pathFn, x, y, w, h, zoom, panX, panY) {
-        if (!img || !img.width || !img.height) return;
-        ctx.save();
-        pathFn();
-        ctx.clip();
-        const z = zoom && zoom > 1 ? zoom : 1;
-        const scale = Math.max(w / img.width, h / img.height) * z;
-        const sw = w / scale;
-        const sh = h / scale;
-        const maxDx = Math.max(0, (img.width - sw) / 2);
-        const maxDy = Math.max(0, (img.height - sh) / 2);
-        const sx = (img.width - sw) / 2 + maxDx * (panX || 0);
-        const sy = (img.height - sh) / 2 + maxDy * (panY || 0);
-        ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
-        ctx.restore();
-      }
-
       function drawStoryIcon(ctx, kind, cx, cy, sz, color) {
         ctx.save();
         ctx.strokeStyle = color;
@@ -4558,7 +4524,7 @@
       }
 
       function getStoryLayout() {
-        return ['luxury', 'glass', 'magazine', 'arch', 'bento', 'split', 'minimal', 'diamond'].includes(prefs.storyLayout) ? prefs.storyLayout : 'luxury';
+        return ['luxury', 'glass', 'magazine'].includes(prefs.storyLayout) ? prefs.storyLayout : 'luxury';
       }
 
       function getStoryDuration() {
@@ -4982,6 +4948,58 @@
         const kw = ctx.measureText(keyTxt).width;
         ctx.fillStyle = th.text;
         drawFitText(ctx, sp.v, rx - kw - 6, midY, Math.max(80, cw - 72 - kw), isMagazine ? 28 : 27, 18, 'bold', 'right');
+      }
+
+      // Centered variant: the icon+key+value group sits on the horizontal centre of the cell
+      // (keeps IG / YouTube safe-zone margins identical on both sides of every spec row).
+      function drawInlineSpecContentCentered(ctx, sp, bx, by, cw, rowH, th, isMagazine) {
+        const midY = by + rowH / 2 + 1;
+        const keyTxt = `${sp.k}:\u200F`;
+        const iconSz = isMagazine ? 29 : 28;
+        const availW = cw - 24;
+        let kFs = isMagazine ? 25 : 24;
+        let vFs = isMagazine ? 28 : 27;
+        let keyW = 0, vW = 0, grpW = 0;
+        for (; kFs >= 15; kFs -= 1) {
+          vFs = kFs + (isMagazine ? 3 : 3);
+          ctx.font = storyFont('600', kFs);
+          keyW = ctx.measureText(keyTxt).width;
+          ctx.font = storyFont('bold', vFs);
+          vW = ctx.measureText(sp.v).width;
+          grpW = iconSz + 12 + keyW + 8 + vW;
+          if (grpW <= availW) break;
+        }
+        let iconX = -1;
+        if (grpW > availW) {
+          // extreme case: drop the icon, clamp the value inside the cell
+          ctx.save();
+          ctx.beginPath(); ctx.rect(bx + 6, by, availW, rowH); ctx.clip();
+          const room = Math.max(30, availW - keyW - 10);
+          vW = Math.min(vW, room);
+          grpW = keyW + 10 + vW;
+          const gR = bx + (cw + grpW) / 2;
+          ctx.fillStyle = th.muted;
+          ctx.textAlign = 'right';
+          ctx.font = storyFont('600', kFs);
+          ctx.fillText(keyTxt, gR, midY);
+          ctx.fillStyle = th.text;
+          ctx.font = storyFont('bold', vFs);
+          ctx.textAlign = 'right';
+          ctx.fillText(sp.v, gR - keyW - 10, midY);
+          ctx.restore();
+        } else {
+          const gR = bx + (cw + grpW) / 2;
+          iconX = gR - iconSz / 2;
+          ctx.fillStyle = th.text;
+          ctx.font = storyFont('bold', vFs);
+          ctx.textAlign = 'right';
+          ctx.fillText(sp.v, gR - iconSz - 12 - keyW - 8, midY);
+          ctx.fillStyle = th.muted;
+          ctx.font = storyFont('600', kFs);
+          ctx.textAlign = 'right';
+          ctx.fillText(keyTxt, gR - iconSz - 12, midY);
+        }
+        if (iconX >= 0) drawStoryIcon(ctx, sp.icon, iconX, by + rowH / 2, iconSz, th.accent);
       }
 
       function drawPhotoStage(ctx, imgs, x, y, w, h, r, bdColor, badgeText, th, anim) {
@@ -5479,23 +5497,30 @@
               ctx.fillStyle = th.cardBg; ctx.fill();
               ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2.5; ctx.stroke();
 
+              const heroCx = W / 2;
+              const heroInnerW = innerW - 80;
               ctx.fillStyle = th.accent;
-              ctx.font = storyFont('bold', 26);
-              ctx.textAlign = 'right';
-              ctx.fillText(badgeText ? `★ ${badgeText}` : (isRent ? 'پیشنهاد ویژه رهن و اجاره' : 'پیشنهاد ویژه سرمایه‌گذاری و سکونت'), W - padX - 40, curY + 44);
+              drawFitText(ctx, badgeText ? `★ ${badgeText}` : (isRent ? 'پیشنهاد ویژه رهن و اجاره' : 'پیشنهاد ویژه سرمایه‌گذاری و سکونت'), heroCx, curY + 44, heroInnerW, 26, 18, 'bold', 'center');
 
               ctx.fillStyle = th.text;
               if (tLines.length > 1) {
                 ctx.font = storyFont('bold', 46);
-                tLines.forEach((ln, li) => ctx.fillText(ln, W - padX - 40, curY + 100 + li * 52));
+                ctx.textAlign = 'center';
+                tLines.forEach((ln, li) => ctx.fillText(ln, heroCx, curY + 100 + li * 52));
               } else {
-                drawFitText(ctx, titleTxt, W - padX - 40, curY + 110, innerW - 80, 56, 36, 'bold', 'right');
+                drawFitText(ctx, titleTxt, heroCx, curY + 110, heroInnerW, 56, 36, 'bold', 'center');
               }
 
               const addrY = curY + heroH - 40;
-              drawStoryIcon(ctx, 'pin', W - padX - 52, addrY, 28, th.accent);
+              let hFs = 30;
+              ctx.font = storyFont('600', hFs);
+              while (hFs > 20 && ctx.measureText(safeAddr).width > heroInnerW - 46) { hFs -= 1; ctx.font = storyFont('600', hFs); }
+              const hw = ctx.measureText(safeAddr).width;
+              const hgL = heroCx - (28 + 12 + hw) / 2;
+              drawStoryIcon(ctx, 'pin', hgL + 14, addrY, 28, th.accent);
               ctx.fillStyle = th.muted;
-              drawFitText(ctx, safeAddr, W - padX - 76, addrY, innerW - 116, 30, 22, '600', 'right');
+              ctx.textAlign = 'right';
+              ctx.fillText(safeAddr, hgL + 28 + 12 + hw, addrY);
             });
             curY += heroH + 18;
           }
@@ -5536,19 +5561,27 @@
             const titY = iy;
             withSlide(ctx, animSeg(anim, 0.65, 0.58), 44, 0, undefined, undefined, undefined, () => {
               let sy = titY;
+              const lCx = W / 2;
+              const lInnerW = innerW - cp * 2;
               ctx.fillStyle = th.text;
               if (titleLinesL.length > 1) {
                 ctx.font = storyFont('bold', 40);
-                ctx.textAlign = 'right';
-                titleLinesL.forEach((ln, li) => ctx.fillText(ln, W - padX - cp, sy + li * 48));
+                ctx.textAlign = 'center';
+                titleLinesL.forEach((ln, li) => ctx.fillText(ln, lCx, sy + li * 48));
                 sy += titleLinesL.length * 48 + 6;
               } else {
-                drawFitText(ctx, titleTxt, W - padX - cp, sy + 4, innerW - cp * 2, 44, 30, 'bold', 'right');
+                drawFitText(ctx, titleTxt, lCx, sy + 4, lInnerW, 44, 30, 'bold', 'center');
                 sy += 50;
               }
-              drawStoryIcon(ctx, 'pin', W - padX - cp - 14, sy + 2, 28, th.accent);
+              let lAFs = 29;
+              ctx.font = storyFont('600', lAFs);
+              while (lAFs > 20 && ctx.measureText(safeAddr).width > lInnerW - 46) { lAFs -= 1; ctx.font = storyFont('600', lAFs); }
+              const law = ctx.measureText(safeAddr).width;
+              const lagL = lCx - (28 + 12 + law) / 2;
+              drawStoryIcon(ctx, 'pin', lagL + 14, sy + 2, 28, th.accent);
               ctx.fillStyle = th.muted;
-              drawFitText(ctx, safeAddr, W - padX - cp - 40, sy + 2, innerW - cp * 2 - 48, 29, 21, '600', 'right');
+              ctx.textAlign = 'right';
+              ctx.fillText(safeAddr, lagL + 28 + 12 + law, sy + 2);
             });
             iy += (titleLinesL.length > 1 ? titleLinesL.length * 48 + 6 : 50) + 40;
           }
@@ -5575,7 +5608,7 @@
                   roundRectPath(ctx, bx, by, cw, lCellH, 18);
                   ctx.fillStyle = th.pillBg; ctx.fill();
                   ctx.strokeStyle = th.pillBd; ctx.lineWidth = 1.5; ctx.stroke();
-                  drawInlineSpecContent(ctx, sp, bx, by, cw, lCellH, th, false);
+                  drawInlineSpecContentCentered(ctx, sp, bx, by, cw, lCellH, th, false);
                 });
               });
             });
@@ -5596,24 +5629,27 @@
 
           const remH = cardY + cardH - 18 - iy;
           if (fitL && remH >= 84) {
-            const fitDescH = Math.min(remH, 66 + fitL.lines.length * fitL.lineHeight + 14);
-            const dTop = iy + Math.max(0, Math.round((remH - fitDescH) / 2));
+            const fitDescH = Math.min(remH, 92 + fitL.lines.length * fitL.lineHeight + 16);
+            const lSlack = remH - fitDescH;
+            const dTop = iy + (lSlack > 260 ? Math.round(lSlack / 2) : 0);
             withSlide(ctx, animSeg(anim, 1.95, 0.65), 0, 22, undefined, undefined, undefined, () => {
               roundRectPath(ctx, padX + cp, dTop, innerW - cp * 2, fitDescH, 22);
               ctx.fillStyle = th.pillBg; ctx.fill();
               ctx.strokeStyle = th.cardBd; ctx.lineWidth = 1.5; ctx.stroke();
-              roundRectPath(ctx, W - padX - cp - 8, dTop + 16, 6, fitDescH - 32, 3);
+              roundRectPath(ctx, W / 2 - 26, dTop + 16, 52, 4, 2);
               ctx.fillStyle = th.accent; ctx.fill();
 
               ctx.fillStyle = th.accent;
               ctx.font = storyFont('bold', 24);
-              ctx.textAlign = 'right';
-              ctx.fillText('توضیحات کامل ملک:', W - padX - cp - 26, dTop + 30);
+              ctx.textAlign = 'center';
+              ctx.fillText('توضیحات کامل ملک:', W / 2, dTop + 42);
 
               ctx.fillStyle = th.text;
               ctx.font = storyFont('500', fitL.fontSize);
+              ctx.textAlign = 'center';
+              const dLStart = dTop + 100;
               fitL.lines.forEach((ln, li) => {
-                ctx.fillText(ln, W - padX - cp - 26, dTop + 68 + li * fitL.lineHeight);
+                ctx.fillText(ln, W / 2, dLStart + li * fitL.lineHeight);
               });
             });
           }
@@ -5679,24 +5715,30 @@
             let ty = gyStart;
             if (storyPhotos.length === 0) {
               ctx.fillStyle = th.accent;
-              ctx.font = storyFont('bold', 26);
-              ctx.textAlign = 'right';
-              ctx.fillText(badgeText ? `★ ${badgeText}` : (isRent ? 'پیشنهاد ویژه رهن و اجاره' : 'پیشنهاد ویژه فروش'), W - padX - gp, ty);
+              drawFitText(ctx, badgeText ? `★ ${badgeText}` : (isRent ? 'پیشنهاد ویژه رهن و اجاره' : 'پیشنهاد ویژه فروش'), W / 2, ty, innerW - gp * 2, 26, 18, 'bold', 'center');
               ty += 44;
             }
+            const gCx = W / 2;
+            const gInnerW = innerW - gp * 2;
             ctx.fillStyle = th.text;
             if (gTitleLines.length > 1) {
               ctx.font = storyFont('bold', 44);
-              ctx.textAlign = 'right';
-              gTitleLines.forEach((ln, li) => ctx.fillText(ln, W - padX - gp, ty + li * 50));
+              ctx.textAlign = 'center';
+              gTitleLines.forEach((ln, li) => ctx.fillText(ln, gCx, ty + li * 50));
               ty += gTitleLines.length * 50 + 6;
             } else {
-              drawFitText(ctx, titleTxt, W - padX - gp, ty + 4, innerW - gp * 2, 50, 32, 'bold', 'right');
+              drawFitText(ctx, titleTxt, gCx, ty + 4, gInnerW, 50, 32, 'bold', 'center');
               ty += 52;
             }
-            drawStoryIcon(ctx, 'pin', W - padX - gp - 14, ty, 28, th.accent);
+            let gAFs = 29;
+            ctx.font = storyFont('600', gAFs);
+            while (gAFs > 20 && ctx.measureText(safeAddr).width > gInnerW - 46) { gAFs -= 1; ctx.font = storyFont('600', gAFs); }
+            const gaw = ctx.measureText(safeAddr).width;
+            const gagL = gCx - (28 + 12 + gaw) / 2;
+            drawStoryIcon(ctx, 'pin', gagL + 14, ty, 28, th.accent);
             ctx.fillStyle = th.muted;
-            drawFitText(ctx, safeAddr, W - padX - gp - 40, ty, innerW - gp * 2 - 48, 29, 21, '600', 'right');
+            ctx.textAlign = 'right';
+            ctx.fillText(safeAddr, gagL + 28 + 12 + gaw, ty);
           });
           gy += (storyPhotos.length === 0 ? 44 : 0) + (gTitleLines.length > 1 ? gTitleLines.length * 50 + 6 : 52) + 42;
 
@@ -5722,7 +5764,7 @@
                   roundRectPath(ctx, bx, by, cw, gCellH, 18);
                   ctx.fillStyle = th.pillBg; ctx.fill();
                   ctx.strokeStyle = th.pillBd; ctx.lineWidth = 1.5; ctx.stroke();
-                  drawInlineSpecContent(ctx, sp, bx, by, cw, gCellH, th, false);
+                  drawInlineSpecContentCentered(ctx, sp, bx, by, cw, gCellH, th, false);
                 });
               });
             });
@@ -5746,13 +5788,13 @@
               roundRectPath(ctx, padX + gp, gDTop, innerW - gp * 2, fitGH, 20);
               ctx.fillStyle = th.pillBg; ctx.fill();
               ctx.fillStyle = th.accent;
-              roundRectPath(ctx, W - padX - gp - 8, gDTop + 14, 6, fitGH - 28, 3);
+              roundRectPath(ctx, W / 2 - 26, gDTop + 14, 52, 4, 2);
               ctx.fill();
               ctx.fillStyle = th.text;
               ctx.font = storyFont('500', fitG.fontSize);
-              ctx.textAlign = 'right';
-              const startY = gDTop + 18 + Math.round(fitG.lineHeight / 2);
-              fitG.lines.forEach((ln, li) => ctx.fillText(ln, W - padX - gp - 26, startY + li * fitG.lineHeight));
+              ctx.textAlign = 'center';
+              const startY = gDTop + 28 + Math.round(fitG.lineHeight / 2);
+              fitG.lines.forEach((ln, li) => ctx.fillText(ln, W / 2, startY + li * fitG.lineHeight));
             });
           }
 
@@ -5760,38 +5802,48 @@
         } else if (layout === 'magazine') {
           const isLongDescM = descText.length > 340;
           const isVeryLongDescM = descText.length > 520;
+          if (storyPhotos.length === 0) curY = Math.max(curY, 250);
 
           ctx.font = storyFont('bold', 50);
           const mTitleLines = wrapRtlMultiLines(ctx, titleTxt, innerW, 2);
           const mTitleTop = curY;
           withSlide(ctx, animSeg(anim, 0.15, 0.60), 48, 0, undefined, undefined, undefined, () => {
             let my = mTitleTop;
+            const mCx = W / 2;
             ctx.fillStyle = th.text;
-            ctx.textAlign = 'right';
+            ctx.textAlign = 'center';
             if (mTitleLines.length > 1) {
               ctx.font = storyFont('bold', 46);
               mTitleLines.forEach((ln, li) => {
-                ctx.fillText(ln, W - padX, my + 20 + li * 50);
+                ctx.fillText(ln, mCx, my + 20 + li * 50);
               });
               my += mTitleLines.length * 50 + 8;
             } else {
-              drawFitText(ctx, titleTxt, W - padX, my + 22, innerW, 54, 34, 'bold', 'right');
+              drawFitText(ctx, titleTxt, mCx, my + 22, innerW, 54, 34, 'bold', 'center');
               my += 62;
             }
-            drawStoryIcon(ctx, 'pin', W - padX - 15, my + 4, 30, th.accent);
+            let mAFs = 31;
+            ctx.font = storyFont('600', mAFs);
+            while (mAFs > 20 && ctx.measureText(safeAddr).width > innerW - 50) { mAFs -= 1; ctx.font = storyFont('600', mAFs); }
+            const maw = ctx.measureText(safeAddr).width;
+            const magL = mCx - (30 + 12 + maw) / 2;
+            drawStoryIcon(ctx, 'pin', magL + 15, my + 4, 30, th.accent);
             ctx.fillStyle = th.muted;
-            drawFitText(ctx, safeAddr, W - padX - 42, my + 4, innerW - 50, 31, 22, '600', 'right');
+            ctx.textAlign = 'right';
+            ctx.fillText(safeAddr, magL + 30 + 12 + maw, my + 4);
           });
           curY += (mTitleLines.length > 1 ? mTitleLines.length * 50 + 8 : 62) + 34;
 
           const divSeg = animSeg(anim, 0.35, 0.55);
-          const divGrad = ctx.createLinearGradient(W - padX, 0, padX, 0);
-          divGrad.addColorStop(0, th.accent);
-          divGrad.addColorStop(0.45, th.cardBd);
+          const divGrad = ctx.createLinearGradient(W / 2 - innerW / 2, 0, W / 2 + innerW / 2, 0);
+          divGrad.addColorStop(0, 'rgba(255,255,255,0.08)');
+          divGrad.addColorStop(0.28, th.cardBd);
+          divGrad.addColorStop(0.5, th.accent);
+          divGrad.addColorStop(0.72, th.cardBd);
           divGrad.addColorStop(1, 'rgba(255,255,255,0.08)');
           ctx.fillStyle = divGrad;
           const divLen = innerW * clamp01(divSeg.p);
-          ctx.fillRect(W - padX - divLen, curY, divLen, 3);
+          ctx.fillRect(W / 2 - divLen / 2, curY, divLen, 3);
           curY += 18;
 
           if (storyPhotos.length > 0) {
@@ -5836,7 +5888,7 @@
                       ctx.fillStyle = th.pillBd;
                       ctx.fillRect(bx + cw, by + 12, 1.5, rowH - 24);
                     }
-                    drawInlineSpecContent(ctx, sp, bx, by, cw, rowH, th, true);
+                    drawInlineSpecContentCentered(ctx, sp, bx, by, cw, rowH, th, true);
                   });
                 });
               });
@@ -5859,1082 +5911,28 @@
           const remM = footerTop - 18 - curY;
           if (descText && remM >= 88) {
             const fitM = fitRtlTextBlock(ctx, descText, innerW - 64, remM - 74, 28, 16, '500');
-            const fitDescH = Math.min(remM, 70 + fitM.lines.length * fitM.lineHeight + 14);
-            const descTop = curY + Math.round((remM - fitDescH) / 2);
+            const fitDescH = Math.min(remM, 96 + fitM.lines.length * fitM.lineHeight + 16);
+            // sit the block right under the highlights; only float it when there is a lot of slack
+            const mSlack = remM - fitDescH;
+            const descTop = curY + (mSlack > 260 ? Math.round(mSlack / 2) : 0);
             withSlide(ctx, animSeg(anim, 1.95, 0.65), 0, 22, undefined, undefined, undefined, () => {
               roundRectPath(ctx, padX, descTop, innerW, fitDescH, 22);
               ctx.fillStyle = th.cardBg; ctx.fill();
               ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2; ctx.stroke();
-              roundRectPath(ctx, W - padX - 10, descTop + 18, 6, fitDescH - 36, 3);
+              roundRectPath(ctx, W / 2 - 28, descTop + 18, 56, 4, 2);
               ctx.fillStyle = th.accent; ctx.fill();
 
               ctx.fillStyle = th.accent;
               ctx.font = storyFont('bold', 25);
-              ctx.textAlign = 'right';
-              ctx.fillText('توضیحات کامل ملک:', W - padX - 30, descTop + 31);
+              ctx.textAlign = 'center';
+              ctx.fillText('توضیحات کامل ملک:', W / 2, descTop + 46);
 
               ctx.fillStyle = th.text;
               ctx.font = storyFont('500', fitM.fontSize);
+              ctx.textAlign = 'center';
               fitM.lines.forEach((ln, li) => {
-                ctx.fillText(ln, W - padX - 30, descTop + 70 + li * fitM.lineHeight);
+                ctx.fillText(ln, W / 2, descTop + 106 + li * fitM.lineHeight);
               });
-            });
-          }
-
-        // ==================== LAYOUT 8: DIAMOND MOSAIC (flyer-inspired · Atlas brand colors) ====================
-        } else if (layout === 'diamond') {
-          // accent tile adapts: Atlas deep-teal on Atlas palettes, theme accent otherwise
-          const dTile = th.mosaicTile || th.accent;
-          const dTileInk = th.mosaicTileInk || th.accentInk;
-          const dIce = th.mosaicIce || (th.isLight ? '#dde9e7' : 'rgba(255,255,255,0.06)');
-          const dBronze = th.mosaicBronze || th.accent;
-          const dDeco = th.mosaicBronze ? 1 : 0.68;
-          const dGut = Math.max(18, Math.round(W * 0.026));
-          const dGutInk = th.mosaicGut || th.bg1;
-          const dInnerW = innerW;
-          const pR = anim ? clamp01(anim.t / anim.dur) : 0;
-
-          // 45°-rotated rounded-square (= rounded diamond on screen), clipped
-          const dClipTile = (cx, cy, s, rad, duty) => {
-            ctx.save();
-            ctx.translate(cx, cy);
-            ctx.rotate(Math.PI / 4);
-            roundRectPath(ctx, -s / 2, -s / 2, s, s, rad);
-            ctx.clip();
-            duty();
-            ctx.restore();
-          };
-          // canvas-colored ring on top → crisp seams like the flyer's air gaps
-          const dRingTile = (cx, cy, s, rad, lw) => {
-            ctx.save();
-            ctx.translate(cx, cy);
-            ctx.rotate(Math.PI / 4);
-            roundRectPath(ctx, -s / 2, -s / 2, s, s, rad);
-            ctx.strokeStyle = dGutInk;
-            ctx.lineWidth = lw;
-            ctx.stroke();
-            ctx.restore();
-          };
-          const dDia = (cx, cy, hw) => {
-            ctx.beginPath();
-            ctx.moveTo(cx, cy - hw);
-            ctx.lineTo(cx + hw, cy);
-            ctx.lineTo(cx, cy + hw);
-            ctx.lineTo(cx - hw, cy);
-            ctx.closePath();
-          };
-
-          const dPhotoTile = (cx, cy, s, rad, img, delay, dir) => {
-            withSlide(ctx, animSeg(anim, delay, 0.72), 0, 34, cx, cy, 0.93, () => {
-              dClipTile(cx, cy, s, rad, () => {
-                if (img && img.width && img.height) {
-                  const z = anim ? 1 + 0.055 * pR : 1;
-                  const sc = Math.max(s / img.width, s / img.height) * z;
-                  const sw = s / sc, sh = s / sc;
-                  const maxDx = Math.max(0, (img.width - sw) / 2);
-                  const maxDy = Math.max(0, (img.height - sh) / 2);
-                  const pn = anim ? Math.sin(pR * Math.PI) * 0.5 : 0;
-                  const sx = (img.width - sw) / 2 + maxDx * pn * (dir || 0);
-                  const sy = (img.height - sh) / 2 + maxDy * pn * -0.35;
-                  ctx.drawImage(img, sx, sy, sw, sh, -s / 2, -s / 2, s, s);
-                } else {
-                  ctx.fillStyle = dIce;
-                  ctx.fillRect(-s, -s, s * 2, s * 2);
-                  ctx.fillStyle = th.isLight ? 'rgba(8,53,58,0.12)' : 'rgba(255,255,255,0.07)';
-                  ctx.fillRect(-s * 0.2, -s * 0.2, s * 0.4, s * 0.4);
-                }
-              });
-              dRingTile(cx, cy, s, rad, dGut);
-            });
-          };
-
-          // ---- Mosaic band: 6 tiles, bleeding off the left/right edges ----
-          // quiet ice deco tile tucked under the headline zone
-          withSlide(ctx, animSeg(anim, 0.02, 0.7), 0, 20, 300, 300, 0.94, () => {
-            dClipTile(300, 300, 196, 34, () => {
-              ctx.fillStyle = dIce;
-              ctx.fillRect(-140, -140, 280, 280);
-            });
-            dRingTile(300, 300, 196, 34, dGut);
-          });
-
-          const dPh0 = storyPhotos[0] ? storyPhotos[0].img : null;
-          const dPh1 = storyPhotos[1] ? storyPhotos[1].img : dPh0;
-          const dPh2 = storyPhotos[2] ? storyPhotos[2].img : (storyPhotos[1] ? storyPhotos[1].img : dPh0);
-          dPhotoTile(112, 462, 376, 56, dPh1, 0.22, -1);
-          dPhotoTile(1014, 470, 336, 50, dPh2, 0.14, 1);
-          dPhotoTile(636, 572, 492, 72, dPh0, 0.06, 1);
-
-          // deep-teal info tile (code / brand mark — always 0° for legibility)
-          withSlide(ctx, animSeg(anim, 0.42, 0.62), 0, 28, 452, 806, 0.9, () => {
-            dClipTile(452, 806, 272, 46, () => {
-              ctx.fillStyle = dTile;
-              ctx.fillRect(-300, -300, 600, 600);
-
-              const sheen = ctx.createLinearGradient(-136, -136, 136, 136);
-              sheen.addColorStop(0, 'rgba(255,255,255,0.15)');
-              sheen.addColorStop(0.55, 'rgba(255,255,255,0.02)');
-              sheen.addColorStop(1, 'rgba(255,255,255,0)');
-              ctx.fillStyle = sheen;
-              ctx.fillRect(-300, -300, 600, 600);
-            });
-            dRingTile(452, 806, 272, 46, dGut);
-            ctx.save();
-            ctx.textAlign = 'center';
-            ctx.fillStyle = dTileInk;
-            if (showCode && c.code) {
-              ctx.globalAlpha *= 0.62;
-              ctx.font = storyFont('600', 23);
-              ctx.fillText('کد ملک', 452, 782);
-              ctx.globalAlpha = 1;
-              drawFitText(ctx, toFaDigits(c.code), 452, 828, 160, 40, 24, 'bold', 'center');
-            } else {
-              ctx.globalAlpha *= 0.72;
-              ctx.font = storyFont('bold', 23);
-              ctx.fillText('ESTATE', 452, 780);
-              ctx.globalAlpha = 1;
-              drawFitText(ctx, 'اطلس املاک', 452, 826, 166, 33, 21, 'bold', 'center');
-            }
-            ctx.restore();
-          });
-
-          // hairline outline diamond + small bronze solids (deco only)
-          withSlide(ctx, animSeg(anim, 0.34, 0.7), 0, 16, 872, 856, 0.9, () => {
-            ctx.save();
-            ctx.globalAlpha *= 0.5;
-            ctx.strokeStyle = th.cardBd;
-            ctx.lineWidth = 3;
-            dDia(872, 856, 112);
-            ctx.stroke();
-            ctx.restore();
-          });
-
-          withSlide(ctx, animSeg(anim, 0.56, 0.5, 'dynamic'), 0, 14, 210, 858, 0.7, () => {
-            ctx.fillStyle = dBronze;
-            dDia(210, 858, 54 * dDeco);
-            ctx.fill();
-            ctx.strokeStyle = dGutInk;
-            ctx.lineWidth = dGut;
-            ctx.stroke();
-          });
-
-          withSlide(ctx, animSeg(anim, 0.66, 0.5, 'dynamic'), 0, 12, 428, 196, 0.7, () => {
-            ctx.fillStyle = dBronze;
-            dDia(428, 196, 40 * dDeco);
-            ctx.fill();
-          });
-
-          // ---- Soft dissolve of the mosaic into the background ----
-          const dFadeTop = 902, dFadeH = 96, dSteps = 32;
-          for (let fi = 0; fi < dSteps; fi++) {
-            ctx.globalAlpha = Math.pow(fi / (dSteps - 1), 1.6);
-            ctx.fillStyle = bgGrad;
-            ctx.fillRect(0, dFadeTop + (dFadeH / dSteps) * fi, W, dFadeH / dSteps + 1);
-          }
-          ctx.globalAlpha = 1;
-
-          // ---- Content block (CENTERED — safe from IG/YT like & share icon columns) ----
-          const dSafeW = Math.min(dInnerW, 860);
-          const dCx = W / 2;
-          let dY = 1006;
-
-          const dBadgeText = badgeText;
-          // `if (badgeText)` kept identical for structure; diamond centers the chip text
-          if (badgeText) {
-            const byD = dY;
-            withSlide(ctx, animSeg(anim, 0.84, 0.52, 'dynamic'), 0, -14, dCx, byD, 0.9, () => {
-              let bFs = 25;
-              ctx.font = storyFont('bold', bFs);
-              while (bFs > 17 && ctx.measureText(badgeText).width > dSafeW - 80) { bFs -= 1; ctx.font = storyFont('bold', bFs); }
-              const bW = ctx.measureText(badgeText).width;
-              ctx.fillStyle = th.accent;
-              ctx.textAlign = 'center';
-              ctx.fillText(badgeText, dCx, byD + 2);
-              ctx.fillStyle = dBronze;
-              dDia(dCx + bW / 2 + 21, byD, 8);
-              ctx.fill();
-              dDia(dCx - bW / 2 - 21, byD, 8);
-              ctx.fill();
-            });
-            dY += 42;
-          }
-
-          ctx.font = storyFont('bold', 54);
-          const dTitleLines = wrapRtlMultiLines(ctx, titleTxt, dSafeW, 2);
-          const dTitleTop = dY;
-          withSlide(ctx, animSeg(anim, 0.94, 0.62), 0, 20, dCx, dTitleTop + 40, 0.97, () => {
-            let ty = dTitleTop;
-            ctx.fillStyle = th.text;
-            ctx.textAlign = 'center';
-            if (dTitleLines.length > 1) {
-              ctx.font = storyFont('bold', 50);
-              dTitleLines.forEach((ln, li) => ctx.fillText(ln, dCx, ty + 30 + li * 58));
-              ty += dTitleLines.length * 58 + 2;
-            } else {
-              drawFitText(ctx, titleTxt, dCx, ty + 32, dSafeW, 58, 34, 'bold', 'center');
-              ty += 70;
-            }
-            // address: pin + text as one centered group
-            let aFs = 29;
-            ctx.font = storyFont('600', aFs);
-            while (aFs > 19 && ctx.measureText(safeAddr).width > dSafeW - 80) { aFs -= 1; ctx.font = storyFont('600', aFs); }
-            const aw = ctx.measureText(safeAddr).width;
-            const gpL = dCx - (26 + 12 + aw) / 2;
-            drawStoryIcon(ctx, 'pin', gpL + 13, ty + 13, 26, th.accent);
-            ctx.fillStyle = th.muted;
-            ctx.textAlign = 'right';
-            ctx.fillText(safeAddr, gpL + 26 + 12 + aw, ty + 13);
-          });
-          dY += (dTitleLines.length > 1 ? dTitleLines.length * 58 + 2 : 70) + 32;
-
-          // centered hairline: accent core dissolving to both sides
-          const dDivSeg = animSeg(anim, 1.10, 0.55);
-          if (dDivSeg.a > 0.005) {
-            ctx.save();
-            ctx.globalAlpha *= dDivSeg.a;
-            const dg = ctx.createLinearGradient(dCx - dSafeW / 2, 0, dCx + dSafeW / 2, 0);
-            dg.addColorStop(0, 'rgba(0,0,0,0)');
-            dg.addColorStop(0.22, th.cardBd);
-            dg.addColorStop(0.5, th.accent);
-            dg.addColorStop(0.78, th.cardBd);
-            dg.addColorStop(1, 'rgba(0,0,0,0)');
-            ctx.fillStyle = dg;
-            const dl = dSafeW * clamp01(dDivSeg.p);
-            ctx.fillRect(dCx - dl / 2, dY, dl, 2.5);
-            ctx.restore();
-          }
-          dY += 22;
-
-          // price — centered display numbers with symmetric diamond bullets
-          const dPriceLabel = isRent ? 'شرایط رهن و اجاره' : 'ارزش کل ملک';
-          const dPriceH = priceSub ? 154 : 108;
-          const dPriceTop = dY;
-          withSlide(ctx, animSeg(anim, 1.20, 0.60), 0, 22, dCx, dPriceTop + dPriceH / 2, 0.96, () => {
-            ctx.font = storyFont('bold', 26);
-            ctx.fillStyle = th.accent;
-            ctx.textAlign = 'center';
-            const plW = ctx.measureText(dPriceLabel).width;
-            ctx.fillText(dPriceLabel, dCx, dPriceTop + 10);
-            ctx.fillStyle = dBronze;
-            dDia(dCx + plW / 2 + 21, dPriceTop + 9, 8);
-            ctx.fill();
-            dDia(dCx - plW / 2 - 21, dPriceTop + 9, 8);
-            ctx.fill();
-
-            ctx.fillStyle = th.text;
-            drawFitText(ctx, priceMain, dCx, dPriceTop + 76, dSafeW, 62, 34, 'bold', 'center');
-
-            if (priceSub) {
-              ctx.save();
-              ctx.globalAlpha *= 0.84;
-              ctx.fillStyle = th.text;
-              drawFitText(ctx, priceSub, dCx, dPriceTop + 124, dSafeW - 90, 27, 17, 'bold', 'center');
-              ctx.restore();
-            }
-          });
-          dY += dPriceH;
-
-          // specs — centered cells inside an inset matrix
-          if (specs.length > 0) {
-            const rowsD = layoutStorySpecRows(specs);
-            const dRowH = 56;
-            const halfWD = dSafeW / 2;
-            const gridL = dCx - dSafeW / 2;
-            let spD = 0;
-            rowsD.forEach((rowItems, rIdx) => {
-              const by = dY + rIdx * dRowH;
-              if (by + dRowH > footerTop - (descText ? (dBadgeText ? 122 : 92) : 16)) return;
-              const isSingleD = rowItems.length === 1;
-              rowItems.forEach((sp, cIdx) => {
-                const cw = isSingleD ? dSafeW : halfWD;
-                const bx = gridL + (isSingleD ? 0 : cIdx * halfWD);
-                const kD = spD++;
-                withSlide(ctx, animSeg(anim, 1.32 + kD * 0.10, 0.48), 0, 12, undefined, undefined, undefined, () => {
-                  const midY = by + dRowH / 2 + 1;
-                  const iconSz = 27;
-                  const keyTxt = sp.k + ':';
-                  const availW = cw - 20;
-                  // shrink key+value together until the whole group fits the cell
-                  let kFs = 24, vFs = 27, keyW = 0, vW = 0, grpW = 0;
-                  for (; kFs >= 15; kFs -= 1) {
-                    vFs = kFs + 3;
-                    ctx.font = storyFont('600', kFs);
-                    keyW = ctx.measureText(keyTxt).width;
-                    ctx.font = storyFont('bold', vFs);
-                    vW = ctx.measureText(sp.v).width;
-                    grpW = iconSz + 12 + keyW + 8 + vW;
-                    if (grpW <= availW) break;
-                  }
-                  if (grpW > availW) {
-                    // extreme case: drop the icon and clamp the value
-                    vFs = Math.max(14, vFs - 1);
-                    ctx.font = storyFont('bold', vFs);
-                    const room = Math.max(30, availW - keyW - 12);
-                    ctx.save();
-                    ctx.beginPath();
-                    ctx.rect(bx + 8, by, availW, dRowH);
-                    ctx.clip();
-                    vW = Math.min(ctx.measureText(sp.v).width, room);
-                    grpW = keyW + 8 + vW;
-                    const gR2 = bx + (cw + grpW) / 2;
-                    ctx.fillStyle = th.muted;
-                    ctx.textAlign = 'right';
-                    ctx.font = storyFont('600', kFs);
-                    ctx.fillText(keyTxt, gR2, midY);
-                    ctx.fillStyle = th.text;
-                    ctx.font = storyFont('bold', vFs);
-                    ctx.textAlign = 'right';
-                    ctx.fillText(sp.v, gR2 - keyW - 8, midY);
-                    ctx.restore();
-                  } else {
-                    const gpR = bx + (cw + grpW) / 2;
-                    drawStoryIcon(ctx, sp.icon, gpR - iconSz / 2, midY, iconSz, th.accent);
-                    ctx.fillStyle = th.muted;
-                    ctx.textAlign = 'right';
-                    ctx.font = storyFont('600', kFs);
-                    ctx.fillText(keyTxt, gpR - iconSz - 12, midY);
-                    ctx.fillStyle = th.text;
-                    ctx.font = storyFont('bold', vFs);
-                    ctx.textAlign = 'right';
-                    ctx.fillText(sp.v, gpR - iconSz - 12 - keyW - 8, midY);
-                  }
-                  ctx.save();
-                  ctx.globalAlpha *= 0.30;
-                  ctx.fillStyle = th.cardBd;
-                  ctx.fillRect(bx + 20, by + dRowH - 1.5, cw - 40, 1.5);
-                  ctx.restore();
-                });
-              });
-            });
-            dY = Math.min(footerTop - (descText ? 88 : 14), dY + rowsD.length * dRowH + 6);
-          }
-
-          // highlights — centered between two bronze diamonds
-          if (highlights && dY + 40 < footerTop - 14) {
-            const hyD = dY;
-            withSlide(ctx, animSeg(anim, 1.80, 0.50), 0, 12, undefined, undefined, undefined, () => {
-              let hFs = 26;
-              ctx.font = storyFont('bold', hFs);
-              while (hFs > 17 && ctx.measureText(highlights).width > dSafeW - 96) { hFs -= 1; ctx.font = storyFont('bold', hFs); }
-              const hW = ctx.measureText(highlights).width;
-              ctx.fillStyle = th.accent;
-              ctx.textAlign = 'center';
-              ctx.fillText(highlights, dCx, hyD + 18);
-              ctx.fillStyle = dBronze;
-              dDia(dCx + hW / 2 + 20, hyD + 17, 8);
-              ctx.fill();
-              dDia(dCx - hW / 2 - 20, hyD + 17, 8);
-              ctx.fill();
-            });
-            dY += 40;
-          }
-
-          // description — centered, anchored by a short centered bronze rule
-          const remD = footerTop - 12 - dY;
-          if (descText && remD >= 84) {
-            const fitD = fitRtlTextBlock(ctx, descText, dSafeW - 80, remD - 28, 27, 16, '500');
-            const dDscTop = dY + 4;
-            withSlide(ctx, animSeg(anim, 1.90, 0.65), 0, 16, undefined, undefined, undefined, () => {
-              ctx.fillStyle = dBronze;
-              ctx.fillRect(dCx - 32, dDscTop, 64, 3);
-              ctx.fillStyle = th.text;
-              ctx.font = storyFont('500', fitD.fontSize);
-              ctx.textAlign = 'center';
-              fitD.lines.forEach((ln, li) => {
-                ctx.fillText(ln, dCx, dDscTop + 20 + fitD.lineHeight / 2 + li * fitD.lineHeight);
-              });
-            });
-          }
-        // ==================== LAYOUT 4: ARCHITECTURAL ARCH GALLERY ====================
-        } else if (layout === 'arch') {
-          const isLongA = descText.length > 340;
-          const isVeryLongA = descText.length > 520;
-          const pRatioA = anim ? clamp01(anim.t / anim.dur) : 0;
-          const kbZoomA = anim ? 1 + (anim.preset === 'dynamic' ? 0.11 : 0.07) * pRatioA : 1.0;
-          const panA = anim ? Math.sin(pRatioA * Math.PI) * 0.4 : 0;
-
-          if (storyPhotos.length > 0) {
-            const aH = isVeryLongA ? 338 : (isLongA ? 386 : 448);
-            if (storyPhotos.length === 1) {
-              const aW = 636;
-              const ax = Math.round((W - aW) / 2);
-              withSlide(ctx, animSeg(anim, 0.18, 0.72), 0, 26, W / 2, curY + aH / 2, 0.96, () => {
-                ctx.save();
-                ctx.globalAlpha *= 0.72;
-                archRectPath(ctx, ax - 14, curY - 10, aW + 28, aH + 20, 30);
-                ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2; ctx.stroke();
-                ctx.restore();
-                drawCoverImagePath(ctx, storyPhotos[0].img, () => archRectPath(ctx, ax, curY, aW, aH, 24), ax, curY, aW, aH, kbZoomA, panA, -panA * 0.3);
-                archRectPath(ctx, ax, curY, aW, aH, 24);
-                ctx.strokeStyle = th.accent; ctx.lineWidth = 3; ctx.stroke();
-              });
-              if (badgeText) {
-                ctx.font = storyFont('bold', 25);
-                const bw = Math.min(340, Math.max(156, ctx.measureText(badgeText).width + 50));
-                withSlide(ctx, animSeg(anim, 0.55, 0.46, 'dynamic'), 0, -10, W / 2, curY + aH, 0.9, () => {
-                  roundRectPath(ctx, W / 2 - bw / 2, curY + aH - 25, bw, 50, 25);
-                  ctx.fillStyle = th.accent; ctx.fill();
-                  ctx.fillStyle = th.accentInk;
-                  drawFitText(ctx, badgeText, W / 2, curY + aH + 1, bw - 22, 25, 18, 'bold', 'center');
-                });
-              }
-            } else {
-              const aW1 = 588;
-              const aW2 = innerW - aW1 - 20;
-              const ax1 = W - padX - aW1;
-              const ax2 = padX;
-              withSlide(ctx, animSeg(anim, 0.18, 0.72), 20, 0, ax1 + aW1 / 2, curY + aH / 2, 0.96, () => {
-                drawCoverImagePath(ctx, storyPhotos[0].img, () => archRectPath(ctx, ax1, curY, aW1, aH, 24), ax1, curY, aW1, aH, kbZoomA, panA, 0);
-                archRectPath(ctx, ax1, curY, aW1, aH, 24);
-                ctx.strokeStyle = th.accent; ctx.lineWidth = 3; ctx.stroke();
-              });
-              if (storyPhotos.length === 2) {
-                withSlide(ctx, animSeg(anim, 0.40, 0.65), -20, 0, ax2 + aW2 / 2, curY + aH / 2, 0.96, () => {
-                  drawCoverImagePath(ctx, storyPhotos[1].img, () => archRectPath(ctx, ax2, curY, aW2, aH, 24), ax2, curY, aW2, aH, 1 + (kbZoomA - 1) * (1 - pRatioA), -panA, 0);
-                  archRectPath(ctx, ax2, curY, aW2, aH, 24);
-                  ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2.5; ctx.stroke();
-                });
-              } else {
-                const subH = Math.round((aH - 16) / 2);
-                withSlide(ctx, animSeg(anim, 0.40, 0.65), -20, -12, ax2 + aW2 / 2, curY + subH / 2, 0.96, () => {
-                  drawCoverImage(ctx, storyPhotos[1].img, ax2, curY, aW2, subH, 22, kbZoomA * 0.98, 0, panA);
-                  roundRectPath(ctx, ax2, curY, aW2, subH, 22); ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2.5; ctx.stroke();
-                });
-                withSlide(ctx, animSeg(anim, 0.56, 0.65), -20, 12, ax2 + aW2 / 2, curY + subH + 16 + subH / 2, 0.96, () => {
-                  drawCoverImage(ctx, storyPhotos[2].img, ax2, curY + subH + 16, aW2, subH, 22, 1 + (kbZoomA - 1) * (1 - pRatioA), 0, -panA);
-                  roundRectPath(ctx, ax2, curY + subH + 16, aW2, subH, 22); ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2.5; ctx.stroke();
-                });
-              }
-              if (badgeText) {
-                ctx.font = storyFont('bold', 25);
-                const bw = Math.min(300, Math.max(140, ctx.measureText(badgeText).width + 44));
-                withSlide(ctx, animSeg(anim, 0.55, 0.46, 'dynamic'), 0, -10, ax1 + aW1 - bw / 2 - 18, curY + aH - 42, 0.9, () => {
-                  roundRectPath(ctx, ax1 + aW1 - bw - 18, curY + aH - 66, bw, 48, 24);
-                  ctx.fillStyle = th.accent; ctx.fill();
-                  ctx.fillStyle = th.accentInk;
-                  drawFitText(ctx, badgeText, ax1 + aW1 - bw / 2 - 18, curY + aH - 41, bw - 22, 25, 18, 'bold', 'center');
-                });
-              }
-            }
-            curY += aH + (badgeText && storyPhotos.length === 1 ? 44 : 24);
-
-            // Centered Editorial Title + Flanked Address
-            ctx.font = storyFont('bold', 44);
-            const aTitleLines = wrapRtlMultiLines(ctx, titleTxt, innerW - 40, 2);
-            const atTop = curY;
-            withSlide(ctx, animSeg(anim, 0.65, 0.58), 0, 20, undefined, undefined, undefined, () => {
-              let ty = atTop;
-              ctx.fillStyle = th.text;
-              ctx.textAlign = 'center';
-              if (aTitleLines.length > 1) {
-                ctx.font = storyFont('bold', 40);
-                aTitleLines.forEach((ln, li) => ctx.fillText(ln, W / 2, ty + 20 + li * 48));
-                ty += aTitleLines.length * 48 + 10;
-              } else {
-                drawFitText(ctx, titleTxt, W / 2, ty + 22, innerW - 30, 46, 30, 'bold', 'center');
-                ty += 56;
-              }
-              ctx.fillStyle = th.muted;
-              drawFitText(ctx, `📍 ${safeAddr}`, W / 2, ty + 14, innerW - 180, 27, 20, '600', 'center');
-              const addrW = Math.min(innerW - 180, ctx.measureText(`📍 ${safeAddr}`).width);
-              ctx.save();
-              ctx.globalAlpha *= 0.45;
-              ctx.strokeStyle = th.accent; ctx.lineWidth = 2;
-              const lineLen = Math.max(24, Math.min(72, (innerW - addrW) / 2 - 40));
-              if (lineLen >= 24) {
-                ctx.beginPath();
-                ctx.moveTo(W / 2 + addrW / 2 + 18, ty + 14);
-                ctx.lineTo(W / 2 + addrW / 2 + 18 + lineLen, ty + 14);
-                ctx.moveTo(W / 2 - addrW / 2 - 18, ty + 14);
-                ctx.lineTo(W / 2 - addrW / 2 - 18 - lineLen, ty + 14);
-                ctx.stroke();
-              }
-              ctx.restore();
-            });
-            curY += (aTitleLines.length > 1 ? aTitleLines.length * 48 + 10 : 56) + 52;
-          } else {
-            // No photo: Arch Sanctuary Hero Card
-            const heroW = Math.min(820, innerW);
-            const hx = Math.round((W - heroW) / 2);
-            const hH = 264;
-            withSlide(ctx, animSeg(anim, 0.25, 0.65), 0, 24, W / 2, curY + hH / 2, 0.96, () => {
-              ctx.save();
-              ctx.globalAlpha *= 0.65;
-              archRectPath(ctx, hx - 12, curY - 8, heroW + 24, hH + 16, 30);
-              ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2; ctx.stroke();
-              ctx.restore();
-              archRectPath(ctx, hx, curY, heroW, hH, 24);
-              ctx.fillStyle = th.cardBg; ctx.fill();
-              ctx.strokeStyle = th.accent; ctx.lineWidth = 2.5; ctx.stroke();
-
-              ctx.fillStyle = th.accent;
-              ctx.font = storyFont('bold', 25);
-              ctx.textAlign = 'center';
-              ctx.fillText(badgeText ? `★ ${badgeText} ★` : (isRent ? 'پیشنهاد ویژه رهن و اجاره' : 'فایل منتخب اطلس املاک'), W / 2, curY + 72);
-
-              ctx.font = storyFont('bold', 44);
-              const noPhLines = wrapRtlMultiLines(ctx, titleTxt, heroW - 84, 2);
-              ctx.fillStyle = th.text;
-              if (noPhLines.length > 1) {
-                noPhLines.forEach((ln, li) => ctx.fillText(ln, W / 2, curY + 122 + li * 48));
-              } else {
-                drawFitText(ctx, titleTxt, W / 2, curY + 136, heroW - 84, 48, 32, 'bold', 'center');
-              }
-              ctx.fillStyle = th.muted;
-              drawFitText(ctx, `📍 ${safeAddr}`, W / 2, curY + hH - 36, heroW - 100, 28, 20, '600', 'center');
-            });
-            curY += hH + 22;
-          }
-
-          const apY = curY;
-          withSlide(ctx, animSeg(anim, 0.90, 0.62), 0, 22, W / 2, apY + 95, 0.96, () => {
-            drawPriceBox(ctx, padX, apY, innerW, th, isRent ? 'شرایط رهن و اجاره' : 'قیمت کل ملک', priceMain, priceSub, anim);
-          });
-          curY += (priceSub ? 202 : 140) + 16;
-
-          if (specs.length > 0) {
-            const specRowsA = layoutStorySpecRows(specs);
-            const aCellH = 60, aGap = 10;
-            const halfW = (innerW - aGap) / 2;
-            let spIdx = 0;
-            specRowsA.forEach((rowItems, rIdx) => {
-              const by = curY + rIdx * (aCellH + aGap);
-              if (by + aCellH > footerTop - (descText ? 120 : 20)) return;
-              const isSingle = rowItems.length === 1;
-              rowItems.forEach((sp, cIdx) => {
-                const cw = isSingle ? innerW : halfW;
-                const bx = W - padX - cw - (isSingle ? 0 : cIdx * (halfW + aGap));
-                const idx = spIdx++;
-                withSlide(ctx, animSeg(anim, 1.25 + idx * 0.10, 0.48), 0, 16, bx + cw / 2, by + aCellH / 2, 0.95, () => {
-                  roundRectPath(ctx, bx, by, cw, aCellH, 20);
-                  ctx.fillStyle = th.pillBg; ctx.fill();
-                  ctx.strokeStyle = th.cardBd; ctx.lineWidth = 1.5; ctx.stroke();
-                  drawInlineSpecContent(ctx, sp, bx, by, cw, aCellH, th, false);
-                });
-              });
-            });
-            curY = Math.min(footerTop - (descText ? 110 : 20), curY + specRowsA.length * (aCellH + aGap) + 6);
-          }
-
-          if (highlights && curY + 50 < footerTop - 18) {
-            const ahlY = curY;
-            withSlide(ctx, animSeg(anim, 1.72, 0.50), 0, 14, undefined, undefined, undefined, () => {
-              ctx.fillStyle = th.accent;
-              drawFitText(ctx, `✦ ${highlights} ✦`, W / 2, ahlY + 20, innerW - 30, 24, 18, 'bold', 'center');
-            });
-            curY += 46;
-          }
-
-          const remA = footerTop - 18 - curY;
-          if (descText && remA >= 84) {
-            const fitA = fitRtlTextBlock(ctx, descText, innerW - 56, remA - 68, 27, 16, '500');
-            const fitDescH = Math.min(remA, 66 + fitA.lines.length * fitA.lineHeight + 14);
-            const descTop = curY + Math.min(18, Math.round((remA - fitDescH) / 3));
-            withSlide(ctx, animSeg(anim, 1.92, 0.65), 0, 20, undefined, undefined, undefined, () => {
-              roundRectPath(ctx, padX, descTop, innerW, fitDescH, 24);
-              ctx.fillStyle = th.cardBg; ctx.fill();
-              ctx.strokeStyle = th.cardBd; ctx.lineWidth = 1.8; ctx.stroke();
-              ctx.fillStyle = th.accent;
-              ctx.font = storyFont('bold', 24);
-              ctx.textAlign = 'center';
-              ctx.fillText('— توضیحات ملک —', W / 2, descTop + 29);
-              ctx.fillStyle = th.text;
-              ctx.font = storyFont('500', fitA.fontSize);
-              ctx.textAlign = 'right';
-              fitA.lines.forEach((ln, li) => ctx.fillText(ln, W - padX - 28, descTop + 66 + li * fitA.lineHeight));
-            });
-          }
-
-        // ==================== LAYOUT 5: BENTO MODULAR GRID ====================
-        } else if (layout === 'bento') {
-          const isLongB = descText.length > 340;
-          const isVeryLongB = descText.length > 520;
-          const bGap = 14;
-
-          if (storyPhotos.length > 0) {
-            const bPH = isVeryLongB ? 316 : (isLongB ? 360 : 418);
-            drawPhotoStage(ctx, storyPhotos, padX, curY, innerW, bPH, 26, th.cardBd, badgeText, th, anim);
-            curY += bPH + bGap;
-          }
-
-          // Bento Row: Title+Address Tile (RIGHT) + 2 Hero KPI Metric Tiles (LEFT)
-          const heroSpecs = specs.slice(0, 2);
-          const restSpecs = specs.slice(heroSpecs.length);
-          const rowH = storyPhotos.length === 0 ? 204 : 178;
-          const leftColW = heroSpecs.length === 2 ? 334 : (heroSpecs.length === 1 ? 210 : 0);
-          const titleTileW = leftColW ? innerW - leftColW - bGap : innerW;
-          const titleTileX = W - padX - titleTileW;
-
-          withSlide(ctx, animSeg(anim, 0.35, 0.62), 32, 0, titleTileX + titleTileW / 2, curY + rowH / 2, 0.96, () => {
-            roundRectPath(ctx, titleTileX, curY, titleTileW, rowH, 26);
-            ctx.fillStyle = th.cardBg; ctx.fill();
-            ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2; ctx.stroke();
-
-            let ty = curY + (storyPhotos.length === 0 ? 34 : 30);
-            if (storyPhotos.length === 0) {
-              ctx.fillStyle = th.accent;
-              ctx.font = storyFont('bold', 24);
-              ctx.textAlign = 'right';
-              ctx.fillText(badgeText ? `★ ${badgeText}` : (isRent ? 'پیشنهاد ویژه اجاره' : 'فایل ویژه فروش'), W - padX - 26, ty);
-              ty += 38;
-            }
-            ctx.fillStyle = th.text;
-            ctx.font = storyFont('bold', 38);
-            const btLines = wrapRtlMultiLines(ctx, titleTxt, titleTileW - 52, 2);
-            ctx.textAlign = 'right';
-            if (btLines.length > 1) {
-              ctx.font = storyFont('bold', 35);
-              btLines.forEach((ln, li) => ctx.fillText(ln, W - padX - 26, ty + 14 + li * 42));
-            } else {
-              drawFitText(ctx, titleTxt, W - padX - 26, ty + 20, titleTileW - 52, 40, 28, 'bold', 'right');
-            }
-            const ay = curY + rowH - 34;
-            drawStoryIcon(ctx, 'pin', W - padX - 38, ay, 24, th.accent);
-            ctx.fillStyle = th.muted;
-            drawFitText(ctx, safeAddr, W - padX - 60, ay, titleTileW - 84, 25, 19, '600', 'right');
-          });
-
-          if (heroSpecs.length > 0) {
-            const kGap = 12;
-            const kW = heroSpecs.length === 2 ? Math.floor((leftColW - kGap) / 2) : leftColW;
-            heroSpecs.forEach((sp, kIdx) => {
-              const kx = padX + (heroSpecs.length === 2 && kIdx === 0 ? kW + kGap : 0);
-              withSlide(ctx, animSeg(anim, 0.50 + kIdx * 0.15, 0.55), -20, 0, kx + kW / 2, curY + rowH / 2, 0.94, () => {
-                roundRectPath(ctx, kx, curY, kW, rowH, 26);
-                ctx.fillStyle = th.pillBg; ctx.fill();
-                ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2; ctx.stroke();
-
-                drawStoryIcon(ctx, sp.icon, kx + kW / 2, curY + Math.round(rowH * 0.25), 34, th.accent);
-                ctx.fillStyle = th.text;
-                drawFitText(ctx, sp.v, kx + kW / 2, curY + Math.round(rowH * 0.57), kW - 20, 32, 19, 'bold', 'center');
-                ctx.fillStyle = th.muted;
-                drawFitText(ctx, sp.k, kx + kW / 2, curY + Math.round(rowH * 0.82), kW - 20, 21, 16, '600', 'center');
-              });
-            });
-          }
-          curY += rowH + bGap;
-
-          const bpY = curY;
-          withSlide(ctx, animSeg(anim, 0.85, 0.62), 0, 24, W / 2, bpY + 95, 0.96, () => {
-            drawPriceBox(ctx, padX, bpY, innerW, th, isRent ? 'شرایط رهن و اجاره' : 'قیمت کل ملک', priceMain, priceSub, anim);
-          });
-          curY += (priceSub ? 202 : 140) + bGap;
-
-          if (restSpecs.length > 0) {
-            const specRowsB = layoutStorySpecRows(restSpecs);
-            const bCellH = 60, cGap = 12;
-            const halfW = (innerW - cGap) / 2;
-            let spIdx = 0;
-            specRowsB.forEach((rowItems, rIdx) => {
-              const by = curY + rIdx * (bCellH + cGap);
-              if (by + bCellH > footerTop - (descText ? 110 : 20)) return;
-              const isSingle = rowItems.length === 1;
-              rowItems.forEach((sp, cIdx) => {
-                const cw = isSingle ? innerW : halfW;
-                const bx = W - padX - cw - (isSingle ? 0 : cIdx * (halfW + cGap));
-                const idx = spIdx++;
-                withSlide(ctx, animSeg(anim, 1.20 + idx * 0.11, 0.48), 0, 16, bx + cw / 2, by + bCellH / 2, 0.95, () => {
-                  roundRectPath(ctx, bx, by, cw, bCellH, 20);
-                  ctx.fillStyle = th.pillBg; ctx.fill();
-                  ctx.strokeStyle = th.pillBd; ctx.lineWidth = 1.5; ctx.stroke();
-                  drawInlineSpecContent(ctx, sp, bx, by, cw, bCellH, th, false);
-                });
-              });
-            });
-            curY = Math.min(footerTop - (descText ? 105 : 20), curY + specRowsB.length * (bCellH + cGap) + 2);
-          }
-
-          if (highlights && curY + 52 < footerTop - 18) {
-            const bhlY = curY;
-            withSlide(ctx, animSeg(anim, 1.65, 0.50), 0, 14, undefined, undefined, undefined, () => {
-              roundRectPath(ctx, padX, bhlY, innerW, 48, 18);
-              ctx.fillStyle = th.pillBg; ctx.fill();
-              ctx.strokeStyle = th.cardBd; ctx.lineWidth = 1.5; ctx.stroke();
-              ctx.fillStyle = th.accent;
-              drawFitText(ctx, `★ ${highlights}`, W / 2, bhlY + 25, innerW - 30, 23, 18, 'bold', 'center');
-            });
-            curY += 60;
-          }
-
-          const remB = footerTop - 18 - curY;
-          if (descText && remB >= 84) {
-            const fitB = fitRtlTextBlock(ctx, descText, innerW - 60, remB - 70, 27, 16, '500');
-            const fitDescH = Math.min(remB, 68 + fitB.lines.length * fitB.lineHeight + 14);
-            const descTop = curY + Math.min(18, Math.round((remB - fitDescH) / 3));
-            withSlide(ctx, animSeg(anim, 1.88, 0.65), 0, 20, undefined, undefined, undefined, () => {
-              roundRectPath(ctx, padX, descTop, innerW, fitDescH, 26);
-              ctx.fillStyle = th.cardBg; ctx.fill();
-              ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2; ctx.stroke();
-              roundRectPath(ctx, W - padX - 10, descTop + 18, 6, fitDescH - 36, 3);
-              ctx.fillStyle = th.accent; ctx.fill();
-              ctx.fillStyle = th.accent;
-              ctx.font = storyFont('bold', 24);
-              ctx.textAlign = 'right';
-              ctx.fillText('توضیحات ملک:', W - padX - 28, descTop + 30);
-              ctx.fillStyle = th.text;
-              ctx.font = storyFont('500', fitB.fontSize);
-              fitB.lines.forEach((ln, li) => ctx.fillText(ln, W - padX - 28, descTop + 68 + li * fitB.lineHeight));
-            });
-          }
-
-        // ==================== LAYOUT 6: EDITORIAL ASYMMETRIC SPLIT ====================
-        } else if (layout === 'split') {
-          const isLongS = descText.length > 340;
-          const isVeryLongS = descText.length > 520;
-          const pRatioS = anim ? clamp01(anim.t / anim.dur) : 0;
-          const kbZoomS = anim ? 1 + (anim.preset === 'dynamic' ? 0.11 : 0.07) * pRatioS : 1.0;
-          const panS = anim ? Math.sin(pRatioS * Math.PI) * 0.4 : 0;
-          const sGap = 20;
-
-          if (storyPhotos.length > 0) {
-            const splitH = isVeryLongS ? 444 : (isLongS ? 492 : 546);
-            const leftW = 472;
-            const rightW = innerW - leftW - sGap;
-            const rightX = padX + leftW + sGap;
-
-            // Left Column: Tall Portrait Photo (+ mini thumb strip if 2-3 photos)
-            if (storyPhotos.length === 1) {
-              withSlide(ctx, animSeg(anim, 0.18, 0.72), -24, 0, padX + leftW / 2, curY + splitH / 2, 0.96, () => {
-                drawCoverImage(ctx, storyPhotos[0].img, padX, curY, leftW, splitH, 28, kbZoomS, panS, 0);
-                roundRectPath(ctx, padX, curY, leftW, splitH, 28);
-                ctx.strokeStyle = th.cardBd; ctx.lineWidth = 3; ctx.stroke();
-              });
-            } else {
-              const thStripH = 136;
-              const mainH = splitH - thStripH - 14;
-              withSlide(ctx, animSeg(anim, 0.18, 0.72), -24, 0, padX + leftW / 2, curY + mainH / 2, 0.96, () => {
-                drawCoverImage(ctx, storyPhotos[0].img, padX, curY, leftW, mainH, 26, kbZoomS, panS, 0);
-                roundRectPath(ctx, padX, curY, leftW, mainH, 26);
-                ctx.strokeStyle = th.cardBd; ctx.lineWidth = 3; ctx.stroke();
-              });
-              const extra = storyPhotos.slice(1);
-              const tW = extra.length === 1 ? leftW : Math.floor((leftW - 14) / 2);
-              extra.forEach((p, idx) => {
-                const tx = padX + idx * (tW + 14);
-                const ty = curY + mainH + 14;
-                withSlide(ctx, animSeg(anim, 0.42 + idx * 0.14, 0.55), 0, 16, tx + tW / 2, ty + thStripH / 2, 0.95, () => {
-                  drawCoverImage(ctx, p.img, tx, ty, tW, thStripH, 20, 1 + (kbZoomS - 1) * 0.5, 0, panS);
-                  roundRectPath(ctx, tx, ty, tW, thStripH, 20);
-                  ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2; ctx.stroke();
-                });
-              });
-            }
-
-            // Right Editorial Column: Accent Rule + Title + Pin + Bottom-Aligned Price Box
-            const pCardH = priceSub ? 178 : 126;
-            const pCardY = curY + splitH - pCardH;
-            const topAreaH = pCardY - curY - 18;
-
-            withSlide(ctx, animSeg(anim, 0.35, 0.62), 26, 0, undefined, undefined, undefined, () => {
-              roundRectPath(ctx, rightX + rightW - 7, curY + 8, 7, Math.max(96, Math.min(180, topAreaH - 16)), 4);
-              ctx.fillStyle = th.accent; ctx.fill();
-
-              let ry = curY + 18;
-              ctx.fillStyle = th.accent;
-              ctx.font = storyFont('bold', 24);
-              ctx.textAlign = 'right';
-              ctx.fillText(badgeText ? `★ ${badgeText}` : `${c.type || 'ملک'} منتخب`, rightX + rightW - 24, ry);
-              ry += 40;
-
-              ctx.fillStyle = th.text;
-              ctx.font = storyFont('bold', 38);
-              const sTitleLines = wrapRtlMultiLines(ctx, titleTxt, rightW - 28, 3);
-              sTitleLines.forEach((ln, li) => {
-                ctx.fillText(ln, rightX + rightW - 24, ry + 14 + li * 46);
-              });
-              ry += sTitleLines.length * 46 + 18;
-
-              if (ry + 24 < pCardY - 8) {
-                drawStoryIcon(ctx, 'pin', rightX + rightW - 34, ry + 8, 24, th.accent);
-                ctx.fillStyle = th.muted;
-                drawFitText(ctx, safeAddr, rightX + rightW - 56, ry + 8, rightW - 60, 25, 19, '600', 'right');
-              }
-            });
-
-            withSlide(ctx, animSeg(anim, 0.85, 0.62), 0, 22, rightX + rightW / 2, pCardY + pCardH / 2, 0.96, () => {
-              roundRectPath(ctx, rightX, pCardY, rightW, pCardH, 24);
-              ctx.fillStyle = th.priceBg; ctx.fill();
-              ctx.strokeStyle = th.priceBd; ctx.lineWidth = 2.5; ctx.stroke();
-
-              ctx.fillStyle = th.accent;
-              ctx.font = storyFont('bold', 24);
-              ctx.textAlign = 'center';
-              ctx.fillText(isRent ? 'شرایط رهن و اجاره' : 'قیمت کل ملک', rightX + rightW / 2, pCardY + 30);
-
-              ctx.fillStyle = th.text;
-              drawFitText(ctx, priceMain, rightX + rightW / 2, pCardY + (priceSub ? 78 : 82), rightW - 32, 44, 26, 'bold', 'center');
-
-              if (priceSub) {
-                ctx.save();
-                ctx.globalAlpha *= 0.45;
-                ctx.strokeStyle = th.priceBd; ctx.lineWidth = 1.5;
-                ctx.beginPath();
-                ctx.moveTo(rightX + 42, pCardY + 116);
-                ctx.lineTo(rightX + rightW - 42, pCardY + 116);
-                ctx.stroke();
-                ctx.restore();
-
-                ctx.save();
-                ctx.globalAlpha *= 0.9;
-                ctx.fillStyle = th.text;
-                drawFitText(ctx, priceSub, rightX + rightW / 2, pCardY + 148, rightW - 32, 26, 18, 'bold', 'center');
-                ctx.restore();
-              }
-              if (anim) {
-                const sp1 = shimmerProg(anim, 2.3, 0.95);
-                if (sp1 > 0) drawShimmer(ctx, rightX, pCardY, rightW, pCardH, 24, sp1);
-              }
-            });
-
-            curY += splitH + 20;
-          } else {
-            // No photo split: Right Title/Address/Editorial, Left Price Showcase
-            const splitH = 266;
-            const leftW = 412;
-            const rightW = innerW - leftW - sGap;
-            const rightX = padX + leftW + sGap;
-
-            withSlide(ctx, animSeg(anim, 0.25, 0.62), 26, 0, rightX + rightW / 2, curY + splitH / 2, 0.96, () => {
-              roundRectPath(ctx, rightX, curY, rightW, splitH, 26);
-              ctx.fillStyle = th.cardBg; ctx.fill();
-              ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2; ctx.stroke();
-              roundRectPath(ctx, rightX + rightW - 10, curY + 24, 6, splitH - 48, 3);
-              ctx.fillStyle = th.accent; ctx.fill();
-
-              ctx.fillStyle = th.accent;
-              ctx.font = storyFont('bold', 24);
-              ctx.textAlign = 'right';
-              ctx.fillText(badgeText ? `★ ${badgeText}` : `${c.type || 'ملک'} منتخب اطلس`, rightX + rightW - 28, curY + 40);
-
-              ctx.fillStyle = th.text;
-              ctx.font = storyFont('bold', 42);
-              const sNoLines = wrapRtlMultiLines(ctx, titleTxt, rightW - 48, 2);
-              if (sNoLines.length > 1) {
-                sNoLines.forEach((ln, li) => ctx.fillText(ln, rightX + rightW - 28, curY + 96 + li * 48));
-              } else {
-                drawFitText(ctx, titleTxt, rightX + rightW - 28, curY + 114, rightW - 48, 46, 30, 'bold', 'right');
-              }
-
-              drawStoryIcon(ctx, 'pin', rightX + rightW - 38, curY + splitH - 36, 26, th.accent);
-              ctx.fillStyle = th.muted;
-              drawFitText(ctx, safeAddr, rightX + rightW - 60, curY + splitH - 36, rightW - 82, 26, 20, '600', 'right');
-            });
-
-            withSlide(ctx, animSeg(anim, 0.50, 0.62), -26, 0, padX + leftW / 2, curY + splitH / 2, 0.96, () => {
-              roundRectPath(ctx, padX, curY, leftW, splitH, 26);
-              ctx.fillStyle = th.priceBg; ctx.fill();
-              ctx.strokeStyle = th.priceBd; ctx.lineWidth = 2.5; ctx.stroke();
-
-              ctx.fillStyle = th.accent;
-              ctx.font = storyFont('bold', 25);
-              ctx.textAlign = 'center';
-              ctx.fillText(isRent ? 'شرایط رهن و اجاره' : 'قیمت کل ملک', padX + leftW / 2, curY + 54);
-
-              ctx.fillStyle = th.text;
-              drawFitText(ctx, priceMain, padX + leftW / 2, curY + (priceSub ? 124 : 148), leftW - 36, 46, 28, 'bold', 'center');
-
-              if (priceSub) {
-                ctx.save();
-                ctx.globalAlpha *= 0.45;
-                ctx.strokeStyle = th.priceBd; ctx.lineWidth = 1.5;
-                ctx.beginPath();
-                ctx.moveTo(padX + 46, curY + 174);
-                ctx.lineTo(padX + leftW - 46, curY + 174);
-                ctx.stroke();
-                ctx.restore();
-
-                ctx.fillStyle = th.text;
-                drawFitText(ctx, priceSub, padX + leftW / 2, curY + 216, leftW - 36, 27, 19, 'bold', 'center');
-              }
-            });
-            curY += splitH + 20;
-          }
-
-          if (specs.length > 0) {
-            const specRowsS = layoutStorySpecRows(specs);
-            const sCellH = 62, cGap = 12;
-            const halfW = (innerW - cGap) / 2;
-            let spIdx = 0;
-            specRowsS.forEach((rowItems, rIdx) => {
-              const by = curY + rIdx * (sCellH + cGap);
-              if (by + sCellH > footerTop - (descText ? 110 : 20)) return;
-              const isSingle = rowItems.length === 1;
-              rowItems.forEach((sp, cIdx) => {
-                const cw = isSingle ? innerW : halfW;
-                const bx = W - padX - cw - (isSingle ? 0 : cIdx * (halfW + cGap));
-                const idx = spIdx++;
-                withSlide(ctx, animSeg(anim, 1.15 + idx * 0.11, 0.48), 0, 16, bx + cw / 2, by + sCellH / 2, 0.95, () => {
-                  roundRectPath(ctx, bx, by, cw, sCellH, 18);
-                  ctx.fillStyle = th.pillBg; ctx.fill();
-                  ctx.strokeStyle = th.pillBd; ctx.lineWidth = 1.5; ctx.stroke();
-                  drawInlineSpecContent(ctx, sp, bx, by, cw, sCellH, th, false);
-                });
-              });
-            });
-            curY = Math.min(footerTop - (descText ? 105 : 20), curY + specRowsS.length * (sCellH + cGap) + 6);
-          }
-
-          if (highlights && curY + 52 < footerTop - 18) {
-            const shlY = curY;
-            withSlide(ctx, animSeg(anim, 1.65, 0.50), 0, 14, undefined, undefined, undefined, () => {
-              roundRectPath(ctx, padX, shlY, innerW, 48, 16);
-              ctx.fillStyle = th.pillBg; ctx.fill();
-              ctx.strokeStyle = th.cardBd; ctx.lineWidth = 1.5; ctx.stroke();
-              ctx.fillStyle = th.accent;
-              drawFitText(ctx, `★ ${highlights}`, W / 2, shlY + 25, innerW - 30, 23, 18, 'bold', 'center');
-            });
-            curY += 60;
-          }
-
-          const remS = footerTop - 18 - curY;
-          if (descText && remS >= 84) {
-            const fitS = fitRtlTextBlock(ctx, descText, innerW - 60, remS - 70, 27, 16, '500');
-            const fitDescH = Math.min(remS, 68 + fitS.lines.length * fitS.lineHeight + 14);
-            const descTop = curY + Math.min(18, Math.round((remS - fitDescH) / 3));
-            withSlide(ctx, animSeg(anim, 1.88, 0.65), 0, 20, undefined, undefined, undefined, () => {
-              roundRectPath(ctx, padX, descTop, innerW, fitDescH, 24);
-              ctx.fillStyle = th.cardBg; ctx.fill();
-              ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2; ctx.stroke();
-              roundRectPath(ctx, W - padX - 10, descTop + 18, 6, fitDescH - 36, 3);
-              ctx.fillStyle = th.accent; ctx.fill();
-              ctx.fillStyle = th.accent;
-              ctx.font = storyFont('bold', 24);
-              ctx.textAlign = 'right';
-              ctx.fillText('توضیحات کامل ملک:', W - padX - 28, descTop + 30);
-              ctx.fillStyle = th.text;
-              ctx.font = storyFont('500', fitS.fontSize);
-              fitS.lines.forEach((ln, li) => ctx.fillText(ln, W - padX - 28, descTop + 68 + li * fitS.lineHeight));
-            });
-          }
-
-        // ==================== LAYOUT 7: MINIMALIST LUXURY POSTER ====================
-        } else if (layout === 'minimal') {
-          const isLongN = descText.length > 340;
-          const isVeryLongN = descText.length > 520;
-
-          // Fine top architectural rule
-          const ruleSeg = animSeg(anim, 0.12, 0.55);
-          ctx.fillStyle = th.accent;
-          const ruleLen = innerW * clamp01(ruleSeg.p);
-          ctx.fillRect(W - padX - ruleLen, curY, ruleLen, 2.5);
-          curY += 22;
-
-          ctx.font = storyFont('bold', 50);
-          const nTitleLines = wrapRtlMultiLines(ctx, titleTxt, innerW, 2);
-          const nTop = curY;
-          withSlide(ctx, animSeg(anim, 0.22, 0.60), 36, 0, undefined, undefined, undefined, () => {
-            let ny = nTop;
-            ctx.fillStyle = th.accent;
-            ctx.font = storyFont('bold', 24);
-            ctx.textAlign = 'right';
-            ctx.fillText(`● ${c.type || 'فایل'} اختصاصی اطلس`, W - padX, ny + 8);
-            ny += 42;
-
-            ctx.fillStyle = th.text;
-            if (nTitleLines.length > 1) {
-              ctx.font = storyFont('bold', 45);
-              nTitleLines.forEach((ln, li) => ctx.fillText(ln, W - padX, ny + 18 + li * 50));
-              ny += nTitleLines.length * 50 + 12;
-            } else {
-              drawFitText(ctx, titleTxt, W - padX, ny + 22, innerW, 52, 34, 'bold', 'right');
-              ny += 66;
-            }
-            drawStoryIcon(ctx, 'pin', W - padX - 13, ny + 6, 27, th.accent);
-            ctx.fillStyle = th.muted;
-            drawFitText(ctx, safeAddr, W - padX - 38, ny + 6, innerW - 46, 29, 21, '600', 'right');
-          });
-          curY += 42 + (nTitleLines.length > 1 ? nTitleLines.length * 50 + 12 : 66) + 38;
-
-          if (storyPhotos.length > 0) {
-            const nPH = isVeryLongN ? 312 : (isLongN ? 356 : 422);
-            drawPhotoStage(ctx, storyPhotos, padX, curY, innerW, nPH, 12, th.cardBd, badgeText, th, anim);
-            curY += nPH + 24;
-          }
-
-          // Borderless Editorial Price Strip (top + bottom fine hairline rules)
-          const pStripH = priceSub ? 154 : 108;
-          const pStripY = curY;
-          withSlide(ctx, animSeg(anim, 0.85, 0.60), 0, 20, undefined, undefined, undefined, () => {
-            ctx.save();
-            ctx.globalAlpha *= 0.65;
-            ctx.fillStyle = th.cardBd;
-            ctx.fillRect(padX, pStripY, innerW, 1.5);
-            ctx.fillRect(padX, pStripY + pStripH, innerW, 1.5);
-            ctx.restore();
-
-            ctx.fillStyle = th.accent;
-            ctx.fillRect(W - padX - 6, pStripY + 18, 6, pStripH - 36);
-
-            ctx.fillStyle = th.accent;
-            ctx.font = storyFont('bold', 25);
-            ctx.textAlign = 'right';
-            ctx.fillText(isRent ? 'شرایط رهن و اجاره' : 'ارزش کل ملک', W - padX - 24, pStripY + 34);
-
-            ctx.fillStyle = th.text;
-            drawFitText(ctx, priceMain, W - padX - 24, pStripY + (priceSub ? 82 : 74), innerW - 48, 52, 32, 'bold', 'right');
-
-            if (priceSub) {
-              ctx.save();
-              ctx.globalAlpha *= 0.90;
-              ctx.fillStyle = th.text;
-              drawFitText(ctx, priceSub, W - padX - 24, pStripY + 128, innerW - 48, 30, 21, 'bold', 'right');
-              ctx.restore();
-            }
-          });
-          curY += pStripH + 18;
-
-          // Open Hairline Spec Grid (no heavy pill boxes)
-          if (specs.length > 0) {
-            const specRowsN = layoutStorySpecRows(specs);
-            const nRowH = 58;
-            const halfW = innerW / 2;
-            let spIdx = 0;
-            specRowsN.forEach((rowItems, rIdx) => {
-              const by = curY + rIdx * nRowH;
-              if (by + nRowH > footerTop - (descText ? 110 : 20)) return;
-              const isSingle = rowItems.length === 1;
-              rowItems.forEach((sp, cIdx) => {
-                const cw = isSingle ? innerW : halfW;
-                const bx = W - padX - cw - (isSingle ? 0 : cIdx * halfW);
-                const idx = spIdx++;
-                withSlide(ctx, animSeg(anim, 1.20 + idx * 0.10, 0.48), 0, 12, undefined, undefined, undefined, () => {
-                  drawInlineSpecContent(ctx, sp, bx, by, cw, nRowH, th, true);
-                  ctx.save();
-                  ctx.globalAlpha *= 0.42;
-                  ctx.fillStyle = th.cardBd;
-                  ctx.fillRect(bx + 12, by + nRowH - 1.5, cw - 24, 1.5);
-                  ctx.restore();
-                });
-              });
-            });
-            curY = Math.min(footerTop - (descText ? 105 : 20), curY + specRowsN.length * nRowH + 12);
-          }
-
-          if (highlights && curY + 48 < footerTop - 18) {
-            const nhlY = curY;
-            withSlide(ctx, animSeg(anim, 1.65, 0.50), 0, 12, undefined, undefined, undefined, () => {
-              ctx.fillStyle = th.accent;
-              drawFitText(ctx, `✦ ${highlights}`, W - padX, nhlY + 20, innerW, 25, 19, 'bold', 'right');
-            });
-            curY += 46;
-          }
-
-          // Unboxed Editorial Quote Description with Clean Vertical Accent Line
-          const remN = footerTop - 22 - curY;
-          if (descText && remN >= 76) {
-            const fitN = fitRtlTextBlock(ctx, descText, innerW - 36, remN - 44, 28, 16, '500');
-            const blockH = Math.min(remN, 42 + fitN.lines.length * fitN.lineHeight);
-            const descTop = curY + Math.min(22, Math.round((remN - blockH) / 3));
-            withSlide(ctx, animSeg(anim, 1.88, 0.65), 0, 18, undefined, undefined, undefined, () => {
-              ctx.fillStyle = th.accent;
-              ctx.fillRect(W - padX - 4, descTop + 6, 4, blockH - 12);
-              ctx.fillStyle = th.accent;
-              ctx.font = storyFont('bold', 24);
-              ctx.textAlign = 'right';
-              ctx.fillText('توضیحات:', W - padX - 22, descTop + 14);
-              ctx.fillStyle = th.text;
-              ctx.font = storyFont('500', fitN.fontSize);
-              fitN.lines.forEach((ln, li) => ctx.fillText(ln, W - padX - 22, descTop + 48 + li * fitN.lineHeight));
             });
           }
         }
