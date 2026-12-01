@@ -4004,6 +4004,19 @@
           return '';
         };
 
+        // «رهن»/«اجاره» must never fuzzy-match the «رهن و اجاره - آپارتمان» value
+        // sitting in the «نوع معامله» column, so match those headers only exactly.
+        const pickHeaderOnly = (...keys) => {
+          const direct = pickExact(...keys);
+          if (direct) return direct;
+          const wanted = keys.map(normHeader).filter(Boolean);
+          for (const w of wanted) {
+            const f = fuzzy.find((f) => f.key === w);
+            if (f && cleanText(f.val)) return cleanText(f.val);
+          }
+          return '';
+        };
+
         // 1) exact header, 2) header that CONTAINS one of the aliases, 3) header contained BY an alias
         const pick = (...keys) => {
           const hit = pickExact(...keys);
@@ -4020,17 +4033,25 @@
           return '';
         };
 
-        let kind = pick('نوع مشتری', 'نوع', 'kind', 'customerType', 'گروه مشتری', 'دسته');
-        if (!CUST_KINDS.includes(kind)) {
-          if (/فروشنده|مالک|موجر/.test(kind) && /موجر/.test(kind)) kind = 'موجر';
-          else if (/فروشنده|مالک/.test(kind)) kind = 'فروشنده';
-          else if (/مستأجر|اجاره/.test(kind)) kind = 'مستأجر';
-          else if (/خریدار|خرید/.test(kind)) kind = 'خریدار';
+        // «نوع معامله» in this sheet holds things like «رهن و اجاره - آپارتمان»
+        // or «فروش - ویلا», so the kind is derived from keywords, not an exact match.
+        const rawKind = pick(
+          'نوع مشتری', 'نوع معامله', 'نوع', 'kind', 'customerType',
+          'گروه مشتری', 'دسته', 'نوع درخواست', 'درخواست'
+        );
+        let kind = CUST_KINDS.includes(rawKind) ? rawKind : '';
+        if (!kind) {
+          const isRent = /رهن|اجاره|رنت|اجارهای/.test(rawKind);
+          const isSale = /فروش|خرید/.test(rawKind);
+          if (/موجر/.test(rawKind)) kind = 'موجر';
+          else if (isRent) kind = 'مستأجر';
+          else if (/فروشنده|مالک/.test(rawKind)) kind = 'فروشنده';
+          else if (isSale) kind = 'خریدار';
           else kind = 'خریدار';
         }
 
         const name = pick(
-          'نام', 'نام مشتری', 'نام و نام خانوادگی', 'name',
+          'یوزرنیم', 'نام', 'نام مشتری', 'نام و نام خانوادگی', 'name',
           'اسم', 'اسم مشتری', 'نام کوتاه', 'نام خریدار', 'نام متقاضی', 'fullname'
         ).slice(0, 60);
         if (name && (CUST_KINDS.includes(name) || CUST_STATUSES.includes(name))) {
@@ -4041,15 +4062,40 @@
           'شماره تماس', 'موبایل', 'تلفن', 'شماره', 'phone',
           'شماره موبایل', 'تلفن همراه', 'همراه', 'موبایل مشتری', 'شماره تماس مشتری', 'tel'
         ));
-        const area = pick('منطقه', 'محله', 'منطقه موردنظر', 'آدرس', 'area', 'بازار', 'موقعیت', 'منطقه ای').slice(0, 60);
-        const budget = pick('بودجه', 'بودجه خرید', 'قیمت درخواستی', 'اجاره درخواستی', 'budget', 'سقف بودجه', 'مبلغ', 'سرمایه').slice(0, 40);
+        const area = pick(
+          'محدوده', 'منطقه', 'محله', 'منطقه موردنظر', 'آدرس', 'area',
+          'بازار', 'موقعیت', 'منطقه ای', 'ناحیه'
+        ).slice(0, 60);
+        // This sheet splits the money into بودجه / رهن / اجاره columns; show them together.
+        const budgetMain = pickHeaderOnly(
+          'بودجه', 'بودجه خرید', 'سقف بودجه', 'مبلغ', 'سرمایه', 'بودجه کل',
+          'قیمت درخواستی', 'اجاره درخواستی', 'بودجه موردنظر'
+        );
+        const deposit = pickHeaderOnly('رهن', 'ودیعه', 'رهن کامل', 'پیش‌پرداخت', 'پیش پرداخت');
+        const rent = pickHeaderOnly('اجاره', 'اجاره ماهانه', 'اجاره‌بها', 'کرایه', 'اجاره بها');
+        const rentParts = [deposit ? `رهن ${deposit}` : '', rent ? `اجاره ${rent}` : ''].filter(Boolean).join(' · ');
+        const budget = [budgetMain, rentParts].filter((x) => cleanText(x)).join(' · ').slice(0, 90);
         const wantArea = toAsciiDigits(pick('متراژ موردنظر', 'متراژ', 'wantArea', 'متراژ درخواستی', 'ابعاد')).slice(0, 12);
         const wantRooms = toAsciiDigits(pick('تعداد خواب', 'خواب', 'wantRooms', 'اتاق', 'تعداد اتاق')).slice(0, 10);
-        const lastCall = toAsciiDigits(pick('آخرین تماس', 'تاریخ تماس', 'lastCall', 'تماس', 'تاریخ آخرین تماس')).slice(0, 16);
-        let status = pick('وضعیت', 'وضعیت پیگیری', 'status', 'وضعیت مشتری', 'مرحله');
-        if (!CUST_STATUSES.includes(status)) status = CUST_STATUSES[0];
-        const note = pick('یادداشت', 'توضیحات', 'note', 'شرح', 'متن', 'پیگیری', 'گزارش').slice(0, 400);
-        const codeRef = toAsciiDigits(pick('کد فایل', 'کد ملک', 'کد', 'cardCode', 'کد فایل مرتبط', 'شماره فایل')).slice(0, 20);
+
+        const statusRaw = pick('وضعیت پیگیری', 'وضعیت مشتری', 'مرحله', 'وضعیت', 'status');
+        let status = CUST_STATUSES.includes(statusRaw) ? statusRaw : '';
+        if (!status) {
+          if (/تماس گرفته|تماس شد/.test(statusRaw)) status = 'تماس گرفته شد';
+          else if (/بازدید/.test(statusRaw)) status = 'قرار بازدید';
+          else if (/معامله|انجام|بسته/.test(statusRaw)) status = 'معامله شد';
+          else if (/منتفی|منصرف|لغو/.test(statusRaw)) status = 'منصرف شد';
+          else status = CUST_STATUSES[0];
+        }
+        // «فعال / غیرفعال» is the customer's activity flag, kept in the note line.
+        const activeFlag = pick('وضعیت', 'وضع فعالیت', 'active');
+        const lastFollow = toAsciiDigits(pick('آخرین پیگیری', 'آخرین تماس', 'تاریخ تماس', 'lastCall')).slice(0, 16);
+        const lastCall = lastFollow;
+        let note = pick('یادداشت', 'توضیحات', 'note', 'شرح', 'متن', 'پیگیری', 'گزارش').slice(0, 400);
+        if (activeFlag && !/فعال/.test(note)) note = `${activeFlag}${note ? ' · ' + note : ''}`.slice(0, 400);
+        const codeRef = toAsciiDigits(pick(
+          'آخرین فایل', 'کد فایل', 'کد ملک', 'کد', 'cardCode', 'کد فایل مرتبط', 'شماره فایل'
+        )).slice(0, 20);
 
         if (!nameClean && !phone) return null;
 
