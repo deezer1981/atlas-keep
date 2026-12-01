@@ -170,6 +170,33 @@
 
     /* Filters */
     .filters-shell { max-width: 960px; margin: 2px auto 0; padding: 0 12px; }
+
+    .sort-shell {
+      max-width: 960px; margin: 4px auto 0; padding: 0 12px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .sort-shell .sort-label {
+      font-size: 11.5px; font-weight: 800; color: var(--text-2);
+      flex: 0 0 auto; letter-spacing: .2px;
+    }
+    .sort-shell .sort-chips {
+      display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
+      padding: 2px 0; flex: 1 1 auto; -webkit-overflow-scrolling: touch;
+    }
+    .sort-shell .sort-chips::-webkit-scrollbar { display: none; }
+    .sort-shell .sort-chip {
+      flex: 0 0 auto; border: 1px solid var(--border-2); background: var(--surface);
+      color: var(--text-2); border-radius: 999px; padding: 5px 11px;
+      font-size: 11.5px; font-weight: 700; font-family: inherit; cursor: pointer;
+      transition: all .15s ease; white-space: nowrap;
+    }
+    .sort-shell .sort-chip:hover { border-color: var(--accent); color: var(--text); }
+    .sort-shell .sort-chip.on {
+      background: var(--accent); border-color: var(--accent);
+      color: #1f1300; font-weight: 800;
+    }
+    .custom-scope .sort-shell { padding: 0; margin: 8px 0 0; }
+    [data-theme="dark"] .sort-shell .sort-chip.on { color: #201400; }
     .chip-row {
       display: flex; align-items: center; gap: 6px;
       overflow-x: auto; scrollbar-width: none; padding: 4px 0;
@@ -471,10 +498,13 @@
       font-size: 15px; font-weight: 800; color: #1a1206;
       background: linear-gradient(135deg, #fcd34d, #f59e0b);
     }
-    .cust-name-wrap { flex: 1; min-width: 0; }
+    .cust-name-wrap { flex: 1 1 0; min-width: 0; max-width: 100%; overflow: hidden; }
     .cust-name {
       font-size: 14.5px; font-weight: 800; color: var(--text);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      line-height: 1.5;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+      overflow: hidden; overflow-wrap: anywhere; word-break: break-word;
+      max-width: 100%;
     }
     .cust-name-wrap { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
     .cust-phone-line {
@@ -595,6 +625,111 @@
       display: flex; flex-direction: column; gap: 9px;
       background: rgba(128,128,128,0.05);
     }
+
+    /* ---- Full-screen preview (first tap on any card) ---- */
+    .preview-sheet {
+      position: fixed; inset: 0; z-index: 80;
+      background: var(--bg);
+      display: none; flex-direction: column;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .preview-sheet.open { display: flex; }
+    body.pv-open { overflow: hidden; }
+    /* the whole app chrome fades away while the preview is open */
+    body.pv-open .topbar-wrap,
+    body.pv-open .filters-shell,
+    body.pv-open .sort-shell,
+    body.pv-open .cust-toolbar,
+    body.pv-open .cust-tabs,
+    body.pv-open .main,
+    body.pv-open .fab {
+      opacity: 0; pointer-events: none; transition: opacity .16s ease;
+    }
+
+    .pv-head {
+      position: sticky; top: 0; z-index: 2;
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 14px; padding-top: max(12px, env(safe-area-inset-top));
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .pv-head-main { flex: 1 1 0; min-width: 0; }
+    .pv-title {
+      font-size: 16px; font-weight: 800; color: var(--text); line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+    .pv-sub { font-size: 12px; font-weight: 700; color: var(--text-2); margin-top: 2px; }
+    .pv-actions { display: flex; align-items: center; gap: 7px; flex: 0 0 auto; }
+    .pv-btn {
+      border: 1px solid var(--border-2); background: var(--surface);
+      color: var(--text); border-radius: 11px; font-family: inherit;
+      font-size: 12.5px; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      transition: all .15s ease;
+    }
+    .pv-btn-edit { padding: 8px 12px; }
+    .pv-btn-edit:hover { border-color: var(--accent); color: var(--accent); }
+    .pv-btn-close { width: 38px; height: 38px; }
+
+    .pv-body {
+      flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      padding: 14px 14px 28px; display: flex; flex-direction: column; gap: 12px;
+      max-width: 720px; width: 100%; margin: 0 auto;
+    }
+    .pv-sec {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 12px 13px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .pv-sec-h {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 12.5px; font-weight: 800; color: var(--text-2);
+      padding-bottom: 6px; border-bottom: 1px solid var(--border);
+    }
+    .pv-row {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      gap: 12px; font-size: 13.5px; line-height: 1.75;
+    }
+    .pv-row .k { color: var(--text-2); font-weight: 700; flex: 0 0 auto; }
+    .pv-row .v {
+      color: var(--text); font-weight: 800; text-align: left; direction: rtl;
+      overflow-wrap: anywhere; flex: 1 1 auto;
+    }
+    .pv-row .v.mono { font-variant-numeric: tabular-nums; }
+    .pv-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pv-chip {
+      font-size: 12px; font-weight: 700; border-radius: 999px;
+      padding: 4px 10px; background: rgba(128,128,128,.14); color: var(--text-2);
+      direction: rtl; unicode-bidi: isolate; white-space: nowrap;
+    }
+    .pv-chip.yes { background: rgba(16,185,129,.16); color: #047857; }
+    .pv-chip.no  { background: rgba(239,68,68,.13); color: #b91c1c; }
+    [data-theme="dark"] .pv-chip.yes { color: #6ee7b7; }
+    [data-theme="dark"] .pv-chip.no { color: #fca5a5; }
+    .pv-price {
+      font-size: 19px; font-weight: 800; color: var(--text);
+      font-variant-numeric: tabular-nums; line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+    .pv-desc {
+      font-size: 13.5px; line-height: 1.95; color: var(--text);
+      white-space: pre-wrap; overflow-wrap: anywhere;
+    }
+    .pv-call {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      border: 0; border-radius: 12px; padding: 11px 16px; width: 100%;
+      background: var(--accent); color: #201400;
+      font-family: inherit; font-size: 14px; font-weight: 800; cursor: pointer;
+      text-decoration: none; font-variant-numeric: tabular-nums;
+    }
+    .pv-linkbtn {
+      display: flex; align-items: center; gap: 8px; width: 100%;
+      border: 1px solid var(--border-2); background: rgba(128,128,128,.07);
+      border-radius: 12px; padding: 10px 12px; cursor: pointer;
+      font-family: inherit; font-size: 13px; font-weight: 800; color: var(--text);
+      text-align: right;
+    }
+    .pv-linkbtn:hover { border-color: var(--accent); }
 
     /* Form Controls */
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
@@ -855,6 +990,10 @@
       <div class="chip-row" id="statusFilterRow"></div>
       <div class="chip-row" id="typeFilterRow"></div>
       <div class="chip-row" id="priceFilterRow"></div>
+      <div class="sort-shell" id="cardSortBar">
+        <span class="sort-label">ترتیب</span>
+        <div class="sort-chips" id="cardSortChips"></div>
+      </div>
     </div>
   </header>
 
@@ -898,6 +1037,10 @@
           <input id="custSearchInput" class="search-input" type="search" placeholder="جستجو در نام، شماره، منطقه، بودجه..." autocomplete="off" />
         </form>
       </div>
+    </div>
+    <div class="sort-shell" id="custSortBar">
+      <span class="sort-label">ترتیب</span>
+      <div class="sort-chips" id="custSortChips"></div>
     </div>
     <div class="cust-tabs" id="custKindTabs"></div>
     <div id="custStatusLine" class="status-line hidden" style="margin-top:10px;">
@@ -1031,6 +1174,22 @@
   </button>
 
   <!-- Card Editor / Viewer Modal -->
+  <div id="previewSheet" class="preview-sheet" role="dialog" aria-modal="true" aria-label="پیش‌نمایش کارت">
+    <div class="pv-head">
+      <div class="pv-head-main">
+        <div class="pv-title" id="pvTitle"></div>
+        <div class="pv-sub" id="pvSubtitle"></div>
+      </div>
+      <div class="pv-actions">
+        <button type="button" id="pvEditBtn" class="pv-btn pv-btn-edit" title="ویرایش">✏️ ویرایش</button>
+        <button type="button" id="pvCloseBtn" class="pv-btn pv-btn-close" title="بستن" aria-label="بستن">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="pv-body" id="pvBody"></div>
+  </div>
+
   <div id="cardModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card" id="cardModalBox">
       <div class="modal-head">
@@ -1695,6 +1854,8 @@
         storySite: '',
         storyYoutube: '',
         sheetDocUrl: '',
+        cardSort: 'new',
+        custSort: 'new',
         storySpecs: null,      // 8 editable slots: { icon, k, v } — null = auto build
         storySpecSlot: 0,      // which slot the editor is showing
         sheetSyncUrl: '',
@@ -2231,12 +2392,414 @@
         return 2;
       }
 
+      // ---- Sorting (shared by property cards and customers) ----
+      // Turns «تا ۶۰۰ میلیون», «بالای ۱۰ میلیون», «۳ میلیارد», «800,000,000» …
+      // into one comparable number (in millions) so price sorting is stable.
+      function parseMoneyToMillions(raw) {
+        let t = toAsciiDigits(cleanText(raw)).replace(/٫/g, '.').replace(/[٬،]/g, ',');
+        if (!t) return null;
+        const mil = t.match(/([\d.,]+)\s*(میلیارد|میلیون|هزار)/);
+        if (!mil) {
+          const bare = t.replace(/[^\d.]/g, '');
+          if (!bare) return null;
+          const n = parseFloat(bare);
+          if (!Number.isFinite(n) || n <= 0) return null;
+          // a bare number above 10,000 is tomans → convert to millions
+          return n >= 10000 ? n / 1000000 : n;
+        }
+        let numTxt = mil[1];
+        while (/(\d),(\d{3})(?!\d)/.test(numTxt)) numTxt = numTxt.replace(/(\d),(\d{3})(?!\d)/g, '$1$2');
+        numTxt = numTxt.replace(/,/g, '');
+        const m = numTxt.match(/(\d+(?:\.\d+)?)/);
+        if (!m) return null;
+        const v = parseFloat(m[1]);
+        if (!Number.isFinite(v)) return null;
+        const unit = mil[2];
+        if (unit === 'میلیارد') return v * 1000;
+        if (unit === 'هزار') return v / 1000;
+        return v; // میلیون
+      }
+
+      // Price used for sorting: for رهن و اجاره the deposit (رهن = priceMain).
+      function cardSortPrice(c) {
+        if (!c) return null;
+        const main = parseMoneyToMillions(c.priceMain);
+        if (main != null) return main;
+        if (c.deal === 'رهن و اجاره') return parseMoneyToMillions(c.priceSub);
+        return null;
+      }
+
+      const CARD_SORTS = [
+        { id: 'new', label: 'جدیدترین' },
+        { id: 'old', label: 'قدیمی‌ترین' },
+        { id: 'codeAsc', label: 'کد ↑' },
+        { id: 'codeDesc', label: 'کد ↓' },
+        { id: 'priceAsc', label: 'قیمت ↑' },
+        { id: 'priceDesc', label: 'قیمت ↓' },
+        { id: 'areaAsc', label: 'متراژ ↑' },
+        { id: 'areaDesc', label: 'متراژ ↓' },
+        { id: 'roomsAsc', label: 'خواب ↑' },
+        { id: 'roomsDesc', label: 'خواب ↓' },
+        { id: 'floorAsc', label: 'طبقه ↑' },
+        { id: 'floorDesc', label: 'طبقه ↓' },
+        { id: 'parking', label: 'پارکینگ‌دار اول' },
+        { id: 'docs', label: 'سنددار اول' }
+      ];
+
+      // Only these count as داشتن سند; قولنامه / وکالت / «به شرط سند» do NOT.
+      const NON_DEED_RE = /قولنامه|وکالت|به\s*شرط/;
+      function hasDeed(c) {
+        const d = cleanText(c && c.docs).replace(/\u200c/g, ' ');
+        if (!d) return false;
+        if (NON_DEED_RE.test(d)) return false;
+        return /سند/.test(d);
+      }
+
+      function cardNum(v) {
+        const t = toAsciiDigits(cleanText(v)).replace(/[^\d.]/g, '');
+        const n = parseFloat(t);
+        return Number.isFinite(n) ? n : null;
+      }
+
+      // «همکف» = 0, numbers as-is, «بام»/«آخر» sorted last.
+      function cardFloor(v) {
+        const t = toAsciiDigits(cleanText(v));
+        if (!t) return null;
+        if (/زیر\s*زمین/.test(t)) return -1;
+        if (/همکف/.test(t)) return 0;
+        const n = cardNum(t);
+        if (n != null) return n;
+        if (/بام|آخر|روف/.test(t)) return 9999;
+        return null; // نامعلوم
+      }
+
+      // p: 0 = دارد, 1 = ندارد/خالی … used for «دارد اول» sorts
+      function cardHas(c, field) {
+        return /دارد/.test(cleanText(c && c[field])) && !/ندارد/.test(cleanText(c && c[field])) ? 0 : 1;
+      }
+
+      function cmpNum(a, b, asc) {
+        if (a == null && b == null) return 0;
+        if (a == null) return 1;
+        if (b == null) return -1;
+        return asc ? a - b : b - a;
+      }
+
+      const CUST_SORTS = [
+        { id: 'new', label: 'جدیدترین' },
+        { id: 'old', label: 'قدیمی‌ترین' },
+        { id: 'name', label: 'نام (الفبا)' },
+        { id: 'kind', label: 'نوع مشتری' },
+        { id: 'callNew', label: 'آخرین تماس ⁺' },
+        { id: 'callOld', label: 'آخرین تماس ⁻' },
+        { id: 'active', label: 'فعال‌ها اول' }
+      ];
+
+      function cmpMoney(a, b, asc) {
+        const x = a.price, y = b.price;
+        if (x == null && y == null) return 0;
+        if (x == null) return 1; // unknown prices always sink to the bottom
+        if (y == null) return -1;
+        return asc ? x - y : y - x;
+      }
+
       function sortCards(arr) {
-        return [...arr].sort((a, b) => {
+        const mode = prefs.cardSort || 'new';
+        const list = [...arr];
+        const byNew = (a, b) => {
           const ca = Number(a.createdAt || 0);
           const cb = Number(b.createdAt || 0);
           if (cb !== ca) return cb - ca;
           return (Number(b.code) || 0) - (Number(a.code) || 0);
+        };
+        switch (mode) {
+          case 'old':
+            list.sort((a, b) => -byNew(a, b));
+            break;
+          case 'codeAsc':
+            list.sort((a, b) => (Number(a.code) || 1e15) - (Number(b.code) || 1e15));
+            break;
+          case 'codeDesc':
+            list.sort((a, b) => (Number(b.code) || 0) - (Number(a.code) || 0));
+            break;
+          case 'priceAsc':
+            list.sort((a, b) => cmpMoney({ price: cardSortPrice(a) }, { price: cardSortPrice(b) }, true) || byNew(a, b));
+            break;
+          case 'priceDesc':
+            list.sort((a, b) => cmpMoney({ price: cardSortPrice(a) }, { price: cardSortPrice(b) }, false) || byNew(a, b));
+            break;
+          case 'areaAsc':
+            list.sort((a, b) => cmpNum(cardNum(a.area), cardNum(b.area), true) || byNew(a, b));
+            break;
+          case 'areaDesc':
+            list.sort((a, b) => cmpNum(cardNum(a.area), cardNum(b.area), false) || byNew(a, b));
+            break;
+          case 'roomsAsc':
+            list.sort((a, b) => cmpNum(cardNum(a.rooms), cardNum(b.rooms), true) || byNew(a, b));
+            break;
+          case 'roomsDesc':
+            list.sort((a, b) => cmpNum(cardNum(a.rooms), cardNum(b.rooms), false) || byNew(a, b));
+            break;
+          case 'floorAsc':
+            list.sort((a, b) => cmpNum(cardFloor(a.floor), cardFloor(b.floor), true) || byNew(a, b));
+            break;
+          case 'floorDesc':
+            list.sort((a, b) => cmpNum(cardFloor(a.floor), cardFloor(b.floor), false) || byNew(a, b));
+            break;
+          case 'parking':
+            list.sort((a, b) => cardHas(a, 'parking') - cardHas(b, 'parking') || byNew(a, b));
+            break;
+          case 'docs':
+            list.sort((a, b) => (hasDeed(a) ? 0 : 1) - (hasDeed(b) ? 0 : 1) || byNew(a, b));
+            break;
+          default:
+            list.sort(byNew);
+        }
+        return list;
+      }
+
+      // Persian-aware comparison for names (ي/ك variants, ZWNJ, digits).
+      function faCompare(a, b) {
+        return cleanText(a).replace(/\u200c/g, ' ').localeCompare(cleanText(b).replace(/\u200c/g, ' '), 'fa');
+      }
+
+      function custTime(c) {
+        const t = Number(c && c.createdAt);
+        return Number.isFinite(t) ? t : 0;
+      }
+
+      function custLastCall(c) {
+        const raw = toAsciiDigits(cleanText(c && c.lastCall)).replace(/[^\d/]/g, '');
+        if (!raw) return null;
+        const parts = raw.split('/').map(Number);
+        if (parts.length < 3 || parts.some((n) => !Number.isFinite(n))) return null;
+        // Jalali → comparable key: YYYYMMDDHHMM
+        return parts[0] * 100000000 + parts[1] * 1000000 + parts[2] * 10000 + (parts[3] || 0) * 100 + (parts[4] || 0);
+      }
+
+      function sortCustomers(arr) {
+        const mode = prefs.custSort || 'new';
+        const list = [...arr];
+        const byNew = (a, b) => custTime(b) - custTime(a);
+        switch (mode) {
+          case 'old':
+            list.sort((a, b) => custTime(a) - custTime(b));
+            break;
+          case 'name':
+            list.sort((a, b) => faCompare(a.name, b.name) || byNew(a, b));
+            break;
+          case 'kind':
+            list.sort((a, b) => CUST_KINDS.indexOf(a.kind) - CUST_KINDS.indexOf(b.kind) || faCompare(a.name, b.name));
+            break;
+          case 'callNew':
+          case 'callOld': {
+            const asc = mode === 'callOld';
+            list.sort((a, b) => {
+              const x = custLastCall(a);
+              const y = custLastCall(b);
+              if (x == null && y == null) return byNew(a, b);
+              if (x == null) return 1;
+              if (y == null) return -1;
+              return asc ? x - y : y - x;
+            });
+            break;
+          }
+          case 'active':
+            list.sort((a, b) => {
+              const isOff = (c) => /غیر\s*فعال/.test(cleanText(c.note)) || /منصرف|منتفی/.test(cleanText(c.status));
+              const ax = isOff(a) ? 1 : 0;
+              const bx = isOff(b) ? 1 : 0;
+              return ax - bx || byNew(a, b);
+            });
+            break;
+          default:
+            list.sort(byNew);
+        }
+        return list;
+      }
+
+      // ---- Full-screen preview (first tap on a card) ----
+      let pvState = { kind: null, id: null };
+
+      function pvOpenSheet() {
+        const sheet = $('previewSheet');
+        if (!sheet) return;
+        sheet.classList.add('open');
+        sheet.scrollTop = 0;
+        $('pvBody').scrollTop = 0;
+        document.body.classList.add('pv-open');
+      }
+
+      function pvCloseSheet() {
+        const sheet = $('previewSheet');
+        if (!sheet) return;
+        sheet.classList.remove('open');
+        document.body.classList.remove('pv-open');
+        pvState = { kind: null, id: null };
+      }
+
+      function pvRow(k, v, cls) {
+        if (!cleanText(v)) return '';
+        return `<div class="pv-row"><span class="k">${escHtml(k)}</span><span class="v${cls ? ' ' + cls : ''}">${escHtml(v)}</span></div>`;
+      }
+
+      function pvSec(title, icon, inner) {
+        if (!cleanText(inner)) return '';
+        return `<section class="pv-sec">
+          <div class="pv-sec-h"><span>${icon}</span><span>${escHtml(title)}</span></div>
+          ${inner}
+        </section>`;
+      }
+
+      function pvFlagChips(card) {
+        const items = [
+          { label: 'پارکینگ', on: cardHas(card, 'parking') === 0 },
+          { label: 'آسانسور', on: /دارد/.test(cleanText(card.elevator)) && !/ندارد/.test(cleanText(card.elevator)) },
+          { label: 'انبار', on: /دارد/.test(cleanText(card.storage)) && !/ندارد/.test(cleanText(card.storage)) }
+        ];
+        return items.map((it) => `<span class="pv-chip ${it.on ? 'yes' : 'no'}">${it.on ? '✓' : '✗'} ${it.label}</span>`).join('');
+      }
+
+      function showCardPreview(cardId) {
+        const c = cards.find((x) => x.id === cardId);
+        if (!c) return;
+        pvState = { kind: 'card', id: cardId };
+        const isRent = c.deal === 'رهن و اجاره';
+
+        $('pvTitle').textContent = c.address && cleanText(c.address) ? cleanText(c.address) : (c.type ? `فایل ${c.type}` : 'کارت ملک');
+        $('pvSubtitle').textContent = [
+          c.code ? `کد ${toFaDigits(cleanText(c.code))}` : '',
+          c.deal || '',
+          c.type || ''
+        ].filter(Boolean).join(' · ');
+
+        const priceLines = [];
+        const faMoney = (v) => toFaDigits(cleanText(v));
+        if (isRent) {
+          if (c.priceMain) priceLines.push(`رهن ${faMoney(c.priceMain)}`);
+          if (c.priceSub) priceLines.push(`اجاره ${faMoney(c.priceSub)}`);
+        } else {
+          if (c.priceMain) priceLines.push(`قیمت کل: ${faMoney(c.priceMain)}`);
+          if (c.priceSub) priceLines.push(`متری: ${faMoney(c.priceSub)}`);
+        }
+
+        const specRows = [
+          pvRow('نوع ملک', c.type),
+          pvRow('متراژ', c.area ? `${toFaDigits(cleanText(c.area))} متر` : '', 'mono'),
+          pvRow('تعداد خواب', c.rooms ? toFaDigits(cleanText(c.rooms)) : '', 'mono'),
+          pvRow('طبقه', c.floor ? toFaDigits(cleanText(c.floor)) : '', 'mono'),
+          pvRow('آدرس', c.address)
+        ].join('');
+
+        const extra = [
+          pvRow('مدارک / سند', c.docs),
+          pvRow('مالک', c.owner),
+          pvRow('تاریخ ثبت', c.date ? toFaDigits(cleanText(c.date)) : '', 'mono'),
+          pvRow('وضعیت', c.status)
+        ].join('');
+
+        const labels = Array.isArray(c.labels) && c.labels.length
+          ? `<div class="pv-chips">${c.labels.map((l) => `<span class="pv-chip">${escHtml(l)}</span>`).join('')}</div>`
+          : '';
+
+        const phoneBtn = cleanText(c.phone)
+          ? `<a class="pv-call" href="tel:${escHtml(normFaDigits(cleanText(c.phone)))}">📞 ${toFaDigits(normFaDigits(cleanText(c.phone)))}</a>`
+          : '';
+
+        $('pvBody').innerHTML = [
+          priceLines.length ? pvSec('قیمت', isRent ? '🏦' : '💰', `<div class="pv-price">${escHtml(priceLines.join('  |  '))}</div>`) : '',
+          pvSec('مشخصات ملک', '🏠', specRows),
+          pvSec('امکانات', '✅', `<div class="pv-chips">${pvFlagChips(c)}</div>${labels}`),
+          pvSec('مدارک و وضعیت', '📄', extra),
+          c.desc ? pvSec('توضیحات', '📝', `<div class="pv-desc">${escHtml(c.desc)}</div>`) : '',
+          (phoneBtn || c.agent || c.agentPhone) ? pvSec('تماس', '📞', `${phoneBtn}${pvRow('مشاور', c.agent)}${pvRow('تلفن مشاور', c.agentPhone ? toFaDigits(normFaDigits(cleanText(c.agentPhone))) : '')}`) : '',
+          c.note ? pvSec('یادداشت', '🗒', `<div class="pv-desc">${escHtml(c.note)}</div>`) : ''
+        ].filter(Boolean).join('') || '<div class="pv-sec"><div class="pv-desc dim">اطلاعاتی برای نمایش ثبت نشده است.</div></div>';
+
+        pvOpenSheet();
+      }
+
+      function showCustPreview(custId) {
+        const cu = customers.find((x) => x.id === custId);
+        if (!cu) return;
+        pvState = { kind: 'cust', id: custId };
+        const linked = custLinkedCard(cu);
+
+        $('pvTitle').textContent = cleanText(cu.name) || 'مشتری بدون نام';
+        $('pvSubtitle').textContent = [cu.kind || 'مشتری', cu.status || ''].filter(Boolean).join(' · ');
+
+        const wantRows = [
+          pvRow('متراژ موردنظر', cu.wantArea ? `${toFaDigits(cleanText(cu.wantArea))} متر` : '', 'mono'),
+          pvRow('تعداد خواب', cu.wantRooms ? toFaDigits(cleanText(cu.wantRooms)) : '', 'mono')
+        ].join('');
+
+        const profile = [
+          pvRow('نوع مشتری', cu.kind),
+          pvRow('شماره تماس', cu.phone ? toFaDigits(normFaDigits(cleanText(cu.phone))) : '', 'mono'),
+          pvRow('منطقه', cu.area),
+          pvRow('بودجه', cu.budget),
+          pvRow('وضعیت', cu.status),
+          pvRow('آخرین تماس', cu.lastCall ? toFaDigits(cleanText(cu.lastCall)) : '', 'mono')
+        ].join('');
+
+        const phoneBtn = cleanText(cu.phone)
+          ? `<a class="pv-call" href="tel:${escHtml(normFaDigits(cleanText(cu.phone)))}">📞 تماس با ${escHtml(normFaDigits(cleanText(cu.phone)))}</a>`
+          : '';
+
+        const linkSec = linked
+          ? pvSec('فایل مرتبط', '🏠', `<button type="button" class="pv-linkbtn" id="pvGoCard">
+               <span>🏠</span>
+               <span>${escHtml(linked.code ? '#' + toFaDigits(cleanText(linked.code)) : 'ملک')} — ${escHtml(toFaDigits(custLinkedLabel(linked)))}</span>
+             </button>`)
+          : '';
+
+        $('pvBody').innerHTML = [
+          pvSec('مشخصات مشتری', '👤', profile),
+          cleanText(wantRows) ? pvSec('درخواست مشتری', '🎯', wantRows) : '',
+          linkSec,
+          phoneBtn ? pvSec('تماس', '📞', phoneBtn) : '',
+          cu.note ? pvSec('یادداشت', '🗒', `<div class="pv-desc">${escHtml(cu.note)}</div>`) : ''
+        ].filter(Boolean).join('') || '<div class="pv-sec"><div class="pv-desc dim">اطلاعاتی برای نمایش ثبت نشده است.</div></div>';
+
+        const go = $('pvGoCard');
+        if (go) {
+          go.onclick = () => {
+            pvCloseSheet();
+            showCardPreview(linked.id);
+          };
+        }
+
+        pvOpenSheet();
+      }
+
+      // ---- Sort UI ----
+      function renderSortBars() {
+        const paint = (hostId, sorts, current, onPick) => {
+          const host = $(hostId);
+          if (!host) return;
+          host.innerHTML = sorts.map((o) =>
+            `<button type="button" class="sort-chip${o.id === current ? ' on' : ''}" data-sort="${o.id}">${escHtml(o.label)}</button>`
+          ).join('');
+          host.querySelectorAll('[data-sort]').forEach((b) => {
+            b.onclick = () => {
+              if (b.classList.contains('on')) return;
+              onPick(b.dataset.sort);
+            };
+          });
+        };
+        paint('cardSortChips', CARD_SORTS, prefs.cardSort || 'new', async (id) => {
+          prefs.cardSort = id;
+          await saveSheetConfig(false);
+          try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch {}
+          renderSortBars();
+          renderAll();
+        });
+        paint('custSortChips', CUST_SORTS, prefs.custSort || 'new', async (id) => {
+          prefs.custSort = id;
+          await saveSheetConfig(false);
+          try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch {}
+          renderSortBars();
+          renderCustomers();
         });
       }
 
@@ -2440,6 +3003,7 @@
       function renderAll() {
         renderHeaderControls();
         renderFilters();
+        renderSortBars();
 
         const filtered = sortCards(cards.filter(matchesFilters));
         const pinned = filtered.filter((c) => c.pinned);
@@ -2590,8 +3154,8 @@
 
         const linked = custLinkedCard(cust);
         const wants = [];
-        if (cust.wantArea) wants.push(`${escHtml(cust.wantArea)} متر`);
-        if (cust.wantRooms) wants.push(`${escHtml(cust.wantRooms)} خواب`);
+        if (cust.wantArea) wants.push(`${escHtml(toFaDigits(cleanText(cust.wantArea)))} متر`);
+        if (cust.wantRooms) wants.push(`${escHtml(toFaDigits(cleanText(cust.wantRooms)))} خواب`);
         if (cust.lastCall) wants.push(`آخرین تماس ${escHtml(cust.lastCall)}`);
 
         el.innerHTML = `
@@ -2609,7 +3173,7 @@
           ${wants.length ? `<div class="cust-meta">${wants.join(' · ')}</div>` : ''}
           ${linked ? `<div class="cust-link">
             <span class="lk-badge">🏠<b>${escHtml(linked.code ? '#' + linked.code : 'ملک')}</b></span>
-            <span class="lk-txt">${escHtml(custLinkedLabel(linked))}</span>
+            <span class="lk-txt">${escHtml(toFaDigits(custLinkedLabel(linked)))}</span>
           </div>` : ''}
           ${cust.note ? `<div class="cust-note">📝 ${escHtml(cust.note)}</div>` : ''}
 
@@ -2661,10 +3225,11 @@
 
       function renderCustomers() {
         renderCustKindTabs();
+        renderSortBars();
         const grid = $('custGrid');
         const empty = $('custEmpty');
         if (!grid || !empty) return;
-        const list = customers.filter(custMatches);
+        const list = sortCustomers(customers.filter(custMatches));
         mountCustomerMasonry(grid, list);
 
         const statusLine = $('custStatusLine');
@@ -2962,7 +3527,7 @@
           const cardEl = e.target.closest('[data-cust-id]');
           if (!cardEl) return;
           const cust = customers.find((c) => c.id === cardEl.dataset.custId);
-          if (cust) openCustModal(cust);
+          if (cust) showCustPreview(cust.id);
         });
       }
 
@@ -4611,6 +5176,23 @@
         $('quickSyncNowBtn').addEventListener('click', () => pullFromSheet({ silent: false }));
         $('fabAddBtn').addEventListener('click', () => openCardModal(null));
 
+        // ---- preview sheet controls ----
+        $('pvCloseBtn').addEventListener('click', pvCloseSheet);
+        $('pvEditBtn').addEventListener('click', () => {
+          const st = pvState;
+          pvCloseSheet();
+          if (!st.kind) return;
+          if (st.kind === 'card') {
+            openCardModal(st.id);
+          } else {
+            const cu = customers.find((x) => x.id === st.id);
+            if (cu) openCustModal(cu);
+          }
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && $('previewSheet').classList.contains('open')) pvCloseSheet();
+        });
+
         // Filter delegation
         $('statusFilterRow').addEventListener('click', (e) => {
           const sb = e.target.closest('[data-status-filter]');
@@ -4701,7 +5283,7 @@
           const cardEl = e.target.closest('.card');
           if (cardEl && !e.target.closest('a, button')) {
             openPaletteId = null;
-            openCardModal(cardEl.dataset.id);
+            showCardPreview(cardEl.dataset.id);
           } else if (openPaletteId && !e.target.closest('.inline-palette')) {
             openPaletteId = null;
             renderAll();
