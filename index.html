@@ -1215,6 +1215,13 @@
             </details>
           </div>
           <div class="field">
+            <label for="gsSheetIdInput">لینک یا آیدی خود گوگل‌شیت (برای ساخت کد)</label>
+            <input id="gsSheetIdInput" class="input ltr-num" placeholder="https://docs.google.com/spreadsheets/d/..." autocomplete="off" autocapitalize="off" spellcheck="false" />
+            <div id="gsSheetIdStatus" style="font-size:11.5px;margin-top:4px;color:var(--text-2);">
+              لینک شیت را بچسبانید؛ آیدی خودکار داخل کد Apps Script قرار می‌گیرد تا خطای «گوگل‌شیت پیدا نشد» رخ ندهد.
+            </div>
+          </div>
+          <div class="field">
             <label for="gsUrlInput">لینک Web App اسکریپت Google Sheets (/exec)</label>
             <input id="gsUrlInput" name="atlas_gs_endpoint" type="url" class="input ltr-num" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" />
           </div>
@@ -1242,7 +1249,7 @@
             <summary style="cursor:pointer;font-weight:700;color:var(--text-2);padding:2px 0;">راهنمای ۱ دقیقه‌ای ساخت لینک فقط‌خواندن (بدون دسترسی عمومی به شیت)</summary>
             <ol class="gs-guide-ol">
               <li><b>برای تداخل‌نداشتن با ربات تلگرام:</b> وارد <b>script.google.com</b> شوید و یک پروژه جدید بسازید (تا به اسکریپت فعلی شیت دست نخورد).</li>
-              <li>دکمه زیر را بزنید تا کد <b>فقط‌خواندن</b> همراه با رمز اختصاصی کپی شود؛ در خط اول آن (<code>ATLAS_SHEET_ID</code>) آیدی شیت خودتان را بگذارید. <span style="opacity:0.85;">(اگر در اسکریپت متصل به خود شیت می‌گذارید، خط اول را خالی بگذارید و به‌جای جایگزین کردن <code>doGet</code>، فقط فراخوانی <code>atlasReadOnlyGet_</code> را اول تابع فعلی اضافه کنید.)</span></li>
+              <li>لینک گوگل‌شیت خود را در کادر <b>«لینک یا آیدی خود گوگل‌شیت»</b> بچسبانید (بالاتر)، سپس دکمه زیر را بزنید. کد <b>فقط‌خواندن</b> همراه با رمز اختصاصی و <b>آیدی شیت از قبل داخلش</b> کپی می‌شود — دیگر لازم نیست دستی خط <code>ATLAS_SHEET_ID</code> را پر کنید. <span style="opacity:0.85;">(اگر اسکریپت را داخل خود شیت می‌سازید، همان کد کار می‌کند؛ فقط به‌جای جایگزین کردن کل <code>doGet</code>، می‌توانید فراخوانی <code>atlasReadOnlyGet_</code> را اول تابع فعلی‌تان اضافه کنید.)</span></li>
               <li>از منوی <b>Deploy &gt; New deployment</b> نوع را <b>Web app</b> بگذارید؛ <b>Execute as</b> روی <b>Me</b> و <b>Who has access</b> روی <b>Anyone</b> باشد، سپس Deploy کنید.</li>
               <li>لینک خروجی (منتهی به <code>/exec</code>) را در کادر بالا قرار دهید. حالا حتی با بستن لینک عمومی شیت هم اپ فایل‌ها را می‌خواند.</li>
             </ol>
@@ -1657,6 +1664,7 @@
         storyInsta: '',
         storySite: '',
         storyYoutube: '',
+        sheetDocUrl: '',
         storySpecs: null,      // 8 editable slots: { icon, k, v } — null = auto build
         storySpecSlot: 0,      // which slot the editor is showing
         sheetSyncUrl: '',
@@ -1843,10 +1851,11 @@
 
       function extractSheetConfig(obj) {
         if (!obj || typeof obj !== 'object') return null;
-        if (!('sheetSyncUrl' in obj) && !('sheetSyncSecret' in obj) && !('sheetUpdatedAt' in obj)) return null;
+        if (!('sheetSyncUrl' in obj) && !('sheetSyncSecret' in obj) && !('sheetUpdatedAt' in obj) && !('sheetDocUrl' in obj)) return null;
         return {
           sheetSyncUrl: typeof obj.sheetSyncUrl === 'string' ? cleanText(obj.sheetSyncUrl) : '',
           sheetSyncSecret: typeof obj.sheetSyncSecret === 'string' ? cleanText(obj.sheetSyncSecret) : '',
+          sheetDocUrl: typeof obj.sheetDocUrl === 'string' ? cleanText(obj.sheetDocUrl) : '',
           sheetAutoPull: obj.sheetAutoPull !== false,
           lastSheetSyncAt: typeof obj.lastSheetSyncAt === 'string' ? obj.lastSheetSyncAt : '',
           lastSheetSyncText: typeof obj.lastSheetSyncText === 'string' ? obj.lastSheetSyncText : '',
@@ -1876,6 +1885,7 @@
         if (!cfg) return;
         prefs.sheetSyncUrl = cfg.sheetSyncUrl;
         prefs.sheetSyncSecret = cfg.sheetSyncSecret;
+        if (cfg.sheetDocUrl) prefs.sheetDocUrl = cfg.sheetDocUrl;
         prefs.sheetAutoPull = cfg.sheetAutoPull;
         prefs.lastSheetSyncAt = cfg.lastSheetSyncAt;
         prefs.lastSheetSyncText = cfg.lastSheetSyncText;
@@ -3672,14 +3682,15 @@
         return 'atlas_' + Array.from(buf, (b) => chars[b % chars.length]).join('');
       }
 
-      function buildAtlasReadOnlyScript(secretVal) {
+      function buildAtlasReadOnlyScript(secretVal, sheetIdVal) {
         const sec = JSON.stringify(secretVal || 'CHANGE_THIS_SECRET');
+        const sid = JSON.stringify(extractSpreadsheetId(sheetIdVal) || '');
         return [
           '// === Atlas Keep: Read-Only Google Sheets Endpoint ===',
           '// این اسکریپت فقط «خواندنی» است و هیچ دستوری برای تغییر، افزودن یا حذف در شیت ندارد.',
           '// توصیه: در script.google.com یک پروژه جدید بسازید (تا اسکریپت فعلی ربات تغییر نکند)',
           '// و آیدی شیت خود را در ATLAS_SHEET_ID قرار دهید.',
-          "const ATLAS_SHEET_ID = ''; // در پروژه جدا: آیدی شیت را بگذارید | در اسکریپت متصل به شیت: خالی بماند",
+          `const ATLAS_SHEET_ID = ${sid}; // خودکار از لینک شیت پر می‌شود | اگر خالی بود، اسکریپت را داخل خود شیت بسازید`,
           `const ATLAS_READ_SECRET = ${sec}; // رمز امنیتی اختصاصی اپ`,
           "const ATLAS_PROPERTY_TABS = ['فروش', 'رهن و اجاره'];",
           "const ATLAS_USER_TABS = ['کاربران', 'مشتریان']; // تب مشتری‌ها",
@@ -3772,6 +3783,18 @@
         ].join('\n');
       }
 
+      // Accepts a full Google Sheets URL, a /d/<id>/edit link, or a bare spreadsheet id.
+      function extractSpreadsheetId(raw) {
+        const v = cleanText(raw);
+        if (!v) return '';
+        const m1 = v.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]{20,})/);
+        if (m1) return m1[1];
+        const m2 = v.match(/[?&]id=([a-zA-Z0-9-_]{20,})/);
+        if (m2) return m2[1];
+        if (/^[a-zA-Z0-9-_]{25,}$/.test(v)) return v;
+        return '';
+      }
+
       function validateSheetUrl(raw) {
         const url = cleanText(raw);
         if (!url) return { ok: false, error: 'لطفاً ابتدا لینک Web App شیت را وارد کنید' };
@@ -3805,9 +3828,9 @@
           case 'please_set_secret_in_script':
             return 'در کد Apps Script هنوز رمز امنیتی اختصاصی تنظیم نشده است.';
           case 'cannot_open_sheet':
-            return 'اسکریپت نتوانست شیت را باز کند؛ آیدی ATLAS_SHEET_ID و دسترسی سازنده را بررسی کنید.';
+            return 'اسکریپت نتوانست شیت را باز کند. آیدی شیت در خط ATLAS_SHEET_ID خالی یا اشتباه است. لینک شیت را در کادر بالای همین صفحه بچسبانید و کد را دوباره کپی و جایگزین کنید.';
           case 'sheet_not_found':
-            return 'گوگل‌شیت پیدا نشد؛ اگر پروژه جدا ساخته‌اید ATLAS_SHEET_ID را پر کنید.';
+            return 'گوگل‌شیت پیدا نشد. راه‌حل: در همین پنجره لینک گوگل‌شیت را در کادر «لینک یا آیدی خود گوگل‌شیت» بچسبانید، دوباره «کپی کد Apps Script» را بزنید و کد را در Apps Script جایگزین و Deploy کنید (خط ۵ کد باید ATLAS_SHEET_ID داشته باشد).';
           default:
             return errCode ? `خطا از شیت: ${errCode}` : 'خطای نامشخص در ارتباط با شیت';
         }
@@ -4321,9 +4344,11 @@
         $('importResultBox').classList.add('hidden');
         $('fileImportInput').value = '';
         $('gsUrlInput').value = prefs.sheetSyncUrl || '';
+        if ($('gsSheetIdInput')) $('gsSheetIdInput').value = prefs.sheetDocUrl || '';
         $('gsSecretInput').value = prefs.sheetSyncSecret || '';
         $('gsSecretInput').classList.add('secret-masked');
         $('gsAutoPullCheck').checked = prefs.sheetAutoPull !== false;
+        if ($('gsSheetIdInput')) $('gsSheetIdInput').dispatchEvent(new Event('input'));
         updateStorageWarningUi();
         updateImportButtonsVisibility();
         updateSyncUi();
@@ -4692,9 +4717,40 @@
             prefs.sheetSyncSecret = sec;
             await saveSheetConfig(true);
           }
-          const scriptCode = buildAtlasReadOnlyScript(sec);
-          copyToClipboard(scriptCode, 'کد فقط‌خواندن Apps Script (همراه با رمز اختصاصی) کپی شد');
+          const sid = extractSpreadsheetId($('gsSheetIdInput').value) || extractSpreadsheetId(prefs.sheetDocUrl);
+          if (!sid) {
+            showToast('اول لینک گوگل‌شیت را در کادر بالا بچسبانید');
+            $('gsSheetIdInput').focus();
+            return;
+          }
+          prefs.sheetDocUrl = cleanText($('gsSheetIdInput').value);
+          await saveSheetConfig(true);
+          const scriptCode = buildAtlasReadOnlyScript(sec, sid);
+          copyToClipboard(scriptCode, 'کد Apps Script کپی شد (آیدی شیت داخلش هست)');
         });
+
+        // live feedback + persistence for the sheet link
+        const sidInput = $('gsSheetIdInput');
+        if (sidInput) {
+          const syncSid = () => {
+            const raw = cleanText(sidInput.value);
+            const id = extractSpreadsheetId(raw);
+            const box = $('gsSheetIdStatus');
+            if (!raw) {
+              box.textContent = 'لینک شیت را بچسبانید؛ آیدی خودکار داخل کد Apps Script قرار می‌گیرد تا خطای «گوگل‌شیت پیدا نشد» رخ ندهد.';
+              box.style.color = 'var(--text-2)';
+            } else if (id) {
+              box.textContent = `✅ آیدی شناسایی شد: ${id.slice(0, 10)}…${id.slice(-6)}`;
+              box.style.color = 'var(--emerald)';
+            } else {
+              box.textContent = '⚠️ آیدی شیت در این لینک پیدا نشد.';
+              box.style.color = 'var(--danger)';
+            }
+          };
+          sidInput.addEventListener('input', syncSid);
+          sidInput.addEventListener('change', () => { prefs.sheetDocUrl = cleanText(sidInput.value); saveSheetConfig(false); });
+          syncSid();
+        }
         const flushOnHide = () => {
           if ($('importModal').classList.contains('open')) saveSheetInputsToPrefs(false);
         };
