@@ -709,6 +709,22 @@
       transition: all .15s ease;
     }
     .pv-btn-edit { padding: 8px 12px; }
+    .pv-counter {
+      font-size: 11px; font-weight: 800; color: var(--text-2);
+      font-variant-numeric: tabular-nums; white-space: nowrap;
+      background: rgba(128,128,128,.12); border-radius: 999px; padding: 4px 8px;
+    }
+    .pv-nav-btn { width: 30px; height: 30px; flex: 0 0 auto; }
+    /* keep the title readable when the nav buttons share the header */
+    .pv-head-main { min-width: 0; }
+    .pv-actions { gap: 5px; }
+    @media (max-width: 430px) {
+      .pv-btn-edit { padding: 7px 9px; font-size: 11.5px; }
+      .pv-counter { font-size: 10px; padding: 3px 7px; }
+      .pv-title { font-size: 15px !important; }
+    }
+    .pv-nav-btn:disabled { opacity: .3; cursor: default; }
+    .pv-nav-btn:not(:disabled):hover { border-color: var(--accent); color: var(--accent); }
     .pv-btn-edit:hover { border-color: var(--accent); color: var(--accent); }
     .pv-btn-close { width: 38px; height: 38px; }
 
@@ -726,42 +742,66 @@
     .pv-block + .pv-block { border-top: 1px solid var(--border); }
     .pv-block.tight { padding: 8px 12px; }
 
-    .pv-price-row { padding: 10px 12px 9px; background: rgba(245,158,11,.07); }
+    /* ---- hero photo ---- */
+    .pv-hero {
+      position: relative; width: 100%; background: rgba(128,128,128,.1);
+      aspect-ratio: 16 / 10; max-height: 42vh; overflow: hidden;
+    }
+    .pv-hero img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    .pv-hero-fallback {
+      width: 100%; height: 100%; display: grid; place-items: center;
+      font-size: 34px; opacity: .45;
+    }
+
+    /* ---- price band ---- */
+    .pv-price-row {
+      padding: 11px 12px 10px; text-align: center;
+      background: linear-gradient(180deg, rgba(245,158,11,.16), rgba(245,158,11,.08));
+      border-bottom: 1px solid rgba(245,158,11,.28);
+    }
     .pv-price {
-      font-size: 16px; font-weight: 800; color: var(--text);
+      font-size: 17px; font-weight: 900; color: var(--text);
       font-variant-numeric: tabular-nums; line-height: 1.55;
-      overflow-wrap: anywhere; text-align: center;
+      overflow-wrap: anywhere;
     }
 
-    /* two fields per row */
-    .pv-grid {
-      display: grid; grid-template-columns: 1fr 1fr;
-      gap: 0 18px; align-items: start;
+    /* ---- spec tiles: 4 across, each a small card ---- */
+    .pv-tiles {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
     }
-    .pv-cell {
-      display: flex; align-items: baseline; justify-content: space-between;
-      gap: 8px; padding: 6px 0; font-size: 13px; min-width: 0;
-      border-bottom: 1px dashed rgba(128,128,128,.14);
+    .pv-tiles.two { grid-template-columns: repeat(2, 1fr); }
+    .pv-tile {
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 3px; min-width: 0;
+      padding: 9px 4px 8px; border-radius: 12px;
+      background: rgba(128,128,128,.07); border: 1px solid rgba(128,128,128,.1);
+      text-align: center;
     }
-    .pv-cell:last-child { border-bottom: 0; }
-    .pv-cell .k {
-      color: var(--text-2); font-weight: 700; font-size: 11.5px;
-      flex: 0 0 auto; white-space: nowrap;
+    .pv-tile .ti { font-size: 15px; line-height: 1; opacity: .9; }
+    .pv-tile .tv {
+      font-size: 12.5px; font-weight: 800; color: var(--text);
+      line-height: 1.35; overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
+      max-width: 100%;
     }
-    .pv-cell .v {
-      color: var(--text); font-weight: 800; overflow-wrap: anywhere;
-      font-variant-numeric: tabular-nums; text-align: left;
-      flex: 1 1 auto; min-width: 0;
+    .pv-tile .tk {
+      font-size: 10px; font-weight: 700; color: var(--text-2); line-height: 1.2;
     }
-    .pv-cell:only-child { grid-column: 1 / -1; }
+    /* secondary tiles (deed / status / owner / date) are quieter */
+    .pv-tile.soft { background: transparent; border-color: transparent; padding: 5px 3px; }
+    .pv-tile.soft .tv { font-size: 12px; }
+    .pv-tile.soft .ti { font-size: 13px; opacity: .7; }
 
-    .pv-addr {
-      font-size: 12.5px; font-weight: 700; color: var(--text-2); line-height: 1.6;
-      overflow-wrap: anywhere; padding: 9px 8px 1px;
-      margin-top: 6px; border-top: 1px dashed rgba(128,128,128,.2);
-      display: flex; gap: 5px; align-items: flex-start;
+    /* ---- address box ---- */
+    .pv-addrbox {
+      display: flex; gap: 7px; align-items: flex-start;
+      background: rgba(128,128,128,.08); border-radius: 12px;
+      padding: 9px 10px; font-size: 12.5px; font-weight: 700;
+      color: var(--text); line-height: 1.65; overflow-wrap: anywhere;
     }
-    .pv-addr .pin { flex: 0 0 auto; opacity: .75; font-size: 11px; }
+    .pv-addrbox .pin { flex: 0 0 auto; font-size: 13px; line-height: 1.5; }
+
     .pv-meta {
       font-size: 12px; font-weight: 700; color: var(--text-2); line-height: 1.8;
       font-variant-numeric: tabular-nums;
@@ -1278,6 +1318,13 @@
         <div class="pv-sub" id="pvSubtitle"></div>
       </div>
       <div class="pv-actions">
+        <span id="pvCounter" class="pv-counter hidden" aria-live="polite"></span>
+        <button type="button" id="pvPrevBtn" class="pv-btn pv-nav-btn" title="قبلی" aria-label="کارت قبلی">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+        <button type="button" id="pvNextBtn" class="pv-btn pv-nav-btn" title="بعدی" aria-label="کارت بعدی">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
         <button type="button" id="pvEditBtn" class="pv-btn pv-btn-edit" title="ویرایش">✏️ ویرایش</button>
         <button type="button" id="pvCloseBtn" class="pv-btn pv-btn-close" title="بستن" aria-label="بستن">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
@@ -2777,6 +2824,8 @@
 
       // ---- Full-screen preview (first tap on a card) ----
       let pvState = { kind: null, id: null };
+      let pvList = [];        // ids currently on screen, in display order
+      let pvIndex = -1;       // where pvState.id sits inside pvList
 
       function pvOpenSheet() {
         const sheet = $('previewSheet');
@@ -2785,6 +2834,7 @@
         sheet.scrollTop = 0;
         $('pvBody').scrollTop = 0;
         document.body.classList.add('pv-open');
+        if (typeof pvUpdateNav === 'function') pvUpdateNav();
       }
 
       function pvCloseSheet() {
@@ -2793,12 +2843,87 @@
         sheet.classList.remove('open');
         document.body.classList.remove('pv-open');
         pvState = { kind: null, id: null };
+        pvList = [];
+        pvIndex = -1;
+        delete sheet.dataset.swipe;
       }
 
-      // one field inside the compact two-column grid
-      function pvCell(k, v) {
-        if (!cleanText(v)) return '';
-        return `<div class="pv-cell"><span class="k">${escHtml(k)}</span><span class="v">${escHtml(v)}</span></div>`;
+      // move to the previous/next card without leaving the preview
+      function pvStep(dir) {
+        if (!pvList.length) return;
+        const next = pvIndex + dir;
+        if (next < 0 || next >= pvList.length) return;   // hard stop at both ends
+        const id = pvList[next];
+        const kind = pvState.kind;
+        pvIndex = next;
+        if (kind === 'card') {
+          const c = cards.find((x) => x.id === id);
+          if (!c) return;
+          showCardPreview(id, true);
+        } else if (kind === 'cust') {
+          const cu = customers.find((x) => x.id === id);
+          if (!cu) return;
+          showCustPreview(id, true);
+        }
+        pvUpdateNav();
+      }
+
+      // «۳ از ۱۲» badge + dimming the arrows at the ends
+      function pvUpdateNav() {
+        const box = $('pvCounter');
+        if (box) {
+          if (pvList.length > 1) {
+            box.textContent = `${toFaDigits(pvIndex + 1)} از ${toFaDigits(pvList.length)}`;
+            box.classList.remove('hidden');
+          } else {
+            box.classList.add('hidden');
+          }
+        }
+        const prev = $('pvPrevBtn');
+        const next = $('pvNextBtn');
+        if (prev) prev.disabled = pvIndex <= 0;
+        if (next) next.disabled = pvIndex < 0 || pvIndex >= pvList.length - 1;
+      }
+
+      // finger drag left/right over the preview body
+      function pvBindSwipe() {
+        const body = $('pvBody');
+        if (!body || body.dataset.swipeBound) return;
+        body.dataset.swipeBound = '1';
+        let x0 = 0, y0 = 0, t0 = 0, tracking = false;
+        body.addEventListener('touchstart', (e) => {
+          if (e.touches.length !== 1) { tracking = false; return; }
+          const t = e.touches[0];
+          x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); tracking = true;
+        }, { passive: true });
+        body.addEventListener('touchend', (e) => {
+          if (!tracking) return;
+          tracking = false;
+          const t = e.changedTouches[0];
+          const dx = t.clientX - x0;
+          const dy = t.clientY - y0;
+          const dt = Date.now() - t0;
+          // horizontal intent only: far enough sideways, quick enough, mostly flat
+          if (Math.abs(dx) < 55 || Math.abs(dy) > Math.abs(dx) * 1.2 || dt > 700) return;
+          // RTL reading: dragging right→left reveals the NEXT item
+          pvStep(dx < 0 ? 1 : -1);
+        }, { passive: true });
+      }
+
+      // a spec tile: icon + value + quiet label
+      function pvTile(ico, val, label, soft) {
+        if (!cleanText(val)) return '';
+        return `<div class="pv-tile${soft ? ' soft' : ''}">` +
+          `<span class="ti">${ico}</span>` +
+          `<span class="tv">${escHtml(val)}</span>` +
+          (cleanText(label) ? `<span class="tk">${escHtml(label)}</span>` : '') +
+          `</div>`;
+      }
+
+      function pvTiles(tiles) {
+        const html = tiles.filter(Boolean).join('');
+        if (!html) return '';
+        return `<div class="pv-tiles">${html}</div>`;
       }
 
       // a horizontal band inside the single panel
@@ -2807,11 +2932,7 @@
         return `<div class="pv-block${cls ? ' ' + cls : ''}">${inner}</div>`;
       }
 
-      function pvGrid(cells) {
-        const html = cells.filter(Boolean).join('');
-        if (!html) return '';
-        return `<div class="pv-grid">${html}</div>`;
-      }
+
 
       function pvFlagChips(card) {
         const items = [
@@ -2822,10 +2943,23 @@
         return items.map((it) => `<span class="pv-chip ${it.on ? 'yes' : 'no'}">${it.on ? '✓' : '✗'} ${it.label}</span>`).join('');
       }
 
-      function showCardPreview(cardId) {
+      // the exact order the grid shows: filters → sort → pinned on top
+      function pvVisibleCards() {
+        const filtered = sortCards(cards.filter(matchesFilters));
+        return [...filtered.filter((c) => c.pinned), ...filtered.filter((c) => !c.pinned)];
+      }
+
+      function showCardPreview(cardId, context) {
         const c = cards.find((x) => x.id === cardId);
         if (!c) return;
         pvState = { kind: 'card', id: cardId };
+        // swipe order = exactly what the user sees: same filters, same sort, pinned first.
+        // «context» is passed by pvStep so navigating does not rebuild (and reset) the list.
+        if (!context) {
+          pvList = pvVisibleCards().map((x) => x.id);
+          pvIndex = pvList.indexOf(cardId);
+          if (pvIndex < 0) { pvList = [cardId]; pvIndex = 0; }
+        }
         const isRent = c.deal === 'رهن و اجاره';
 
         $('pvTitle').textContent = c.address && cleanText(c.address) ? cleanText(c.address) : (c.type ? `فایل ${c.type}` : 'کارت ملک');
@@ -2853,26 +2987,27 @@
           ? `<a class="pv-call" href="tel:${escHtml(normFaDigits(cleanText(c.phone)))}">📞 ${toFaDigits(normFaDigits(cleanText(c.phone)))}</a>`
           : '';
 
+        // full-bleed photo at the very top; nothing is reserved when there is no photo
+        const hero = cleanText(c.photo)
+          ? `<div class="pv-hero"><img src="${escHtml(c.photo)}" alt="" onerror="this.parentNode.innerHTML='<div class=&quot;pv-hero-fallback&quot;>🏠</div>'" /></div>`
+          : '';
+
         const blocks = [
           priceLines.length ? `<div class="pv-price-row"><div class="pv-price">${escHtml(priceLines.join('   ·   '))}</div></div>` : '',
-          pvBlock(
-            pvGrid([
-              pvCell('نوع', c.type),
-              pvCell('متراژ', c.area ? `${toFaDigits(cleanText(c.area))} متر` : ''),
-              pvCell('خواب', c.rooms ? toFaDigits(cleanText(c.rooms)) : ''),
-              pvCell('طبقه', c.floor ? toFaDigits(cleanText(c.floor)) : '')
-            ]) +
-            (cleanText(c.address) ? `<div class="pv-addr"><span class="pin">📍</span><span>${escHtml(c.address)}</span></div>` : '')
-          ),
+          pvBlock(pvTiles([
+            pvTile('🏠', c.type, 'نوع'),
+            pvTile('📐', c.area ? `${toFaDigits(cleanText(c.area))} متر` : '', 'متراژ'),
+            pvTile('🛏', c.rooms ? toFaDigits(cleanText(c.rooms)) : '', 'خواب'),
+            pvTile('🏢', c.floor ? toFaDigits(cleanText(c.floor)) : '', 'طبقه')
+          ])),
+          cleanText(c.address) ? pvBlock(`<div class="pv-addrbox"><span class="pin">📍</span><span>${escHtml(c.address)}</span></div>`, 'tight') : '',
           pvBlock(`<div class="pv-chips">${pvFlagChips(c)}</div>${labels}`, 'tight'),
-          pvBlock(
-            pvGrid([
-              pvCell('سند', c.docs),
-              pvCell('وضعیت', c.status),
-              pvCell('مالک', c.owner),
-              pvCell('تاریخ', c.date ? toFaDigits(cleanText(c.date)) : '')
-            ])
-          ),
+          pvBlock(pvTiles([
+            pvTile('📄', c.docs, 'سند', true),
+            pvTile('🔖', c.status, 'وضعیت', true),
+            pvTile('👤', c.owner, 'مالک', true),
+            pvTile('📅', c.date ? toFaDigits(cleanText(c.date)) : '', 'تاریخ', true)
+          ])),
           c.desc ? pvBlock(`<div class="pv-desc-scroll"><div class="pv-desc">${escHtml(c.desc)}</div></div>`) : '',
           c.note ? pvBlock(`<div class="pv-desc"><b style="color:var(--text-2);font-size:11.5px;">یادداشت: </b>${escHtml(c.note)}</div>`, 'tight') : '',
           (phoneBtn || c.agent || c.agentPhone) ? pvBlock(
@@ -2882,16 +3017,21 @@
           ) : ''
         ].filter(Boolean).join('');
 
-        $('pvBody').innerHTML = `<div class="pv-panel">${blocks}</div>` ||
+        $('pvBody').innerHTML = `<div class="pv-panel">${hero}${blocks}</div>` ||
           '<div class="pv-panel"><div class="pv-block pv-desc dim">اطلاعاتی برای نمایش ثبت نشده است.</div></div>';
 
         pvOpenSheet();
       }
 
-      function showCustPreview(custId) {
+      function showCustPreview(custId, context) {
         const cu = customers.find((x) => x.id === custId);
         if (!cu) return;
         pvState = { kind: 'cust', id: custId };
+        if (!context) {
+          pvList = sortCustomers(customers.filter(custMatches)).map((x) => x.id);
+          pvIndex = pvList.indexOf(custId);
+          if (pvIndex < 0) { pvList = [custId]; pvIndex = 0; }
+        }
         const linked = custLinkedCard(cu);
 
         $('pvTitle').textContent = cleanText(cu.name) || 'مشتری بدون نام';
@@ -2912,13 +3052,15 @@
           (cleanText(cu.budget) || cleanText(cu.area))
             ? `<div class="pv-price-row"><div class="pv-price">${escHtml([cu.budget, cu.area ? '📍 ' + cu.area : ''].filter(Boolean).join('   ·   '))}</div></div>`
             : '',
-          pvBlock(pvGrid([
-            pvCell('نوع', cu.kind),
-            pvCell('وضعیت', cu.status),
-            pvCell('متراژ موردنظر', cu.wantArea ? `${toFaDigits(cleanText(cu.wantArea))} متر` : ''),
-            pvCell('خواب', cu.wantRooms ? toFaDigits(cleanText(cu.wantRooms)) : ''),
-            pvCell('آخرین تماس', cu.lastCall ? toFaDigits(cleanText(cu.lastCall)) : '')
-          ])),
+          pvBlock(pvTiles([
+            pvTile('👤', cu.kind, 'نوع'),
+            pvTile('🔖', cu.status, 'وضعیت'),
+            pvTile('📐', cu.wantArea ? `${toFaDigits(cleanText(cu.wantArea))} متر` : '', 'متراژ'),
+            pvTile('🛏', cu.wantRooms ? toFaDigits(cleanText(cu.wantRooms)) : '', 'خواب')
+          ]) +
+          (cleanText(cu.lastCall)
+            ? `<div class="pv-addrbox" style="margin-top:6px;"><span class="pin">📞</span><span>آخرین تماس ${escHtml(toFaDigits(cleanText(cu.lastCall)))}</span></div>`
+            : '')),
           cu.note ? pvBlock(`<div class="pv-desc-scroll"><div class="pv-desc">${escHtml(cu.note)}</div></div>`) : '',
           linkBtn ? pvBlock(linkBtn, 'tight') : '',
           phoneBtn ? pvBlock(phoneBtn) : ''
@@ -5437,8 +5579,16 @@
             if (cu) openCustModal(cu);
           }
         });
+        // swipe left/right inside the preview (and the two arrow buttons)
+        pvBindSwipe();
+        $('pvPrevBtn').addEventListener('click', () => pvStep(-1));
+        $('pvNextBtn').addEventListener('click', () => pvStep(1));
+
         document.addEventListener('keydown', (e) => {
-          if (e.key === 'Escape' && $('previewSheet').classList.contains('open')) pvCloseSheet();
+          if (!$('previewSheet').classList.contains('open')) return;
+          if (e.key === 'Escape') { pvCloseSheet(); return; }
+          if (e.key === 'ArrowLeft') pvStep(1);    // RTL: left arrow = next
+          if (e.key === 'ArrowRight') pvStep(-1);
         });
 
         // Filter delegation
