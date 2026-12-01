@@ -689,17 +689,22 @@
 
     .pv-head {
       position: sticky; top: 0; z-index: 2;
-      display: flex; align-items: center; gap: 10px;
-      padding: 12px 14px; padding-top: max(12px, env(safe-area-inset-top));
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 10px; padding-top: max(8px, env(safe-area-inset-top));
       background: var(--surface);
       border-bottom: 1px solid var(--border);
+      min-height: 58px;
     }
-    .pv-head-main { flex: 1 1 0; min-width: 0; }
+    .pv-head-main { flex: 1 1 auto; min-width: 0; }
+    /* one line only — a long address must never inflate the header */
     .pv-title {
-      font-size: 16px; font-weight: 800; color: var(--text); line-height: 1.45;
-      overflow-wrap: anywhere;
+      font-size: 14px; font-weight: 800; color: var(--text); line-height: 1.35;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .pv-sub { font-size: 12px; font-weight: 700; color: var(--text-2); margin-top: 2px; }
+    .pv-sub {
+      font-size: 11.5px; font-weight: 700; color: var(--text-2); margin-top: 1px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
     .pv-actions { display: flex; align-items: center; gap: 7px; flex: 0 0 auto; }
     .pv-btn {
       border: 1px solid var(--border-2); background: var(--surface);
@@ -769,9 +774,14 @@
 
     /* ---- spec tiles: 4 across, each a small card ---- */
     .pv-tiles {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
     }
     .pv-tiles.two { grid-template-columns: repeat(2, 1fr); }
+    /* the date cell carries 10 characters — give it the extra room */
+    .pv-tiles.secondary:has(.pv-tile:nth-child(4)) {
+      grid-template-columns: minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.3fr);
+    }
+    .pv-tile .tv.nowrap { white-space: nowrap; font-size: 11.5px; }
     .pv-tile {
       display: flex; flex-direction: column; align-items: center;
       justify-content: center; gap: 3px; min-width: 0;
@@ -2911,19 +2921,21 @@
       }
 
       // a spec tile: icon + value + quiet label
-      function pvTile(ico, val, label, soft) {
+      function pvTile(ico, val, label, soft, nowrap) {
         if (!cleanText(val)) return '';
         return `<div class="pv-tile${soft ? ' soft' : ''}">` +
           `<span class="ti">${ico}</span>` +
-          `<span class="tv">${escHtml(val)}</span>` +
+          `<span class="tv${nowrap ? ' nowrap' : ''}">${escHtml(val)}</span>` +
           (cleanText(label) ? `<span class="tk">${escHtml(label)}</span>` : '') +
           `</div>`;
       }
 
-      function pvTiles(tiles) {
-        const html = tiles.filter(Boolean).join('');
-        if (!html) return '';
-        return `<div class="pv-tiles">${html}</div>`;
+      function pvTiles(tiles, cls) {
+        const shown = tiles.filter(Boolean);
+        if (!shown.length) return '';
+        // a lone tile must not sit squeezed in one quarter of the row
+        const solo = shown.length === 1;
+        return `<div class="pv-tiles${cls ? ' ' + cls : ''}" style="grid-template-columns:repeat(${shown.length},minmax(0,1fr));">${shown.join('')}</div>`;
       }
 
       // a horizontal band inside the single panel
@@ -2962,12 +2974,12 @@
         }
         const isRent = c.deal === 'رهن و اجاره';
 
-        $('pvTitle').textContent = c.address && cleanText(c.address) ? cleanText(c.address) : (c.type ? `فایل ${c.type}` : 'کارت ملک');
+        // the address already sits in its own box under the photo — do not repeat it here
+        $('pvTitle').textContent = c.type ? cleanText(c.type) : 'کارت ملک';
         $('pvSubtitle').textContent = [
           c.code ? `کد ${toFaDigits(cleanText(c.code))}` : '',
-          c.deal || '',
-          c.type || ''
-        ].filter(Boolean).join(' · ');
+          c.deal || ''
+        ].filter(Boolean).join(' · ') || '—';
 
         const priceLines = [];
         const faMoney = (v) => toFaDigits(cleanText(v));
@@ -3006,8 +3018,8 @@
             pvTile('📄', c.docs, 'سند', true),
             pvTile('🔖', c.status, 'وضعیت', true),
             pvTile('👤', c.owner, 'مالک', true),
-            pvTile('📅', c.date ? toFaDigits(cleanText(c.date)) : '', 'تاریخ', true)
-          ])),
+            pvTile('📅', c.date ? toFaDigits(cleanText(c.date)) : '', 'تاریخ', true, true)
+          ], 'secondary')),
           c.desc ? pvBlock(`<div class="pv-desc-scroll"><div class="pv-desc">${escHtml(c.desc)}</div></div>`) : '',
           c.note ? pvBlock(`<div class="pv-desc"><b style="color:var(--text-2);font-size:11.5px;">یادداشت: </b>${escHtml(c.note)}</div>`, 'tight') : '',
           (phoneBtn || c.agent || c.agentPhone) ? pvBlock(
