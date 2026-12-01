@@ -714,29 +714,55 @@
 
     .pv-body {
       flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch;
-      padding: 14px 14px 28px; display: flex; flex-direction: column; gap: 12px;
+      padding: 10px 12px 22px; display: flex; flex-direction: column;
       max-width: 720px; width: 100%; margin: 0 auto;
     }
-    .pv-sec {
+    /* one single panel — no stacked cards */
+    .pv-panel {
       background: var(--surface); border: 1px solid var(--border);
-      border-radius: 16px; padding: 12px 13px;
-      display: flex; flex-direction: column; gap: 8px;
+      border-radius: 16px; overflow: hidden;
     }
-    .pv-sec-h {
-      display: flex; align-items: center; gap: 6px;
-      font-size: 12.5px; font-weight: 800; color: var(--text-2);
-      padding-bottom: 6px; border-bottom: 1px solid var(--border);
+    .pv-block { padding: 10px 12px; }
+    .pv-block + .pv-block { border-top: 1px solid var(--border); }
+    .pv-block.tight { padding: 8px 12px; }
+
+    .pv-price-row { padding: 12px 12px 11px; background: rgba(245,158,11,.07); }
+    .pv-price {
+      font-size: 17px; font-weight: 800; color: var(--text);
+      font-variant-numeric: tabular-nums; line-height: 1.55;
+      overflow-wrap: anywhere; text-align: center;
     }
-    .pv-row {
-      display: flex; align-items: flex-start; justify-content: space-between;
-      gap: 12px; font-size: 13.5px; line-height: 1.75;
+
+    /* two fields per row */
+    .pv-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 0 18px; align-items: start;
     }
-    .pv-row .k { color: var(--text-2); font-weight: 700; flex: 0 0 auto; }
-    .pv-row .v {
-      color: var(--text); font-weight: 800; text-align: left; direction: rtl;
-      overflow-wrap: anywhere; flex: 1 1 auto;
+    .pv-cell {
+      display: flex; align-items: baseline; justify-content: space-between;
+      gap: 8px; padding: 6px 0; font-size: 13px; min-width: 0;
+      border-bottom: 1px dashed rgba(128,128,128,.14);
     }
-    .pv-row .v.mono { font-variant-numeric: tabular-nums; }
+    .pv-cell:last-child { border-bottom: 0; }
+    .pv-cell .k {
+      color: var(--text-2); font-weight: 700; font-size: 11.5px;
+      flex: 0 0 auto; white-space: nowrap;
+    }
+    .pv-cell .v {
+      color: var(--text); font-weight: 800; overflow-wrap: anywhere;
+      font-variant-numeric: tabular-nums; text-align: left;
+      flex: 1 1 auto; min-width: 0;
+    }
+    .pv-cell:only-child { grid-column: 1 / -1; }
+
+    .pv-addr {
+      font-size: 13px; font-weight: 700; color: var(--text); line-height: 1.7;
+      overflow-wrap: anywhere; padding: 8px 0 2px;
+    }
+    .pv-meta {
+      font-size: 12px; font-weight: 700; color: var(--text-2); line-height: 1.8;
+      font-variant-numeric: tabular-nums;
+    }
     .pv-chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .pv-chip {
       font-size: 12px; font-weight: 700; border-radius: 999px;
@@ -2696,17 +2722,22 @@
         pvState = { kind: null, id: null };
       }
 
-      function pvRow(k, v, cls) {
+      // one field inside the compact two-column grid
+      function pvCell(k, v) {
         if (!cleanText(v)) return '';
-        return `<div class="pv-row"><span class="k">${escHtml(k)}</span><span class="v${cls ? ' ' + cls : ''}">${escHtml(v)}</span></div>`;
+        return `<div class="pv-cell"><span class="k">${escHtml(k)}</span><span class="v">${escHtml(v)}</span></div>`;
       }
 
-      function pvSec(title, icon, inner) {
+      // a horizontal band inside the single panel
+      function pvBlock(inner, cls) {
         if (!cleanText(inner)) return '';
-        return `<section class="pv-sec">
-          <div class="pv-sec-h"><span>${icon}</span><span>${escHtml(title)}</span></div>
-          ${inner}
-        </section>`;
+        return `<div class="pv-block${cls ? ' ' + cls : ''}">${inner}</div>`;
+      }
+
+      function pvGrid(cells) {
+        const html = cells.filter(Boolean).join('');
+        if (!html) return '';
+        return `<div class="pv-grid">${html}</div>`;
       }
 
       function pvFlagChips(card) {
@@ -2741,38 +2772,45 @@
           if (c.priceSub) priceLines.push(`متری: ${faMoney(c.priceSub)}`);
         }
 
-        const specRows = [
-          pvRow('نوع ملک', c.type),
-          pvRow('متراژ', c.area ? `${toFaDigits(cleanText(c.area))} متر` : '', 'mono'),
-          pvRow('تعداد خواب', c.rooms ? toFaDigits(cleanText(c.rooms)) : '', 'mono'),
-          pvRow('طبقه', c.floor ? toFaDigits(cleanText(c.floor)) : '', 'mono'),
-          pvRow('آدرس', c.address)
-        ].join('');
-
-        const extra = [
-          pvRow('مدارک / سند', c.docs),
-          pvRow('مالک', c.owner),
-          pvRow('تاریخ ثبت', c.date ? toFaDigits(cleanText(c.date)) : '', 'mono'),
-          pvRow('وضعیت', c.status)
-        ].join('');
-
         const labels = Array.isArray(c.labels) && c.labels.length
-          ? `<div class="pv-chips">${c.labels.map((l) => `<span class="pv-chip">${escHtml(l)}</span>`).join('')}</div>`
+          ? `<div class="pv-chips" style="margin-top:6px;">${c.labels.map((l) => `<span class="pv-chip">${escHtml(l)}</span>`).join('')}</div>`
           : '';
 
         const phoneBtn = cleanText(c.phone)
           ? `<a class="pv-call" href="tel:${escHtml(normFaDigits(cleanText(c.phone)))}">📞 ${toFaDigits(normFaDigits(cleanText(c.phone)))}</a>`
           : '';
 
-        $('pvBody').innerHTML = [
-          priceLines.length ? pvSec('قیمت', isRent ? '🏦' : '💰', `<div class="pv-price">${escHtml(priceLines.join('  |  '))}</div>`) : '',
-          pvSec('مشخصات ملک', '🏠', specRows),
-          pvSec('امکانات', '✅', `<div class="pv-chips">${pvFlagChips(c)}</div>${labels}`),
-          pvSec('مدارک و وضعیت', '📄', extra),
-          c.desc ? pvSec('توضیحات', '📝', `<div class="pv-desc">${escHtml(c.desc)}</div>`) : '',
-          (phoneBtn || c.agent || c.agentPhone) ? pvSec('تماس', '📞', `${phoneBtn}${pvRow('مشاور', c.agent)}${pvRow('تلفن مشاور', c.agentPhone ? toFaDigits(normFaDigits(cleanText(c.agentPhone))) : '')}`) : '',
-          c.note ? pvSec('یادداشت', '🗒', `<div class="pv-desc">${escHtml(c.note)}</div>`) : ''
-        ].filter(Boolean).join('') || '<div class="pv-sec"><div class="pv-desc dim">اطلاعاتی برای نمایش ثبت نشده است.</div></div>';
+        const blocks = [
+          priceLines.length ? `<div class="pv-price-row"><div class="pv-price">${escHtml(priceLines.join('   ·   '))}</div></div>` : '',
+          pvBlock(
+            pvGrid([
+              pvCell('نوع', c.type),
+              pvCell('متراژ', c.area ? `${toFaDigits(cleanText(c.area))} متر` : ''),
+              pvCell('خواب', c.rooms ? toFaDigits(cleanText(c.rooms)) : ''),
+              pvCell('طبقه', c.floor ? toFaDigits(cleanText(c.floor)) : '')
+            ]) +
+            (cleanText(c.address) ? `<div class="pv-addr">📍 ${escHtml(c.address)}</div>` : '')
+          ),
+          pvBlock(`<div class="pv-chips">${pvFlagChips(c)}</div>${labels}`, 'tight'),
+          pvBlock(
+            pvGrid([
+              pvCell('سند', c.docs),
+              pvCell('وضعیت', c.status),
+              pvCell('مالک', c.owner),
+              pvCell('تاریخ', c.date ? toFaDigits(cleanText(c.date)) : '')
+            ])
+          ),
+          c.desc ? pvBlock(`<div class="pv-desc">${escHtml(c.desc)}</div>`) : '',
+          c.note ? pvBlock(`<div class="pv-desc"><b style="color:var(--text-2);font-size:11.5px;">یادداشت: </b>${escHtml(c.note)}</div>`, 'tight') : '',
+          (phoneBtn || c.agent || c.agentPhone) ? pvBlock(
+            phoneBtn + (c.agent || c.agentPhone
+              ? `<div class="pv-meta" style="margin-top:7px;">${escHtml(c.agent || '')}${c.agentPhone ? (c.agent ? ' · ' : '') + toFaDigits(normFaDigits(cleanText(c.agentPhone))) : ''}</div>`
+              : '')
+          ) : ''
+        ].filter(Boolean).join('');
+
+        $('pvBody').innerHTML = `<div class="pv-panel">${blocks}</div>` ||
+          '<div class="pv-panel"><div class="pv-block pv-desc dim">اطلاعاتی برای نمایش ثبت نشده است.</div></div>';
 
         pvOpenSheet();
       }
@@ -2786,38 +2824,35 @@
         $('pvTitle').textContent = cleanText(cu.name) || 'مشتری بدون نام';
         $('pvSubtitle').textContent = [cu.kind || 'مشتری', cu.status || ''].filter(Boolean).join(' · ');
 
-        const wantRows = [
-          pvRow('متراژ موردنظر', cu.wantArea ? `${toFaDigits(cleanText(cu.wantArea))} متر` : '', 'mono'),
-          pvRow('تعداد خواب', cu.wantRooms ? toFaDigits(cleanText(cu.wantRooms)) : '', 'mono')
-        ].join('');
-
-        const profile = [
-          pvRow('نوع مشتری', cu.kind),
-          pvRow('شماره تماس', cu.phone ? toFaDigits(normFaDigits(cleanText(cu.phone))) : '', 'mono'),
-          pvRow('منطقه', cu.area),
-          pvRow('بودجه', cu.budget),
-          pvRow('وضعیت', cu.status),
-          pvRow('آخرین تماس', cu.lastCall ? toFaDigits(cleanText(cu.lastCall)) : '', 'mono')
-        ].join('');
-
         const phoneBtn = cleanText(cu.phone)
-          ? `<a class="pv-call" href="tel:${escHtml(normFaDigits(cleanText(cu.phone)))}">📞 تماس با ${escHtml(normFaDigits(cleanText(cu.phone)))}</a>`
+          ? `<a class="pv-call" href="tel:${escHtml(normFaDigits(cleanText(cu.phone)))}">📞 ${toFaDigits(normFaDigits(cleanText(cu.phone)))}</a>`
           : '';
 
-        const linkSec = linked
-          ? pvSec('فایل مرتبط', '🏠', `<button type="button" class="pv-linkbtn" id="pvGoCard">
+        const linkBtn = linked
+          ? `<button type="button" class="pv-linkbtn" id="pvGoCard">
                <span>🏠</span>
                <span>${escHtml(linked.code ? '#' + toFaDigits(cleanText(linked.code)) : 'ملک')} — ${escHtml(toFaDigits(custLinkedLabel(linked)))}</span>
-             </button>`)
+             </button>`
           : '';
 
-        $('pvBody').innerHTML = [
-          pvSec('مشخصات مشتری', '👤', profile),
-          cleanText(wantRows) ? pvSec('درخواست مشتری', '🎯', wantRows) : '',
-          linkSec,
-          phoneBtn ? pvSec('تماس', '📞', phoneBtn) : '',
-          cu.note ? pvSec('یادداشت', '🗒', `<div class="pv-desc">${escHtml(cu.note)}</div>`) : ''
-        ].filter(Boolean).join('') || '<div class="pv-sec"><div class="pv-desc dim">اطلاعاتی برای نمایش ثبت نشده است.</div></div>';
+        const blocks = [
+          (cleanText(cu.budget) || cleanText(cu.area))
+            ? `<div class="pv-price-row"><div class="pv-price">${escHtml([cu.budget, cu.area ? '📍 ' + cu.area : ''].filter(Boolean).join('   ·   '))}</div></div>`
+            : '',
+          pvBlock(pvGrid([
+            pvCell('نوع', cu.kind),
+            pvCell('وضعیت', cu.status),
+            pvCell('متراژ موردنظر', cu.wantArea ? `${toFaDigits(cleanText(cu.wantArea))} متر` : ''),
+            pvCell('خواب', cu.wantRooms ? toFaDigits(cleanText(cu.wantRooms)) : ''),
+            pvCell('آخرین تماس', cu.lastCall ? toFaDigits(cleanText(cu.lastCall)) : '')
+          ])),
+          cu.note ? pvBlock(`<div class="pv-desc">${escHtml(cu.note)}</div>`) : '',
+          linkBtn ? pvBlock(linkBtn, 'tight') : '',
+          phoneBtn ? pvBlock(phoneBtn) : ''
+        ].filter(Boolean).join('');
+
+        $('pvBody').innerHTML = `<div class="pv-panel">${blocks}</div>` ||
+          '<div class="pv-panel"><div class="pv-block pv-desc dim">اطلاعاتی برای نمایش ثبت نشده است.</div></div>';
 
         const go = $('pvGoCard');
         if (go) {
