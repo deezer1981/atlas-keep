@@ -964,9 +964,12 @@
             <button type="button" class="slayout-btn" data-slayout="bento">💠 گرید بنتو</button>
             <button type="button" class="slayout-btn" data-slayout="split">📐 اسپلیت مدرن</button>
             <button type="button" class="slayout-btn" data-slayout="minimal">✨ مینیمال پوستری</button>
+            <button type="button" class="slayout-btn" data-slayout="diamond">🔷 موزاییک الماسی</button>
           </div>
           <div id="stThemePaletteRow" class="st-hscroll">
             <span class="st-row-label">تم:</span>
+            <button type="button" class="stheme-dot" data-stheme="diamond"><span class="st-swatch" style="background:linear-gradient(135deg,#04262b,#d8a877);"></span>الماسی اطلس</button>
+            <button type="button" class="stheme-dot" data-stheme="diamondice"><span class="st-swatch" style="background:linear-gradient(135deg,#eef3f2,#996642);"></span>الماسی یخی</button>
             <button type="button" class="stheme-dot" data-stheme="gold"><span class="st-swatch" style="background:linear-gradient(135deg,#12141a,#fbbf24);"></span>طلایی شب</button>
             <button type="button" class="stheme-dot" data-stheme="emerald"><span class="st-swatch" style="background:linear-gradient(135deg,#064e3b,#fde68a);"></span>زمردی</button>
             <button type="button" class="stheme-dot" data-stheme="navy"><span class="st-swatch" style="background:linear-gradient(135deg,#0b1224,#38bdf8);"></span>سرمه‌ای</button>
@@ -4091,6 +4094,30 @@
           accent: '#9a3412', accentInk: '#ffffff', text: '#1c1917', muted: '#57534e',
           dealSale: '#059669', dealRent: '#4f46e5', footerBg: '#ffffff',
           isLight: true
+        },
+        diamond: {
+          bg1: '#04262b', bg2: '#0b3a3f', orb1: 'rgba(153,102,66,0.24)', orb2: 'rgba(6,52,57,0.22)',
+          cardBg: 'rgba(255,255,255,0.055)', cardBd: 'rgba(153,102,66,0.44)',
+          glassBg: 'rgba(4,38,43,0.82)', glassBd: 'rgba(153,102,66,0.46)',
+          pillBg: 'rgba(255,255,255,0.085)', pillBd: 'rgba(255,255,255,0.16)',
+          priceBg: 'rgba(153,102,66,0.18)', priceBd: 'rgba(201,150,106,0.55)',
+          accent: '#d8a877', accentInk: '#04262b', text: '#ffffff', muted: '#cfe0dd',
+          dealSale: '#2f9e82', dealRent: '#7aa5c9', footerBg: 'rgba(255,255,255,0.06)',
+          mosaicTile: '#063439', mosaicTileInk: '#eef4f0', mosaicIce: 'rgba(255,255,255,0.07)',
+          mosaicBronze: '#996642', mosaicGut: '#04262b',
+          isLight: false
+        },
+        diamondice: {
+          bg1: '#eef3f2', bg2: '#dde8e6', orb1: 'rgba(153,102,66,0.16)', orb2: 'rgba(6,52,57,0.10)',
+          cardBg: '#ffffff', cardBd: 'rgba(6,52,57,0.26)',
+          glassBg: 'rgba(255,255,255,0.90)', glassBd: 'rgba(6,52,57,0.30)',
+          pillBg: '#f6faf9', pillBd: 'rgba(6,52,57,0.16)',
+          priceBg: 'rgba(6,52,57,0.06)', priceBd: 'rgba(6,52,57,0.30)',
+          accent: '#996642', accentInk: '#ffffff', text: '#08323a', muted: '#4a6a6c',
+          dealSale: '#2f9e82', dealRent: '#40678a', footerBg: '#ffffff',
+          mosaicTile: '#063439', mosaicTileInk: '#eef4f0', mosaicIce: '#dbe7e5',
+          mosaicBronze: '#996642', mosaicGut: '#eef3f2',
+          isLight: true
         }
       };
 
@@ -4531,7 +4558,7 @@
       }
 
       function getStoryLayout() {
-        return ['luxury', 'glass', 'magazine', 'arch', 'bento', 'split', 'minimal'].includes(prefs.storyLayout) ? prefs.storyLayout : 'luxury';
+        return ['luxury', 'glass', 'magazine', 'arch', 'bento', 'split', 'minimal', 'diamond'].includes(prefs.storyLayout) ? prefs.storyLayout : 'luxury';
       }
 
       function getStoryDuration() {
@@ -5854,6 +5881,370 @@
             });
           }
 
+        // ==================== LAYOUT 8: DIAMOND MOSAIC (flyer-inspired · Atlas brand colors) ====================
+        } else if (layout === 'diamond') {
+          // accent tile adapts: Atlas deep-teal on Atlas palettes, theme accent otherwise
+          const dTile = th.mosaicTile || th.accent;
+          const dTileInk = th.mosaicTileInk || th.accentInk;
+          const dIce = th.mosaicIce || (th.isLight ? '#dde9e7' : 'rgba(255,255,255,0.06)');
+          const dBronze = th.mosaicBronze || th.accent;
+          const dDeco = th.mosaicBronze ? 1 : 0.68;
+          const dGut = Math.max(18, Math.round(W * 0.026));
+          const dGutInk = th.mosaicGut || th.bg1;
+          const dInnerW = innerW;
+          const pR = anim ? clamp01(anim.t / anim.dur) : 0;
+
+          // 45°-rotated rounded-square (= rounded diamond on screen), clipped
+          const dClipTile = (cx, cy, s, rad, duty) => {
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(Math.PI / 4);
+            roundRectPath(ctx, -s / 2, -s / 2, s, s, rad);
+            ctx.clip();
+            duty();
+            ctx.restore();
+          };
+          // canvas-colored ring on top → crisp seams like the flyer's air gaps
+          const dRingTile = (cx, cy, s, rad, lw) => {
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(Math.PI / 4);
+            roundRectPath(ctx, -s / 2, -s / 2, s, s, rad);
+            ctx.strokeStyle = dGutInk;
+            ctx.lineWidth = lw;
+            ctx.stroke();
+            ctx.restore();
+          };
+          const dDia = (cx, cy, hw) => {
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - hw);
+            ctx.lineTo(cx + hw, cy);
+            ctx.lineTo(cx, cy + hw);
+            ctx.lineTo(cx - hw, cy);
+            ctx.closePath();
+          };
+
+          const dPhotoTile = (cx, cy, s, rad, img, delay, dir) => {
+            withSlide(ctx, animSeg(anim, delay, 0.72), 0, 34, cx, cy, 0.93, () => {
+              dClipTile(cx, cy, s, rad, () => {
+                if (img && img.width && img.height) {
+                  const z = anim ? 1 + 0.055 * pR : 1;
+                  const sc = Math.max(s / img.width, s / img.height) * z;
+                  const sw = s / sc, sh = s / sc;
+                  const maxDx = Math.max(0, (img.width - sw) / 2);
+                  const maxDy = Math.max(0, (img.height - sh) / 2);
+                  const pn = anim ? Math.sin(pR * Math.PI) * 0.5 : 0;
+                  const sx = (img.width - sw) / 2 + maxDx * pn * (dir || 0);
+                  const sy = (img.height - sh) / 2 + maxDy * pn * -0.35;
+                  ctx.drawImage(img, sx, sy, sw, sh, -s / 2, -s / 2, s, s);
+                } else {
+                  ctx.fillStyle = dIce;
+                  ctx.fillRect(-s, -s, s * 2, s * 2);
+                  ctx.fillStyle = th.isLight ? 'rgba(8,53,58,0.12)' : 'rgba(255,255,255,0.07)';
+                  ctx.fillRect(-s * 0.2, -s * 0.2, s * 0.4, s * 0.4);
+                }
+              });
+              dRingTile(cx, cy, s, rad, dGut);
+            });
+          };
+
+          // ---- Mosaic band: 6 tiles, bleeding off the left/right edges ----
+          // quiet ice deco tile tucked under the headline zone
+          withSlide(ctx, animSeg(anim, 0.02, 0.7), 0, 20, 300, 300, 0.94, () => {
+            dClipTile(300, 300, 196, 34, () => {
+              ctx.fillStyle = dIce;
+              ctx.fillRect(-140, -140, 280, 280);
+            });
+            dRingTile(300, 300, 196, 34, dGut);
+          });
+
+          const dPh0 = storyPhotos[0] ? storyPhotos[0].img : null;
+          const dPh1 = storyPhotos[1] ? storyPhotos[1].img : dPh0;
+          const dPh2 = storyPhotos[2] ? storyPhotos[2].img : (storyPhotos[1] ? storyPhotos[1].img : dPh0);
+          dPhotoTile(112, 462, 376, 56, dPh1, 0.22, -1);
+          dPhotoTile(1014, 470, 336, 50, dPh2, 0.14, 1);
+          dPhotoTile(636, 572, 492, 72, dPh0, 0.06, 1);
+
+          // deep-teal info tile (code / brand mark — always 0° for legibility)
+          withSlide(ctx, animSeg(anim, 0.42, 0.62), 0, 28, 452, 806, 0.9, () => {
+            dClipTile(452, 806, 272, 46, () => {
+              ctx.fillStyle = dTile;
+              ctx.fillRect(-300, -300, 600, 600);
+
+              const sheen = ctx.createLinearGradient(-136, -136, 136, 136);
+              sheen.addColorStop(0, 'rgba(255,255,255,0.15)');
+              sheen.addColorStop(0.55, 'rgba(255,255,255,0.02)');
+              sheen.addColorStop(1, 'rgba(255,255,255,0)');
+              ctx.fillStyle = sheen;
+              ctx.fillRect(-300, -300, 600, 600);
+            });
+            dRingTile(452, 806, 272, 46, dGut);
+            ctx.save();
+            ctx.textAlign = 'center';
+            ctx.fillStyle = dTileInk;
+            if (showCode && c.code) {
+              ctx.globalAlpha *= 0.62;
+              ctx.font = storyFont('600', 23);
+              ctx.fillText('کد ملک', 452, 782);
+              ctx.globalAlpha = 1;
+              drawFitText(ctx, toFaDigits(c.code), 452, 828, 160, 40, 24, 'bold', 'center');
+            } else {
+              ctx.globalAlpha *= 0.72;
+              ctx.font = storyFont('bold', 23);
+              ctx.fillText('ESTATE', 452, 780);
+              ctx.globalAlpha = 1;
+              drawFitText(ctx, 'اطلس املاک', 452, 826, 166, 33, 21, 'bold', 'center');
+            }
+            ctx.restore();
+          });
+
+          // hairline outline diamond + small bronze solids (deco only)
+          withSlide(ctx, animSeg(anim, 0.34, 0.7), 0, 16, 872, 856, 0.9, () => {
+            ctx.save();
+            ctx.globalAlpha *= 0.5;
+            ctx.strokeStyle = th.cardBd;
+            ctx.lineWidth = 3;
+            dDia(872, 856, 112);
+            ctx.stroke();
+            ctx.restore();
+          });
+
+          withSlide(ctx, animSeg(anim, 0.56, 0.5, 'dynamic'), 0, 14, 210, 858, 0.7, () => {
+            ctx.fillStyle = dBronze;
+            dDia(210, 858, 54 * dDeco);
+            ctx.fill();
+            ctx.strokeStyle = dGutInk;
+            ctx.lineWidth = dGut;
+            ctx.stroke();
+          });
+
+          withSlide(ctx, animSeg(anim, 0.66, 0.5, 'dynamic'), 0, 12, 428, 196, 0.7, () => {
+            ctx.fillStyle = dBronze;
+            dDia(428, 196, 40 * dDeco);
+            ctx.fill();
+          });
+
+          // ---- Soft dissolve of the mosaic into the background ----
+          const dFadeTop = 902, dFadeH = 96, dSteps = 32;
+          for (let fi = 0; fi < dSteps; fi++) {
+            ctx.globalAlpha = Math.pow(fi / (dSteps - 1), 1.6);
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, dFadeTop + (dFadeH / dSteps) * fi, W, dFadeH / dSteps + 1);
+          }
+          ctx.globalAlpha = 1;
+
+          // ---- Content block (CENTERED — safe from IG/YT like & share icon columns) ----
+          const dSafeW = Math.min(dInnerW, 860);
+          const dCx = W / 2;
+          let dY = 1006;
+
+          const dBadgeText = badgeText;
+          // `if (badgeText)` kept identical for structure; diamond centers the chip text
+          if (badgeText) {
+            const byD = dY;
+            withSlide(ctx, animSeg(anim, 0.84, 0.52, 'dynamic'), 0, -14, dCx, byD, 0.9, () => {
+              let bFs = 25;
+              ctx.font = storyFont('bold', bFs);
+              while (bFs > 17 && ctx.measureText(badgeText).width > dSafeW - 80) { bFs -= 1; ctx.font = storyFont('bold', bFs); }
+              const bW = ctx.measureText(badgeText).width;
+              ctx.fillStyle = th.accent;
+              ctx.textAlign = 'center';
+              ctx.fillText(badgeText, dCx, byD + 2);
+              ctx.fillStyle = dBronze;
+              dDia(dCx + bW / 2 + 21, byD, 8);
+              ctx.fill();
+              dDia(dCx - bW / 2 - 21, byD, 8);
+              ctx.fill();
+            });
+            dY += 42;
+          }
+
+          ctx.font = storyFont('bold', 54);
+          const dTitleLines = wrapRtlMultiLines(ctx, titleTxt, dSafeW, 2);
+          const dTitleTop = dY;
+          withSlide(ctx, animSeg(anim, 0.94, 0.62), 0, 20, dCx, dTitleTop + 40, 0.97, () => {
+            let ty = dTitleTop;
+            ctx.fillStyle = th.text;
+            ctx.textAlign = 'center';
+            if (dTitleLines.length > 1) {
+              ctx.font = storyFont('bold', 50);
+              dTitleLines.forEach((ln, li) => ctx.fillText(ln, dCx, ty + 30 + li * 58));
+              ty += dTitleLines.length * 58 + 2;
+            } else {
+              drawFitText(ctx, titleTxt, dCx, ty + 32, dSafeW, 58, 34, 'bold', 'center');
+              ty += 70;
+            }
+            // address: pin + text as one centered group
+            let aFs = 29;
+            ctx.font = storyFont('600', aFs);
+            while (aFs > 19 && ctx.measureText(safeAddr).width > dSafeW - 80) { aFs -= 1; ctx.font = storyFont('600', aFs); }
+            const aw = ctx.measureText(safeAddr).width;
+            const gpL = dCx - (26 + 12 + aw) / 2;
+            drawStoryIcon(ctx, 'pin', gpL + 13, ty + 13, 26, th.accent);
+            ctx.fillStyle = th.muted;
+            ctx.textAlign = 'right';
+            ctx.fillText(safeAddr, gpL + 26 + 12 + aw, ty + 13);
+          });
+          dY += (dTitleLines.length > 1 ? dTitleLines.length * 58 + 2 : 70) + 32;
+
+          // centered hairline: accent core dissolving to both sides
+          const dDivSeg = animSeg(anim, 1.10, 0.55);
+          if (dDivSeg.a > 0.005) {
+            ctx.save();
+            ctx.globalAlpha *= dDivSeg.a;
+            const dg = ctx.createLinearGradient(dCx - dSafeW / 2, 0, dCx + dSafeW / 2, 0);
+            dg.addColorStop(0, 'rgba(0,0,0,0)');
+            dg.addColorStop(0.22, th.cardBd);
+            dg.addColorStop(0.5, th.accent);
+            dg.addColorStop(0.78, th.cardBd);
+            dg.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = dg;
+            const dl = dSafeW * clamp01(dDivSeg.p);
+            ctx.fillRect(dCx - dl / 2, dY, dl, 2.5);
+            ctx.restore();
+          }
+          dY += 22;
+
+          // price — centered display numbers with symmetric diamond bullets
+          const dPriceLabel = isRent ? 'شرایط رهن و اجاره' : 'ارزش کل ملک';
+          const dPriceH = priceSub ? 154 : 108;
+          const dPriceTop = dY;
+          withSlide(ctx, animSeg(anim, 1.20, 0.60), 0, 22, dCx, dPriceTop + dPriceH / 2, 0.96, () => {
+            ctx.font = storyFont('bold', 26);
+            ctx.fillStyle = th.accent;
+            ctx.textAlign = 'center';
+            const plW = ctx.measureText(dPriceLabel).width;
+            ctx.fillText(dPriceLabel, dCx, dPriceTop + 10);
+            ctx.fillStyle = dBronze;
+            dDia(dCx + plW / 2 + 21, dPriceTop + 9, 8);
+            ctx.fill();
+            dDia(dCx - plW / 2 - 21, dPriceTop + 9, 8);
+            ctx.fill();
+
+            ctx.fillStyle = th.text;
+            drawFitText(ctx, priceMain, dCx, dPriceTop + 76, dSafeW, 62, 34, 'bold', 'center');
+
+            if (priceSub) {
+              ctx.save();
+              ctx.globalAlpha *= 0.84;
+              ctx.fillStyle = th.text;
+              drawFitText(ctx, priceSub, dCx, dPriceTop + 124, dSafeW - 90, 27, 17, 'bold', 'center');
+              ctx.restore();
+            }
+          });
+          dY += dPriceH;
+
+          // specs — centered cells inside an inset matrix
+          if (specs.length > 0) {
+            const rowsD = layoutStorySpecRows(specs);
+            const dRowH = 56;
+            const halfWD = dSafeW / 2;
+            const gridL = dCx - dSafeW / 2;
+            let spD = 0;
+            rowsD.forEach((rowItems, rIdx) => {
+              const by = dY + rIdx * dRowH;
+              if (by + dRowH > footerTop - (descText ? (dBadgeText ? 122 : 92) : 16)) return;
+              const isSingleD = rowItems.length === 1;
+              rowItems.forEach((sp, cIdx) => {
+                const cw = isSingleD ? dSafeW : halfWD;
+                const bx = gridL + (isSingleD ? 0 : cIdx * halfWD);
+                const kD = spD++;
+                withSlide(ctx, animSeg(anim, 1.32 + kD * 0.10, 0.48), 0, 12, undefined, undefined, undefined, () => {
+                  const midY = by + dRowH / 2 + 1;
+                  const iconSz = 27;
+                  const keyTxt = sp.k + ':';
+                  const availW = cw - 20;
+                  // shrink key+value together until the whole group fits the cell
+                  let kFs = 24, vFs = 27, keyW = 0, vW = 0, grpW = 0;
+                  for (; kFs >= 15; kFs -= 1) {
+                    vFs = kFs + 3;
+                    ctx.font = storyFont('600', kFs);
+                    keyW = ctx.measureText(keyTxt).width;
+                    ctx.font = storyFont('bold', vFs);
+                    vW = ctx.measureText(sp.v).width;
+                    grpW = iconSz + 12 + keyW + 8 + vW;
+                    if (grpW <= availW) break;
+                  }
+                  if (grpW > availW) {
+                    // extreme case: drop the icon and clamp the value
+                    vFs = Math.max(14, vFs - 1);
+                    ctx.font = storyFont('bold', vFs);
+                    const room = Math.max(30, availW - keyW - 12);
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.rect(bx + 8, by, availW, dRowH);
+                    ctx.clip();
+                    vW = Math.min(ctx.measureText(sp.v).width, room);
+                    grpW = keyW + 8 + vW;
+                    const gR2 = bx + (cw + grpW) / 2;
+                    ctx.fillStyle = th.muted;
+                    ctx.textAlign = 'right';
+                    ctx.font = storyFont('600', kFs);
+                    ctx.fillText(keyTxt, gR2, midY);
+                    ctx.fillStyle = th.text;
+                    ctx.font = storyFont('bold', vFs);
+                    ctx.textAlign = 'right';
+                    ctx.fillText(sp.v, gR2 - keyW - 8, midY);
+                    ctx.restore();
+                  } else {
+                    const gpR = bx + (cw + grpW) / 2;
+                    drawStoryIcon(ctx, sp.icon, gpR - iconSz / 2, midY, iconSz, th.accent);
+                    ctx.fillStyle = th.muted;
+                    ctx.textAlign = 'right';
+                    ctx.font = storyFont('600', kFs);
+                    ctx.fillText(keyTxt, gpR - iconSz - 12, midY);
+                    ctx.fillStyle = th.text;
+                    ctx.font = storyFont('bold', vFs);
+                    ctx.textAlign = 'right';
+                    ctx.fillText(sp.v, gpR - iconSz - 12 - keyW - 8, midY);
+                  }
+                  ctx.save();
+                  ctx.globalAlpha *= 0.30;
+                  ctx.fillStyle = th.cardBd;
+                  ctx.fillRect(bx + 20, by + dRowH - 1.5, cw - 40, 1.5);
+                  ctx.restore();
+                });
+              });
+            });
+            dY = Math.min(footerTop - (descText ? 88 : 14), dY + rowsD.length * dRowH + 6);
+          }
+
+          // highlights — centered between two bronze diamonds
+          if (highlights && dY + 40 < footerTop - 14) {
+            const hyD = dY;
+            withSlide(ctx, animSeg(anim, 1.80, 0.50), 0, 12, undefined, undefined, undefined, () => {
+              let hFs = 26;
+              ctx.font = storyFont('bold', hFs);
+              while (hFs > 17 && ctx.measureText(highlights).width > dSafeW - 96) { hFs -= 1; ctx.font = storyFont('bold', hFs); }
+              const hW = ctx.measureText(highlights).width;
+              ctx.fillStyle = th.accent;
+              ctx.textAlign = 'center';
+              ctx.fillText(highlights, dCx, hyD + 18);
+              ctx.fillStyle = dBronze;
+              dDia(dCx + hW / 2 + 20, hyD + 17, 8);
+              ctx.fill();
+              dDia(dCx - hW / 2 - 20, hyD + 17, 8);
+              ctx.fill();
+            });
+            dY += 40;
+          }
+
+          // description — centered, anchored by a short centered bronze rule
+          const remD = footerTop - 12 - dY;
+          if (descText && remD >= 84) {
+            const fitD = fitRtlTextBlock(ctx, descText, dSafeW - 80, remD - 28, 27, 16, '500');
+            const dDscTop = dY + 4;
+            withSlide(ctx, animSeg(anim, 1.90, 0.65), 0, 16, undefined, undefined, undefined, () => {
+              ctx.fillStyle = dBronze;
+              ctx.fillRect(dCx - 32, dDscTop, 64, 3);
+              ctx.fillStyle = th.text;
+              ctx.font = storyFont('500', fitD.fontSize);
+              ctx.textAlign = 'center';
+              fitD.lines.forEach((ln, li) => {
+                ctx.fillText(ln, dCx, dDscTop + 20 + fitD.lineHeight / 2 + li * fitD.lineHeight);
+              });
+            });
+          }
         // ==================== LAYOUT 4: ARCHITECTURAL ARCH GALLERY ====================
         } else if (layout === 'arch') {
           const isLongA = descText.length > 340;
