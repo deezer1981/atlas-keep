@@ -722,13 +722,13 @@
       background: var(--surface); border: 1px solid var(--border);
       border-radius: 16px; overflow: hidden;
     }
-    .pv-block { padding: 10px 12px; }
+    .pv-block { padding: 8px 11px; }
     .pv-block + .pv-block { border-top: 1px solid var(--border); }
     .pv-block.tight { padding: 8px 12px; }
 
-    .pv-price-row { padding: 12px 12px 11px; background: rgba(245,158,11,.07); }
+    .pv-price-row { padding: 10px 12px 9px; background: rgba(245,158,11,.07); }
     .pv-price {
-      font-size: 17px; font-weight: 800; color: var(--text);
+      font-size: 16px; font-weight: 800; color: var(--text);
       font-variant-numeric: tabular-nums; line-height: 1.55;
       overflow-wrap: anywhere; text-align: center;
     }
@@ -756,9 +756,12 @@
     .pv-cell:only-child { grid-column: 1 / -1; }
 
     .pv-addr {
-      font-size: 13px; font-weight: 700; color: var(--text); line-height: 1.7;
-      overflow-wrap: anywhere; padding: 8px 0 2px;
+      font-size: 12.5px; font-weight: 700; color: var(--text-2); line-height: 1.6;
+      overflow-wrap: anywhere; padding: 9px 8px 1px;
+      margin-top: 6px; border-top: 1px dashed rgba(128,128,128,.2);
+      display: flex; gap: 5px; align-items: flex-start;
     }
+    .pv-addr .pin { flex: 0 0 auto; opacity: .75; font-size: 11px; }
     .pv-meta {
       font-size: 12px; font-weight: 700; color: var(--text-2); line-height: 1.8;
       font-variant-numeric: tabular-nums;
@@ -779,8 +782,20 @@
       overflow-wrap: anywhere;
     }
     .pv-desc {
-      font-size: 13.5px; line-height: 1.95; color: var(--text);
+      font-size: 12.5px; line-height: 1.8; color: var(--text);
       white-space: pre-wrap; overflow-wrap: anywhere;
+    }
+    /* keeps the phone button reachable: long text scrolls inside its own box */
+    .pv-desc-scroll {
+      max-height: 30vh; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      padding-left: 3px;
+      /* soft edge hints that there is more text below */
+      -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), rgba(0,0,0,.15) 100%);
+      mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), rgba(0,0,0,.15) 100%);
+    }
+    .pv-desc-scroll::-webkit-scrollbar { width: 3px; }
+    .pv-desc-scroll::-webkit-scrollbar-thumb {
+      background: rgba(128,128,128,.3); border-radius: 999px;
     }
     .pv-call {
       display: inline-flex; align-items: center; justify-content: center; gap: 7px;
@@ -2789,7 +2804,7 @@
               pvCell('خواب', c.rooms ? toFaDigits(cleanText(c.rooms)) : ''),
               pvCell('طبقه', c.floor ? toFaDigits(cleanText(c.floor)) : '')
             ]) +
-            (cleanText(c.address) ? `<div class="pv-addr">📍 ${escHtml(c.address)}</div>` : '')
+            (cleanText(c.address) ? `<div class="pv-addr"><span class="pin">📍</span><span>${escHtml(c.address)}</span></div>` : '')
           ),
           pvBlock(`<div class="pv-chips">${pvFlagChips(c)}</div>${labels}`, 'tight'),
           pvBlock(
@@ -2800,7 +2815,7 @@
               pvCell('تاریخ', c.date ? toFaDigits(cleanText(c.date)) : '')
             ])
           ),
-          c.desc ? pvBlock(`<div class="pv-desc">${escHtml(c.desc)}</div>`) : '',
+          c.desc ? pvBlock(`<div class="pv-desc-scroll"><div class="pv-desc">${escHtml(c.desc)}</div></div>`) : '',
           c.note ? pvBlock(`<div class="pv-desc"><b style="color:var(--text-2);font-size:11.5px;">یادداشت: </b>${escHtml(c.note)}</div>`, 'tight') : '',
           (phoneBtn || c.agent || c.agentPhone) ? pvBlock(
             phoneBtn + (c.agent || c.agentPhone
@@ -2846,7 +2861,7 @@
             pvCell('خواب', cu.wantRooms ? toFaDigits(cleanText(cu.wantRooms)) : ''),
             pvCell('آخرین تماس', cu.lastCall ? toFaDigits(cleanText(cu.lastCall)) : '')
           ])),
-          cu.note ? pvBlock(`<div class="pv-desc">${escHtml(cu.note)}</div>`) : '',
+          cu.note ? pvBlock(`<div class="pv-desc-scroll"><div class="pv-desc">${escHtml(cu.note)}</div></div>`) : '',
           linkBtn ? pvBlock(linkBtn, 'tight') : '',
           phoneBtn ? pvBlock(phoneBtn) : ''
         ].filter(Boolean).join('');
