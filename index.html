@@ -366,6 +366,34 @@
     }
     .fab:active { transform: scale(0.96); }
 
+    .sheet-diag {
+      background: rgba(14,165,233,.10); border: 1px solid rgba(14,165,233,.35);
+      border-radius: 10px; padding: 10px 11px; font-size: 11.5px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .sheet-diag.hidden { display: none; }
+    .sheet-diag .sd-title { font-weight: 800; color: var(--text); font-size: 12px; }
+    .sheet-diag .sd-tabs { display: flex; flex-wrap: wrap; gap: 5px; }
+    .sheet-diag .sd-tab {
+      background: rgba(128,128,128,.16); border-radius: 999px;
+      padding: 2px 8px; color: var(--text-2); font-weight: 600;
+    }
+    .sheet-diag .sd-label { color: var(--text-2); font-weight: 700; margin-top: 2px; }
+    .sheet-diag .sd-heads { display: flex; flex-wrap: wrap; gap: 4px; }
+    .sheet-diag .sd-heads code {
+      background: rgba(128,128,128,.18); border-radius: 5px; padding: 2px 6px;
+      font-size: 11px; direction: ltr; color: var(--text);
+    }
+    .sheet-diag .sd-sample { display: flex; flex-direction: column; gap: 2px; }
+    .sheet-diag .sd-sample div { display: flex; justify-content: space-between; gap: 10px; }
+    .sheet-diag .sd-sample span { color: var(--text-2); }
+    .sheet-diag .sd-bad { color: var(--danger); font-style: normal; font-weight: 700; }
+    .sheet-diag .sd-warn {
+      color: var(--danger); background: var(--danger-bg);
+      border-radius: 7px; padding: 6px 8px; line-height: 1.6;
+    }
+    .sheet-diag .sd-warn code { background: rgba(0,0,0,.10); border-radius: 4px; padding: 1px 4px; }
+
     .sheet-tabs-hint {
       background: rgba(245,158,11,.10); border: 1px solid rgba(245,158,11,.30);
       border-radius: 10px; padding: 9px 11px; font-size: 12px;
@@ -1243,6 +1271,7 @@
           <button type="button" id="gsPullBtn" class="btn btn-primary btn-sm" style="width:100%;">⬇️ دریافت الان از شیت (فقط خواندن)</button>
           <div id="gsStorageWarn" class="notice-banner hidden" style="margin:0;background:var(--danger-bg);color:var(--danger);"></div>
           <div id="gsSyncStatusBox" class="notice-banner hidden" style="margin:0;"></div>
+          <div id="gsDiagBox" class="sheet-diag hidden"></div>
           <button type="button" id="gsDisconnectBtn" class="btn btn-sm btn-danger hidden">قطع اتصال شیت (پاک کردن لینک از گوشی)</button>
 
           <details id="gsGuideDetails" style="font-size:12.5px;border-top:1px solid var(--border);padding-top:8px;">
@@ -1639,6 +1668,7 @@
       let customers = [];
       let custDraft = null;
       let custSearchQ = '';
+      let sheetDiag = null;
       let custKindFilter = 'all';
       const CUST_KINDS = ['خریدار', 'فروشنده', 'مستأجر', 'موجر'];
       const CUST_STATUSES = ['در حال پیگیری', 'تماس گرفته شد', 'قرار بازدید', 'معامله شد', 'منصرف شد'];
@@ -3661,6 +3691,39 @@
         if (ccBtn) ccBtn.classList.toggle('hidden', customers.length === 0);
       }
 
+      // Shows what the sheet actually sends, so header mismatches are obvious.
+      function renderSheetDiag() {
+        const box = $('gsDiagBox');
+        if (!box) return;
+        if (!sheetDiag || (!sheetDiag.tabs.length && !sheetDiag.userHeaders.length)) {
+          box.classList.add('hidden');
+          box.innerHTML = '';
+          return;
+        }
+        const tabs = (sheetDiag.tabs || []).map((t) => `<span class="sd-tab">${escHtml(t.name)}: ${toFaDigits(t.rows)} ردیف${t.isUserTab ? ' · کاربران' : ''}</span>`).join('');
+        const heads = (sheetDiag.userHeaders || []);
+        const sm = sheetDiag.sampleMapped;
+        box.classList.remove('hidden');
+        box.innerHTML = `
+          <div class="sd-title">🔎 بررسی دادهٔ دریافتی از شیت</div>
+          <div class="sd-tabs">${tabs || '—'}</div>
+          ${heads.length ? `
+            <div class="sd-label">عنوان ستون‌های تب کاربران:</div>
+            <div class="sd-heads">${heads.map((h) => `<code>${escHtml(h)}</code>`).join('')}</div>
+          ` : '<div class="sd-label" style="color:var(--danger);">تبی با عنوان «کاربران» پیدا نشد.</div>'}
+          ${sm ? `
+            <div class="sd-label">نمونهٔ اولین ردیف استخراج‌شده:</div>
+            <div class="sd-sample">
+              <div><span>نام</span><b>${escHtml(sm.name) || '<i class="sd-bad">خالی</i>'}</b></div>
+              <div><span>موبایل</span><b>${escHtml(sm.phone) || '<i class="sd-bad">خالی</i>'}</b></div>
+              <div><span>نوع</span><b>${escHtml(sm.kind)}</b></div>
+              <div><span>یادداشت</span><b>${escHtml((sm.note || '').slice(0, 40)) || '<i class="sd-bad">خالی</i>'}</b></div>
+            </div>
+            ${!sm.name ? `<div class="sd-warn">⚠️ ستون «نام» شناسایی نشد. عنوان ستون نام را از فهرست بالا پیدا کنید و در شیت به یکی از این‌ها تغییر دهید: <code>نام</code> یا <code>نام مشتری</code> یا <code>نام و نام خانوادگی</code>.</div>` : ''}
+          ` : ''}
+        `;
+      }
+
       // ---- Read-Only Google Sheets Sync (Zero Write-Back) ----
       function formatSyncTimeFa(iso) {
         if (!iso) return '';
@@ -3907,21 +3970,57 @@
       }
 
       // Rows from a «کاربران» / «مشتریان» sheet tab become customer records.
+      // Normalises a header so «نام و نام خانوادگی»، «نام مشتري» و «نام  مشتری»
+      // all collapse to one comparable key (ZWNJ, ي/ك variants, spacing).
+      function normHeader(h) {
+        return cleanText(h)
+          .replace(/\u200c/g, ' ')
+          .replace(/[يى]/g, 'ی')
+          .replace(/ك/g, 'ک')
+          .replace(/[\u200e\u200f\u202a-\u202e]/g, '')
+          .replace(/[()\[\]{}«»:؛;,.،\/\\_-]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .toLowerCase();
+      }
+
       function mapRowToCustomer(obj, rowIndex) {
-        const d = {};
+        // build a normalised lookup map so header wording never breaks the mapping
+        const exact = {};
+        const fuzzy = [];
         Object.keys(obj || {}).forEach((k) => {
-          const ck = cleanText(k);
-          if (ck && !(ck in d)) d[ck] = obj[k];
+          const raw = cleanText(k);
+          if (!raw) return;
+          if (!(raw in exact)) exact[raw] = obj[k];
+          const nk = normHeader(raw);
+          if (nk) fuzzy.push({ key: nk, val: obj[k] });
         });
-        const pick = (...keys) => {
+
+        const pickExact = (...keys) => {
           for (const k of keys) {
-            const v = cleanText(d[k]);
+            const v = cleanText(exact[k]);
             if (v) return v;
           }
           return '';
         };
 
-        let kind = pick('نوع مشتری', 'نوع', 'kind', 'customerType');
+        // 1) exact header, 2) header that CONTAINS one of the aliases, 3) header contained BY an alias
+        const pick = (...keys) => {
+          const hit = pickExact(...keys);
+          if (hit) return hit;
+          const wanted = keys.map(normHeader).filter(Boolean);
+          for (const w of wanted) {
+            const f = fuzzy.find((f) => f.key === w);
+            if (f && cleanText(f.val)) return cleanText(f.val);
+          }
+          for (const w of wanted) {
+            const f = fuzzy.find((f) => f.key.includes(w) || w.includes(f.key));
+            if (f && cleanText(f.val)) return cleanText(f.val);
+          }
+          return '';
+        };
+
+        let kind = pick('نوع مشتری', 'نوع', 'kind', 'customerType', 'گروه مشتری', 'دسته');
         if (!CUST_KINDS.includes(kind)) {
           if (/فروشنده|مالک|موجر/.test(kind) && /موجر/.test(kind)) kind = 'موجر';
           else if (/فروشنده|مالک/.test(kind)) kind = 'فروشنده';
@@ -3930,28 +4029,39 @@
           else kind = 'خریدار';
         }
 
-        const name = pick('نام', 'نام مشتری', 'نام و نام خانوادگی', 'name').slice(0, 60);
-        const phone = normalizePhone(pick('شماره تماس', 'موبایل', 'تلفن', 'شماره', 'phone'));
-        const area = pick('منطقه', 'محله', 'منطقه موردنظر', 'آدرس', 'area').slice(0, 60);
-        const budget = pick('بودجه', 'بودجه خرید', 'قیمت درخواستی', 'اجاره درخواستی', 'budget').slice(0, 40);
-        const wantArea = toAsciiDigits(pick('متراژ موردنظر', 'متراژ', 'wantArea')).slice(0, 12);
-        const wantRooms = toAsciiDigits(pick('تعداد خواب', 'خواب', 'wantRooms')).slice(0, 10);
-        const lastCall = toAsciiDigits(pick('آخرین تماس', 'تاریخ تماس', 'lastCall')).slice(0, 16);
-        let status = pick('وضعیت', 'وضعیت پیگیری', 'status');
+        const name = pick(
+          'نام', 'نام مشتری', 'نام و نام خانوادگی', 'name',
+          'اسم', 'اسم مشتری', 'نام کوتاه', 'نام خریدار', 'نام متقاضی', 'fullname'
+        ).slice(0, 60);
+        if (name && (CUST_KINDS.includes(name) || CUST_STATUSES.includes(name))) {
+          // a kind/status column slipped into the name slot — treat it as a missing name
+        }
+        const nameClean = (name && !CUST_KINDS.includes(name) && !CUST_STATUSES.includes(name)) ? name : '';
+        const phone = normalizePhone(pick(
+          'شماره تماس', 'موبایل', 'تلفن', 'شماره', 'phone',
+          'شماره موبایل', 'تلفن همراه', 'همراه', 'موبایل مشتری', 'شماره تماس مشتری', 'tel'
+        ));
+        const area = pick('منطقه', 'محله', 'منطقه موردنظر', 'آدرس', 'area', 'بازار', 'موقعیت', 'منطقه ای').slice(0, 60);
+        const budget = pick('بودجه', 'بودجه خرید', 'قیمت درخواستی', 'اجاره درخواستی', 'budget', 'سقف بودجه', 'مبلغ', 'سرمایه').slice(0, 40);
+        const wantArea = toAsciiDigits(pick('متراژ موردنظر', 'متراژ', 'wantArea', 'متراژ درخواستی', 'ابعاد')).slice(0, 12);
+        const wantRooms = toAsciiDigits(pick('تعداد خواب', 'خواب', 'wantRooms', 'اتاق', 'تعداد اتاق')).slice(0, 10);
+        const lastCall = toAsciiDigits(pick('آخرین تماس', 'تاریخ تماس', 'lastCall', 'تماس', 'تاریخ آخرین تماس')).slice(0, 16);
+        let status = pick('وضعیت', 'وضعیت پیگیری', 'status', 'وضعیت مشتری', 'مرحله');
         if (!CUST_STATUSES.includes(status)) status = CUST_STATUSES[0];
-        const note = pick('یادداشت', 'توضیحات', 'note').slice(0, 400);
-        const codeRef = toAsciiDigits(pick('کد فایل', 'کد ملک', 'کد', 'cardCode')).slice(0, 20);
+        const note = pick('یادداشت', 'توضیحات', 'note', 'شرح', 'متن', 'پیگیری', 'گزارش').slice(0, 400);
+        const codeRef = toAsciiDigits(pick('کد فایل', 'کد ملک', 'کد', 'cardCode', 'کد فایل مرتبط', 'شماره فایل')).slice(0, 20);
 
-        if (!name && !phone) return null;
+        if (!nameClean && !phone) return null;
 
         return {
-          id: `uc_${codeRef || 'row' + rowIndex}_${(phone || name).slice(-4)}`,
-          kind, name, phone, area, budget, status, wantArea, wantRooms, lastCall,
+          id: `uc_${codeRef || 'row' + rowIndex}_${(phone || nameClean).slice(-4)}`,
+          kind, name: nameClean, phone, area, budget, status, wantArea, wantRooms, lastCall,
           note, codeRef,
           cardId: '',
           color: 'default',
           createdAt: new Date().toISOString(),
-          fromSheet: true
+          fromSheet: true,
+          _headers: Object.keys(obj || {})
         };
       }
 
@@ -3959,6 +4069,7 @@
       function extractFromSheetPayload(data) {
         const cards = [];
         const customers = [];
+        sheetDiag = { tabs: [], userHeaders: [], sampleMapped: null, at: new Date().toISOString() };
         if (data && data.tabs && typeof data.tabs === 'object') {
           Object.keys(data.tabs).forEach((tabName) => {
             const tabVal = data.tabs[tabName];
@@ -3981,11 +4092,26 @@
               });
             }
 
+            if (sheetDiag) {
+              sheetDiag.tabs.push({ name: tabName, rows: rowObjects.length, isUserTab });
+              if (isUserTab && rowObjects.length && !sheetDiag.userHeaders.length) {
+                sheetDiag.userHeaders = Object.keys(rowObjects[0] || {}).map(cleanText).filter(Boolean);
+              }
+            }
+
             rowObjects.forEach((obj, idx) => {
               if (!obj || typeof obj !== 'object') return;
               if (isUserTab) {
                 const cust = mapRowToCustomer(obj, idx + 2);
-                if (cust) customers.push(cust);
+                if (cust) {
+                  customers.push(cust);
+                  if (sheetDiag && !sheetDiag.sampleMapped) {
+                    sheetDiag.sampleMapped = {
+                      name: cust.name, phone: cust.phone, kind: cust.kind,
+                      note: cust.note, budget: cust.budget, area: cust.area
+                    };
+                  }
+                }
               } else {
                 const card = mapRowToCard(obj, forcedDeal, idx + 2);
                 if (card) cards.push(card);
@@ -4014,14 +4140,38 @@
       }
 
       function mergeCustomersFromSheet(incoming) {
-        const key = (c) => `${normFaDigits(cleanText(c.phone))}|${cleanText(c.name).trim()}`;
-        const have = new Map(customers.map((c) => [key(c), c]));
+        // phone is the stable identity: a customer imported earlier without a name must be
+        // UPDATED (not duplicated) once the column mapping is fixed.
+        const phoneKey = (c) => normFaDigits(cleanText(c.phone)).replace(/[^0-9]/g, '');
+        const nameKey = (c) => cleanText(c.name).trim();
+        const byPhone = new Map();
+        const byName = new Map();
+        customers.forEach((c) => {
+          const pk = phoneKey(c);
+          if (pk) byPhone.set(pk, c);
+          const nk = nameKey(c);
+          if (nk) byName.set(`n:${nk}`, c);
+        });
+        const have = {
+          has: (inc) => {
+            const pk = phoneKey(inc);
+            if (pk && byPhone.has(pk)) return byPhone.get(pk);
+            const nk = nameKey(inc);
+            if (!pk && nk && byName.has(`n:${nk}`)) return byName.get(`n:${nk}`);
+            return null;
+          },
+          set: (inc) => {
+            const pk = phoneKey(inc);
+            if (pk) byPhone.set(pk, inc);
+            const nk = nameKey(inc);
+            if (nk) byName.set(`n:${nk}`, inc);
+          }
+        };
         let added = 0;
         let updated = 0;
         incoming.forEach((inc) => {
-          const k = key(inc);
-          if (have.has(k)) {
-            const old = have.get(k);
+          const old = have.has(inc);
+          if (old) {
             // the sheet owns the profile columns; the agent's private note always wins
             Object.keys(inc).forEach((f) => {
               if (f === 'note' || f === 'id' || f === 'createdAt' || f === 'color') return;
@@ -4030,8 +4180,9 @@
             if (!cleanText(old.note) && cleanText(inc.note)) old.note = inc.note;
             updated++;
           } else {
-            customers.push({ ...inc });
-            have.set(k, inc);
+            const rec = { ...inc };
+            customers.push(rec);
+            have.set(rec);
             added++;
           }
         });
@@ -4321,6 +4472,7 @@
             saveSheetConfig(false);
             renderAll();
             if ($('custView').classList.contains('on')) renderCustomers();
+            renderSheetDiag();
             updateImportButtonsVisibility();
             showToast(`☁️ از شیت: ${bits.join(' · ')}`);
           } else {
@@ -4349,6 +4501,7 @@
         $('gsSecretInput').classList.add('secret-masked');
         $('gsAutoPullCheck').checked = prefs.sheetAutoPull !== false;
         if ($('gsSheetIdInput')) $('gsSheetIdInput').dispatchEvent(new Event('input'));
+        renderSheetDiag();
         updateStorageWarningUi();
         updateImportButtonsVisibility();
         updateSyncUi();
