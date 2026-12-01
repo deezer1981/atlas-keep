@@ -171,6 +171,48 @@
     /* Filters */
     .filters-shell { max-width: 960px; margin: 2px auto 0; padding: 0 12px; }
 
+    /* ---- Collapsible drawer: everything except search + customers ---- */
+    .drawer-panel {
+      max-width: 960px; margin: 0 auto;
+      overflow: hidden; max-height: 0; opacity: 0;
+      transition: max-height .26s ease, opacity .2s ease, margin .26s ease;
+      pointer-events: none;
+    }
+    .drawer-panel.open {
+      max-height: min(72vh, 620px); opacity: 1; pointer-events: auto;
+      margin: 8px auto 4px;
+      overflow-y: auto; -webkit-overflow-scrolling: touch;
+    }
+    .drawer-inner {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 10px 4px 8px;
+      box-shadow: var(--shadow-sm);
+    }
+    .drawer-inner .filters-shell { padding: 0 8px; }
+    .drawer-inner .sort-shell { padding: 0 8px; }
+    .drawer-inner .chip-row { padding: 0 2px; }
+
+    /* slim handle under the search pill that opens/closes the drawer */
+    .drawer-handle {
+      display: flex; align-items: center; gap: 6px;
+      max-width: 960px; margin: 7px auto 0;
+      border: 1px solid var(--border); background: var(--surface);
+      border-radius: 999px; padding: 5px 12px; cursor: pointer;
+      font-family: inherit; font-size: 11.5px; font-weight: 700;
+      color: var(--text-2); box-shadow: var(--shadow-sm);
+      transition: all .16s ease; position: relative;
+    }
+    .drawer-handle:hover { border-color: var(--accent); color: var(--text); }
+    .drawer-handle .dh-ico { display: grid; place-items: center; }
+    .drawer-handle.on {
+      background: var(--accent); border-color: var(--accent); color: #201400;
+    }
+    .drawer-handle.on:hover { color: #201400; }
+    .drawer-handle .badge-dot { position: static; margin-right: auto; }
+    .cust-drawer .drawer-inner { padding: 8px 4px 4px; }
+
+    .cust-drawer .cust-tabs { margin-top: 8px; }
+
     .sort-shell {
       max-width: 960px; margin: 4px auto 0; padding: 0 12px;
       display: flex; align-items: center; gap: 8px;
@@ -444,10 +486,8 @@
     .cust-view.on { display: block; }
     .main.cust-mode { display: none; }
 
-    .cust-toolbar {
-      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-      margin-bottom: 12px;
-    }
+    /* the customer tab shares the header search bar, so its own toolbar is not needed */
+    .cust-toolbar { display: none; }
     .cust-toolbar .search-pill {
       flex: 1; min-width: 190px; margin: 0;
     }
@@ -637,6 +677,7 @@
     body.pv-open { overflow: hidden; }
     /* the whole app chrome fades away while the preview is open */
     body.pv-open .topbar-wrap,
+    body.pv-open .drawer-panel,
     body.pv-open .filters-shell,
     body.pv-open .sort-shell,
     body.pv-open .cust-toolbar,
@@ -965,8 +1006,6 @@
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>
         </button>
       </form>
-      <button id="viewToggleBtn" class="icon-btn" title="تغییر نمای ستونی / فهرستی" aria-label="تغییر نما"></button>
-      <button id="themeToggleBtn" class="icon-btn" title="تم روشن / تیره" aria-label="تم"></button>
       <button id="custOpenBtn" class="icon-btn" title="تب مشتریان" aria-label="تب مشتریان" aria-pressed="false">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
@@ -976,23 +1015,33 @@
         </svg>
         <span id="custCountBadge" class="badge-dot hidden" style="background:var(--accent);"></span>
       </button>
-      <button id="importOpenBtn" class="icon-btn" title="اتصال شیت، وارد کردن و بک‌آپ" aria-label="اتصال شیت، وارد کردن و بک‌آپ">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-          <polyline points="7 10 12 15 17 10"/>
-          <line x1="12" y1="15" x2="12" y2="3"/>
-        </svg>
-        <span id="emptyDot" class="badge-dot hidden"></span>
-      </button>
+      <button id="viewToggleBtn" class="icon-btn" title="تغییر نمای ستونی / فهرستی" aria-label="تغییر نما"></button>
+      <button id="themeToggleBtn" class="icon-btn" title="تم روشن / تیره" aria-label="تم"></button>
+      <button id="importOpenBtn" class="icon-btn" title="اتصال شیت، وارد کردن و بک‌آپ" aria-label="اتصال شیت، وارد کردن و بک‌آپ"></button>
     </div>
 
-    <div class="filters-shell">
+    <button type="button" id="filterToggleBtn" class="drawer-handle" aria-expanded="false" aria-controls="filterDrawer">
+      <span class="dh-ico">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="4" y1="7" x2="20" y2="7"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="17" x2="14" y2="17"/>
+        </svg>
+      </span>
+      <span class="dh-txt" id="filterHandleTxt">فیلترها و ترتیب</span>
+      <span id="filterActiveDot" class="badge-dot hidden"></span>
+    </button>
+
+    <div class="drawer-panel" id="filterDrawer">
+      <div class="drawer-inner">
+        <div id="emptyDot" class="badge-dot hidden" style="display:none;"></div>
+        <div class="filters-shell">
       <div class="chip-row" id="statusFilterRow"></div>
       <div class="chip-row" id="typeFilterRow"></div>
       <div class="chip-row" id="priceFilterRow"></div>
       <div class="sort-shell" id="cardSortBar">
         <span class="sort-label">ترتیب</span>
         <div class="sort-chips" id="cardSortChips"></div>
+      </div>
+        </div>
       </div>
     </div>
   </header>
@@ -1036,13 +1085,20 @@
         <form class="search-form" role="search" autocomplete="off" onsubmit="return false;">
           <input id="custSearchInput" class="search-input" type="search" placeholder="جستجو در نام، شماره، منطقه، بودجه..." autocomplete="off" />
         </form>
+        <button id="custBackBtn" class="icon-btn" title="برگشت به املاک" aria-label="برگشت به املاک">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
       </div>
     </div>
-    <div class="sort-shell" id="custSortBar">
-      <span class="sort-label">ترتیب</span>
-      <div class="sort-chips" id="custSortChips"></div>
+    <div class="drawer-panel cust-drawer" id="custDrawer">
+      <div class="drawer-inner">
+        <div class="sort-shell" id="custSortBar">
+          <span class="sort-label">ترتیب</span>
+          <div class="sort-chips" id="custSortChips"></div>
+        </div>
+        <div class="cust-tabs" id="custKindTabs"></div>
+      </div>
     </div>
-    <div class="cust-tabs" id="custKindTabs"></div>
     <div id="custStatusLine" class="status-line hidden" style="margin-top:10px;">
       <span id="custCountText"></span>
     </div>
@@ -1827,6 +1883,7 @@
       let customers = [];
       let custDraft = null;
       let custSearchQ = '';
+      let drawerOpen = false;
       let sheetDiag = null;
       let custKindFilter = 'all';
       const CUST_KINDS = ['خریدار', 'فروشنده', 'مستأجر', 'موجر'];
@@ -1856,6 +1913,7 @@
         sheetDocUrl: '',
         cardSort: 'new',
         custSort: 'new',
+        drawerOpen: false,
         storySpecs: null,      // 8 editable slots: { icon, k, v } — null = auto build
         storySpecSlot: 0,      // which slot the editor is showing
         sheetSyncUrl: '',
@@ -2818,6 +2876,9 @@
           ? '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>'
           : '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="11" width="7" height="10" rx="1.5"/></svg>';
 
+        $('importOpenBtn').innerHTML = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>' +
+          '<span id="emptyDot" class="badge-dot hidden"></span>';
+
         $('emptyDot').classList.toggle('hidden', cards.length > 0 && !prefs.sheetSyncUrl && sheetSyncState !== 'err');
         $('clearSearchBtn').classList.toggle('hidden', !prefs.search);
         updateSyncUi();
@@ -3004,6 +3065,8 @@
         renderHeaderControls();
         renderFilters();
         renderSortBars();
+        if (typeof window.__syncDrawerToTab === 'function') window.__syncDrawerToTab();
+        if (typeof window.__updateFilterDot === 'function') window.__updateFilterDot();
 
         const filtered = sortCards(cards.filter(matchesFilters));
         const pinned = filtered.filter((c) => c.pinned);
@@ -3226,6 +3289,7 @@
       function renderCustomers() {
         renderCustKindTabs();
         renderSortBars();
+        if (typeof window.__syncDrawerToTab === 'function') window.__syncDrawerToTab();
         const grid = $('custGrid');
         const empty = $('custEmpty');
         if (!grid || !empty) return;
@@ -3288,7 +3352,20 @@
         fabCust.classList.toggle('hidden', !on);
         btn.classList.toggle('active', on);
         btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-        document.querySelector('.filters-shell').style.display = on ? 'none' : '';
+        // the drawer now holds the property filters; the customer drawer holds its own
+        const si = $('searchInput');
+        if (si) {
+          if (on) {
+            si.value = custSearchQ || '';
+            si.placeholder = 'جستجو در نام، شماره، منطقه، بودجه...';
+          } else {
+            si.value = prefs.search || '';
+            si.placeholder = 'جستجو در کد، آدرس، متراژ، قیمت، مالک...';
+          }
+          $('clearSearchBtn').classList.toggle('hidden', !si.value);
+        }
+        if (typeof window.__syncDrawerToTab === 'function') window.__syncDrawerToTab();
+        if (typeof window.__updateFilterDot === 'function') window.__updateFilterDot();
         if (on) renderCustomers();
       }
 
@@ -5148,16 +5225,28 @@
           if (isSheetExecSearchNoise(e.target.value)) {
             e.target.value = '';
             prefs.search = '';
+            custSearchQ = '';
             renderAll();
+            if (custIsCustomerView()) renderCustomers();
             return;
           }
-          prefs.search = e.target.value;
-          saveAllData();
-          renderAll();
+          if (custIsCustomerView()) {
+            custSearchQ = e.target.value;
+            renderCustomers();
+          } else {
+            prefs.search = e.target.value;
+            saveAllData();
+            renderAll();
+          }
         });
         $('clearSearchBtn').addEventListener('click', () => {
-          prefs.search = '';
           $('searchInput').value = '';
+          if (custIsCustomerView()) {
+            custSearchQ = '';
+            renderCustomers();
+            return;
+          }
+          prefs.search = '';
           saveAllData();
           renderAll();
         });
@@ -5175,6 +5264,53 @@
         $('syncStatusBtn').addEventListener('click', () => openImportModal('sheet'));
         $('quickSyncNowBtn').addEventListener('click', () => pullFromSheet({ silent: false }));
         $('fabAddBtn').addEventListener('click', () => openCardModal(null));
+
+        // ---- collapsible top drawer ----
+        function isCustTabOn() {
+          const v = $('custView');
+          return !!(v && v.classList.contains('on'));
+        }
+        function toggleDrawer(force) {
+          const open = typeof force === 'boolean' ? force : !drawerOpen;
+          drawerOpen = open;
+          prefs.drawerOpen = open;
+          const propDrawer = $('filterDrawer');
+          const custDrawer = $('custDrawer');
+          if (propDrawer) propDrawer.classList.toggle('open', open && !isCustTabOn());
+          if (custDrawer) custDrawer.classList.toggle('open', open && isCustTabOn());
+          const btn = $('filterToggleBtn');
+          if (btn) {
+            btn.classList.toggle('on', open);
+            btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+          }
+          try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch {}
+        }
+        function syncDrawerToTab() {
+          const propDrawer = $('filterDrawer');
+          const custDrawer = $('custDrawer');
+          if (propDrawer) propDrawer.classList.toggle('open', drawerOpen && !isCustTabOn());
+          if (custDrawer) custDrawer.classList.toggle('open', drawerOpen && isCustTabOn());
+        }
+        $('filterToggleBtn').addEventListener('click', () => toggleDrawer());
+        window.__syncDrawerToTab = syncDrawerToTab;
+        // restore last state
+        toggleDrawer(prefs.drawerOpen === true);
+        updateFilterDot();
+        function updateFilterDot() {
+          const dot = $('filterActiveDot');
+          if (!dot) return;
+          const nonDefault =
+            (prefs.statusFilter && prefs.statusFilter !== 'active') ||
+            (prefs.typeFilter && prefs.typeFilter !== 'all') ||
+            (prefs.priceFilter && prefs.priceFilter !== 'all') ||
+            (prefs.colorFilter && prefs.colorFilter !== 'all') ||
+            (prefs.dealFilter && prefs.dealFilter !== 'all') ||
+            (prefs.cardSort && prefs.cardSort !== 'new') ||
+            (prefs.custSort && prefs.custSort !== 'new') ||
+            custKindFilter !== 'all';
+          dot.classList.toggle('hidden', !nonDefault);
+        }
+        window.__updateFilterDot = updateFilterDot;
 
         // ---- preview sheet controls ----
         $('pvCloseBtn').addEventListener('click', pvCloseSheet);
