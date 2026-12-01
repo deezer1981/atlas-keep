@@ -366,6 +366,157 @@
     }
     .fab:active { transform: scale(0.96); }
 
+    /* ===== Customers tab ===== */
+    .cust-view {
+      display: none; max-width: 1160px; margin: 6px auto 0; padding: 4px 12px 96px;
+    }
+    .cust-view.on { display: block; }
+    .main.cust-mode { display: none; }
+
+    .cust-toolbar {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .cust-toolbar .search-pill {
+      flex: 1; min-width: 190px; margin: 0;
+    }
+    .cust-toolbar .search-form { flex: 1; }
+
+    .cust-tools {
+      display: flex; justify-content: flex-start;
+      margin: 16px 0 4px; padding-top: 14px;
+      border-top: 1px dashed rgba(128,128,128,.28);
+    }
+    .cust-tools.hidden { display: none; }
+    .cust-tabs {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .cust-tabs::-webkit-scrollbar { display: none; }
+    .cust-tab {
+      flex-shrink: 0; border: 1px solid var(--border); background: var(--card, transparent);
+      color: var(--text-2); font-size: 12.5px; font-weight: 700;
+      padding: 6px 13px; border-radius: 999px; cursor: pointer;
+      font-family: inherit; transition: all .15s ease;
+    }
+    .cust-tab.active {
+      background: var(--accent); border-color: var(--accent); color: #1a1206;
+    }
+
+    .cust-card {
+      background: var(--c-bg, var(--k-default));
+      border: 1px solid var(--c-bd, var(--k-default-bd));
+      border-radius: 14px; padding: 12px;
+      box-shadow: var(--shadow-sm);
+      cursor: pointer; position: relative;
+      display: flex; flex-direction: column; gap: 7px;
+      transition: transform .14s ease, box-shadow .14s ease;
+    }
+    [data-theme="dark"] .cust-card {
+      background: var(--surface-2);
+      border-color: rgba(255,255,255,.10);
+    }
+    .cust-card:hover { box-shadow: var(--shadow-md); }
+    .cust-card:active { transform: scale(0.99); }
+    .cust-card.is-done { opacity: .84; }
+
+    .cust-head { display: flex; align-items: center; gap: 9px; }
+    .cust-avatar {
+      width: 38px; height: 38px; flex-shrink: 0; border-radius: 50%;
+      display: grid; place-items: center;
+      font-size: 15px; font-weight: 800; color: #1a1206;
+      background: linear-gradient(135deg, #fcd34d, #f59e0b);
+    }
+    .cust-name-wrap { flex: 1; min-width: 0; }
+    .cust-name {
+      font-size: 14.5px; font-weight: 800; color: var(--text);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .cust-name-wrap { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+    .cust-phone-line {
+      font-size: 12.5px; font-weight: 700; color: var(--text-2);
+      font-variant-numeric: tabular-nums; direction: rtl;
+    }
+    .cust-phone-line a { color: var(--text-2); text-decoration: none; display: inline-flex; gap: 4px; }
+    .cust-phone-line a:hover { color: var(--accent); }
+    .cust-phone-line .dim { font-weight: 500; color: var(--text-3); font-size: 11.5px; }
+    .cust-budget {
+      font-size: 14px; font-weight: 800; color: var(--text); line-height: 1.35;
+    }
+    .cust-meta { font-size: 12px; color: var(--text-2); line-height: 1.5; }
+    .cust-note {
+      font-size: 11.5px; line-height: 1.45; padding: 5px 8px; border-radius: 8px;
+      border: 1px dashed rgba(128,128,128,.4); background: rgba(255,255,255,.28); color: var(--text);
+    }
+    [data-theme="dark"] .cust-note { background: rgba(0,0,0,.22); }
+    .cust-link {
+      display: flex; flex-direction: column; gap: 3px; min-width: 0;
+      font-size: 11.5px; font-weight: 700; color: var(--accent);
+      background: rgba(245,158,11,.14); border-radius: 8px; padding: 6px 9px;
+    }
+    .cust-link .lk-badge { display: inline-flex; align-items: center; gap: 4px; }
+    .cust-link b { direction: ltr; font-variant-numeric: tabular-nums; }
+    .cust-link .lk-txt {
+      color: var(--text-2); font-weight: 600; line-height: 1.4;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .cust-foot {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      border-top: 1px solid rgba(128,128,128,.16); padding-top: 7px; margin-top: 1px;
+    }
+    .cust-date { font-size: 11px; color: var(--text-3); }
+
+    .tag-cust {
+      font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 7px;
+    }
+    .tag-buy { background: var(--emerald-bg); color: var(--emerald); }
+    .tag-sell { background: var(--indigo-bg); color: var(--indigo); }
+    .tag-rent-c { background: rgba(139,92,246,.16); color: #7c3aed; }
+    .tag-owner { background: rgba(245,158,11,.18); color: #b45309; }
+    .tag-follow { background: rgba(14,165,233,.16); color: #0284c7; }
+    .tag-cold { background: rgba(128,128,128,.16); color: var(--text-2); }
+    .tag-deal-done { background: var(--emerald-bg); color: var(--emerald); }
+
+    .cust-empty {
+      text-align: center; padding: 54px 20px; color: var(--text-2);
+    }
+    .cust-empty h2 { font-size: 16px; color: var(--text); margin: 10px 0 6px; }
+    .cust-empty p { font-size: 13px; line-height: 1.6; margin: 0 0 16px; }
+
+    /* picker inside customer modal */
+    .cust-pick-row {
+      display: flex; gap: 8px; align-items: center;
+    }
+    .cust-pick-row select { flex: 1; min-width: 0; }
+    .cust-picked {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: rgba(245,158,11,.12); border: 1px solid rgba(245,158,11,.35);
+      border-radius: 10px; padding: 8px 10px; font-size: 12.5px;
+    }
+    .cust-picked .x {
+      border: 0; background: transparent; color: var(--danger);
+      font-size: 17px; line-height: 1; cursor: pointer; padding: 0 2px;
+    }
+
+    .f-chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .cust-modal-actions {
+      display: grid; grid-template-columns: 1fr auto; align-items: center;
+      gap: 8px; width: 100%;
+    }
+    .cust-modal-actions-l {
+      display: flex; align-items: center; gap: 5px; flex-wrap: wrap; min-width: 0;
+    }
+    .cust-modal-actions-l .btn { padding: 7px 9px; font-size: 11.5px; white-space: nowrap; }
+    #cSaveBtn { white-space: nowrap; }
+    @media (max-width: 380px) {
+      .cust-modal-actions { grid-template-columns: 1fr; }
+      #cSaveBtn { width: 100%; }
+    }
+    #custKindRow .t-pill { font-size: 12.5px; padding: 7px 15px; }
+    #custKindRow .t-pill.on {
+      background: var(--accent); border-color: var(--accent); color: #1a1206; font-weight: 800;
+    }
+
     /* Modals */
     .modal-backdrop {
       position: fixed; inset: 0; z-index: 60;
@@ -637,6 +788,15 @@
       </form>
       <button id="viewToggleBtn" class="icon-btn" title="تغییر نمای ستونی / فهرستی" aria-label="تغییر نما"></button>
       <button id="themeToggleBtn" class="icon-btn" title="تم روشن / تیره" aria-label="تم"></button>
+      <button id="custOpenBtn" class="icon-btn" title="تب مشتریان" aria-label="تب مشتریان" aria-pressed="false">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+          <circle cx="9" cy="7" r="4"/>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+        <span id="custCountBadge" class="badge-dot hidden" style="background:var(--accent);"></span>
+      </button>
       <button id="importOpenBtn" class="icon-btn" title="اتصال شیت، وارد کردن و بک‌آپ" aria-label="اتصال شیت، وارد کردن و بک‌آپ">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -679,6 +839,147 @@
 
     <div id="emptyState" class="empty-box hidden"></div>
   </main>
+
+  <!-- ==================== Customers tab ==================== -->
+  <section id="custView" class="cust-view custom-scope" aria-label="تب مشتریان">
+    <div class="cust-toolbar">
+      <div class="search-pill">
+        <div class="brand-dot" title="دفتر مشتریان">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+        </div>
+        <form class="search-form" role="search" autocomplete="off" onsubmit="return false;">
+          <input id="custSearchInput" class="search-input" type="search" placeholder="جستجو در نام، شماره، منطقه، بودجه..." autocomplete="off" />
+        </form>
+      </div>
+    </div>
+    <div class="cust-tabs" id="custKindTabs"></div>
+    <div id="custStatusLine" class="status-line hidden" style="margin-top:10px;">
+      <span id="custCountText"></span>
+    </div>
+    <div id="custGrid" class="masonry" style="margin-top:10px;"></div>
+    <div id="custToolsRow" class="cust-tools hidden">
+      <button type="button" id="custWipeBtn" class="btn btn-sm btn-danger">🗑 پاک کردن همه مشتریان</button>
+    </div>
+    <div id="custEmpty" class="cust-empty hidden">
+      <div style="font-size:34px;line-height:1;">👥</div>
+      <h2>هنوز مشتری ثبت نشده</h2>
+      <p>مشتریان خریدار، فروشنده، مستأجر و موجر را اینجا ثبت کنید تا پروفایل، بودجه و پیگیری‌شان همیشه در دست باشد.</p>
+      <button type="button" class="btn btn-primary" id="custEmptyAddBtn">➕ ثبت مشتری جدید</button>
+    </div>
+  </section>
+
+  <button id="fabAddCustBtn" class="fab hidden" aria-label="ثبت مشتری جدید">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M12 5v14M5 12h14"/></svg>
+    <span>مشتری جدید</span>
+  </button>
+
+  <!-- Customer Editor Modal -->
+  <div id="custModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card" id="custModalBox">
+      <div class="modal-head">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span class="modal-title" id="custModalTitle">مشتری جدید</span>
+          <span id="custCodeBadge" class="tag-code hidden"></span>
+        </div>
+        <button id="custCloseBtn" class="icon-btn" title="بستن">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="field">
+          <label>نوع مشتری</label>
+          <div class="f-chip-row" id="custKindRow">
+            <button type="button" class="t-pill" data-ckind="خریدار">خریدار</button>
+            <button type="button" class="t-pill" data-ckind="فروشنده">فروشنده</button>
+            <button type="button" class="t-pill" data-ckind="مستأجر">مستأجر</button>
+            <button type="button" class="t-pill" data-ckind="موجر">موجر</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>نام و نام خانوادگی</label>
+            <input id="cName" class="input" placeholder="مثلاً رضا محمدی" />
+          </div>
+          <div class="field">
+            <label>شماره موبایل</label>
+            <input id="cPhone" class="input ltr-num" type="tel" placeholder="0912..." />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>منطقه / محله موردنظر</label>
+            <input id="cArea" class="input" placeholder="شهریار، باغستان..." />
+          </div>
+          <div class="field">
+            <label>وضعیت پیگیری</label>
+            <select id="cStatus" class="select">
+              <option value="در حال پیگیری">در حال پیگیری</option>
+              <option value="تماس گرفته شد">تماس گرفته شد</option>
+              <option value="قرار بازدید">قرار بازدید</option>
+              <option value="معامله شد">معامله شد</option>
+              <option value="منصرف شد">منصرف شد</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label id="cBudgetLbl">بودجه خرید</label>
+          <input id="cBudget" class="input" placeholder="مثلاً تا ۵ میلیارد" />
+        </div>
+
+        <div class="grid-3">
+          <div class="field">
+            <label>متراژ موردنظر</label>
+            <input id="cWantArea" class="input ltr-num" placeholder="مثلاً ۱۰۰" />
+          </div>
+          <div class="field">
+            <label>تعداد خواب</label>
+            <input id="cWantRooms" class="input ltr-num" placeholder="۲" />
+          </div>
+          <div class="field">
+            <label>آخرین تماس</label>
+            <input id="cLastCall" class="input ltr-num" placeholder="1405/09/08" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>فایل ملک مرتبط</label>
+          <div id="cLinkEmpty" class="cust-pick-row">
+            <select id="cLinkSelect" class="select">
+              <option value="">— انتخاب از فایل‌های موجود —</option>
+            </select>
+            <button type="button" class="btn btn-sm" id="cLinkMoreBtn" title="انتخاب از فهرست کامل">📂</button>
+          </div>
+          <div id="cLinkPicked" class="cust-picked hidden">
+            <span id="cLinkLabel"></span>
+            <button type="button" class="x" id="cLinkClearBtn" title="حذف ارتباط">×</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>یادداشت</label>
+          <textarea id="cNote" class="textarea" placeholder="نیازها، محدودیت‌ها، نتیجهٔ تماس‌ها..."></textarea>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <div class="cust-modal-actions">
+          <div class="cust-modal-actions-l">
+            <a id="cCallBtn" class="btn btn-sm hidden" href="#" style="color:var(--emerald);">📞 تماس</a>
+            <a id="cWaBtn" class="btn btn-sm hidden" href="#" target="_blank" rel="noopener" style="color:var(--emerald);">💬 واتساپ</a>
+            <button type="button" id="cDeleteBtn" class="btn btn-sm btn-danger hidden">حذف</button>
+          </div>
+          <button type="button" id="cSaveBtn" class="btn btn-primary btn-sm" style="padding:8px 18px;">ذخیره مشتری</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <button id="fabAddBtn" class="fab" aria-label="ثبت فایل جدید">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M12 5v14M5 12h14"/></svg>
@@ -851,6 +1152,7 @@
           <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
             <a id="mCallBtn" class="btn btn-sm hidden" href="#" style="color:var(--emerald);">📞 تماس</a>
             <button type="button" id="mStoryBtn" class="btn btn-sm">📸 استوری</button>
+            <button type="button" id="mAddCustBtn" class="btn btn-sm" title="ثبت مشتری برای این فایل">👤 مشتری</button>
             <button type="button" id="mCopyClientBtn" class="btn btn-sm">📋 کپی مشتری</button>
             <button type="button" id="mCopyFullBtn" class="btn btn-sm">📋 کپی کامل</button>
             <button type="button" id="mDeleteBtn" class="btn btn-sm btn-danger hidden">حذف</button>
@@ -949,6 +1251,7 @@
           </div>
           <button type="button" id="loadSampleBtn" class="btn btn-sm hidden">✨ افزودن ۲ کارت نمونه برای تست</button>
           <button type="button" id="clearAllBtn" class="btn btn-sm btn-danger hidden">🗑 پاک کردن همه کارت‌های ذخیره‌شده</button>
+          <button type="button" id="clearCustBtn" class="btn btn-sm btn-danger hidden">🗑 پاک کردن همه مشتریان</button>
         </div>
       </div>
     </div>
@@ -1269,6 +1572,7 @@
       'use strict';
 
       const STORAGE_KEY = 'atlas_keep_cards_v1';
+      const CUST_KEY = 'atlas_keep_customers_v1';
       const PREF_KEY = 'atlas_keep_prefs_v1';
       const SHEET_KEY = 'atlas_keep_sheet_v1';
       const CONFIG_CACHE = 'atlas-keep-config-v1';
@@ -1292,6 +1596,13 @@
       const PRESET_LABELS = ['فوری', 'زیر قیمت', 'اکازیون', 'کلید دفتر', 'تخفیف', 'تهاتر'];
 
       let cards = [];
+      // ---- customers ----
+      let customers = [];
+      let custDraft = null;
+      let custSearchQ = '';
+      let custKindFilter = 'all';
+      const CUST_KINDS = ['خریدار', 'فروشنده', 'مستأجر', 'موجر'];
+      const CUST_STATUSES = ['در حال پیگیری', 'تماس گرفته شد', 'قرار بازدید', 'معامله شد', 'منصرف شد'];
       let prefs = {
         theme: 'light',
         view: 'grid', // 'grid' | 'list'
@@ -1594,6 +1905,7 @@
         const payload = JSON.stringify(cards);
         const cfg = extractSheetConfig(prefs);
         try { localStorage.setItem(STORAGE_KEY, payload); } catch {}
+        try { localStorage.setItem(CUST_KEY, JSON.stringify(customers)); } catch {}
         try { localStorage.setItem(SHEET_KEY, JSON.stringify(cfg)); } catch {}
         try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch {}
         try {
@@ -1604,6 +1916,7 @@
             tx.onerror = () => resolve();
             tx.onabort = () => resolve();
             tx.objectStore(STORE_NAME).put(cards, 'cards');
+            tx.objectStore(STORE_NAME).put(customers, 'customers');
             tx.objectStore(STORE_NAME).put(prefs, 'prefs');
             tx.objectStore(STORE_NAME).put(cfg, 'sheetConfig');
           });
@@ -1645,13 +1958,22 @@
         } catch {}
 
         try {
+          const rawC = localStorage.getItem(CUST_KEY);
+          if (rawC) {
+            const parsedC = JSON.parse(rawC);
+            if (Array.isArray(parsedC)) customers = parsedC;
+          }
+        } catch {}
+
+        try {
           const db = await openDb();
           const tx = db.transaction(STORE_NAME, 'readonly');
           const store = tx.objectStore(STORE_NAME);
-          const [dbPrefs, dbSheetCfg, dbCards] = await Promise.all([
+          const [dbPrefs, dbSheetCfg, dbCards, dbCustomers] = await Promise.all([
             new Promise((res) => { const r = store.get('prefs'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); }),
             new Promise((res) => { const r = store.get('sheetConfig'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); }),
-            new Promise((res) => { const r = store.get('cards'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); })
+            new Promise((res) => { const r = store.get('cards'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); }),
+            new Promise((res) => { const r = store.get('customers'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); })
           ]);
           if (dbPrefs && typeof dbPrefs === 'object') {
             if (!lsPrefsObj) prefs = { ...prefs, ...dbPrefs };
@@ -1663,6 +1985,10 @@
           if (Array.isArray(dbCards) && dbCards.length > cards.length) {
             cards = dbCards;
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cards)); } catch {}
+          }
+          if (Array.isArray(dbCustomers) && dbCustomers.length > customers.length) {
+            customers = dbCustomers;
+            try { localStorage.setItem(CUST_KEY, JSON.stringify(customers)); } catch {}
           }
         } catch {}
 
@@ -2081,6 +2407,7 @@
 
         mountMasonry($('pinnedGrid'), pinned);
         mountMasonry($('othersGrid'), others);
+        if ($('custView').classList.contains('on')) renderCustomers();
 
         const emptyBox = $('emptyState');
         if (cards.length === 0) {
@@ -2124,6 +2451,447 @@
         } else {
           emptyBox.classList.add('hidden');
         }
+      }
+
+      // ==================== CUSTOMERS (تب مشتریان) ====================
+      const CUST_STATUS_TAG = {
+        'در حال پیگیری': 'tag-follow',
+        'تماس گرفته شد': 'tag-follow',
+        'قرار بازدید': 'tag-follow',
+        'معامله شد': 'tag-deal-done',
+        'منصرف شد': 'tag-cold'
+      };
+      const CUST_KIND_TAG = { 'خریدار': 'tag-buy', 'فروشنده': 'tag-sell', 'مستأجر': 'tag-rent-c', 'موجر': 'tag-owner' };
+      const CUST_BUDGET_LBL = { 'خریدار': 'بودجه خرید', 'مستأجر': 'بودجه رهن و اجاره', 'فروشنده': 'قیمت درخواستی', 'موجر': 'اجارهٔ درخواستی' };
+
+      function custId() {
+        return 'cust_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      }
+
+      function normFaDigits(v) {
+        return String(v == null ? '' : v)
+          .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+          .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+      }
+
+      function custInitials(name) {
+        const parts = cleanText(name).split(/\s+/).filter(Boolean);
+        if (!parts.length) return '؟';
+        const a = parts[0].charAt(0);
+        const b = parts.length > 1 ? parts[parts.length - 1].charAt(0) : '';
+        return (a + b) || '؟';
+      }
+
+      // the badge on a customer card that shows which file they are linked to
+      function custLinkedCard(cust) {
+        if (!cust || !cust.cardId) return null;
+        return cards.find((c) => c.id === cust.cardId) || null;
+      }
+
+      function custLinkedLabel(c) {
+        if (!c) return '';
+        const bits = [];
+        if (c.type) bits.push(c.type);
+        if (c.area) bits.push(`${c.area} متر`);
+        if (c.address) bits.push(c.address.split(/[،,]/)[0]);
+        return bits.join(' · ');
+      }
+
+      function custMatches(cust) {
+        if (custKindFilter !== 'all' && cleanText(cust.kind) !== custKindFilter) return false;
+        const q = normFaDigits(cleanText(custSearchQ)).toLowerCase();
+        if (!q) return true;
+        const linked = custLinkedCard(cust);
+        const hay = normFaDigits([
+          cust.name, cust.phone, cust.area, cust.budget, cust.note, cust.kind, cust.status,
+          cust.wantArea, cust.wantRooms, cust.lastCall,
+          linked ? `${linked.code} ${linked.address} ${linked.type}` : ''
+        ].filter(Boolean).join(' ')).toLowerCase();
+        return hay.includes(q);
+      }
+
+      function createCustomerElement(cust) {
+        const el = document.createElement('article');
+        el.className = 'cust-card' + (cleanText(cust.status) === 'منصرف شد' ? ' is-done' : '');
+        el.setAttribute('style', cardColorStyle(cust.color));
+        el.dataset.custId = cust.id;
+
+        const linked = custLinkedCard(cust);
+        const wants = [];
+        if (cust.wantArea) wants.push(`${escHtml(cust.wantArea)} متر`);
+        if (cust.wantRooms) wants.push(`${escHtml(cust.wantRooms)} خواب`);
+        if (cust.lastCall) wants.push(`آخرین تماس ${escHtml(cust.lastCall)}`);
+
+        el.innerHTML = `
+          <div class="cust-head">
+            <div class="cust-avatar">${escHtml(custInitials(cust.name))}</div>
+            <div class="cust-name-wrap">
+              <div class="cust-name">${escHtml(cust.name) || 'بدون نام'}</div>
+              <span class="tag-cust ${CUST_KIND_TAG[cleanText(cust.kind)] || 'tag-cold'}">${escHtml(cust.kind) || 'مشتری'}</span>
+            </div>
+          </div>
+          <div class="cust-phone-line">${cust.phone ? `<a href="tel:${escHtml(normFaDigits(cust.phone))}" onclick="event.stopPropagation()">📞 ${toFaDigits(escHtml(normFaDigits(cust.phone)))}</a>` : '<span class="dim">شماره ثبت نشده</span>'}</div>
+
+          ${cust.budget ? `<div class="cust-budget">${escHtml(cust.budget)}</div>` : ''}
+          ${cust.area ? `<div class="cust-meta">📍 ${escHtml(cust.area)}</div>` : ''}
+          ${wants.length ? `<div class="cust-meta">${wants.join(' · ')}</div>` : ''}
+          ${linked ? `<div class="cust-link">
+            <span class="lk-badge">🏠<b>${escHtml(linked.code ? '#' + linked.code : 'ملک')}</b></span>
+            <span class="lk-txt">${escHtml(custLinkedLabel(linked))}</span>
+          </div>` : ''}
+          ${cust.note ? `<div class="cust-note">📝 ${escHtml(cust.note)}</div>` : ''}
+
+          <div class="cust-foot">
+            <span class="tag-cust ${CUST_STATUS_TAG[cleanText(cust.status)] || 'tag-cold'}">${escHtml(cust.status) || 'در حال پیگیری'}</span>
+            <div class="card-actions" onclick="event.stopPropagation()">
+              ${cust.phone ? `<a class="act-btn call-btn" href="https://wa.me/${normFaDigits(cust.phone).replace(/^0/, '98').replace(/[^0-9]/g, '')}" target="_blank" rel="noopener" title="واتساپ">💬</a>` : ''}
+            </div>
+          </div>
+        `;
+        return el;
+      }
+
+      function mountCustomerMasonry(container, list) {
+        container.innerHTML = '';
+        if (!list.length) return;
+        const colsCount = getColumnCount();
+        const cols = Array.from({ length: colsCount }, () => {
+          const div = document.createElement('div');
+          div.className = 'masonry-col';
+          return div;
+        });
+        const heights = new Array(colsCount).fill(0);
+        list.forEach((cust) => {
+          let best = 0;
+          for (let i = 1; i < colsCount; i++) if (heights[i] < heights[best]) best = i;
+          cols[best].appendChild(createCustomerElement(cust));
+          heights[best] += 120 + (cust.budget ? 30 : 0) + (cust.area ? 26 : 0) + (cust.note ? Math.min(70, cust.note.length * 0.4) : 0) + (cust.cardId ? 34 : 0);
+        });
+        cols.forEach((col) => container.appendChild(col));
+      }
+
+      function renderCustKindTabs() {
+        const row = $('custKindTabs');
+        if (!row) return;
+        const kinds = ['all', ...CUST_KINDS];
+        row.innerHTML = kinds.map((k) => {
+          const label = k === 'all' ? 'همه' : k;
+          const count = k === 'all' ? customers.length : customers.filter((c) => cleanText(c.kind) === k).length;
+          return `<button type="button" class="cust-tab ${custKindFilter === k ? 'active' : ''}" data-ckind-tab="${k}">${label}${count ? ` (${toFaDigits(count)})` : ''}</button>`;
+        }).join('');
+        row.querySelectorAll('[data-ckind-tab]').forEach((b) => {
+          b.addEventListener('click', () => {
+            custKindFilter = b.dataset.ckindTab;
+            renderCustomers();
+          });
+        });
+      }
+
+      function renderCustomers() {
+        renderCustKindTabs();
+        const grid = $('custGrid');
+        const empty = $('custEmpty');
+        if (!grid || !empty) return;
+        const list = customers.filter(custMatches);
+        mountCustomerMasonry(grid, list);
+
+        const statusLine = $('custStatusLine');
+        if (customers.length > 0) {
+          statusLine.classList.remove('hidden');
+          $('custCountText').textContent = `${toFaDigits(list.length)} مشتری نمایش داده شده`;
+        } else {
+          statusLine.classList.add('hidden');
+        }
+
+        if (!customers.length) {
+          grid.classList.add('hidden');
+          empty.classList.remove('hidden');
+        } else if (!list.length) {
+          grid.classList.add('hidden');
+          empty.classList.remove('hidden');
+          empty.innerHTML = `
+            <div style="font-size:32px;line-height:1;">🔍</div>
+            <h2>مشتری‌ای با این فیلتر پیدا نشد</h2>
+            <p>جستجو یا نوع مشتری را تغییر دهید.</p>
+            <button type="button" class="btn" id="custResetBtn">نمایش همه مشتریان</button>
+          `;
+          $('custResetBtn').onclick = () => {
+            custSearchQ = '';
+            custKindFilter = 'all';
+            $('custSearchInput').value = '';
+            renderCustomers();
+          };
+        } else {
+          grid.classList.remove('hidden');
+          empty.classList.add('hidden');
+        }
+
+        // badge on the header button
+        const badge = $('custCountBadge');
+        if (badge) badge.classList.toggle('hidden', customers.length === 0);
+        const ccBtn = $('clearCustBtn');
+        if (ccBtn) ccBtn.classList.toggle('hidden', customers.length === 0);
+        const wipeBtn = $('custWipeBtn');
+        if (wipeBtn) {
+          wipeBtn.classList.toggle('hidden', customers.length === 0);
+          const toolsRow = $('custToolsRow');
+          if (toolsRow) toolsRow.classList.toggle('hidden', customers.length === 0);
+        }
+      }
+
+      function setCustView(on) {
+        const view = $('custView');
+        const main = document.querySelector('main.main');
+        const fabCard = $('fabAddBtn');
+        const fabCust = $('fabAddCustBtn');
+        const btn = $('custOpenBtn');
+        view.classList.toggle('on', on);
+        main.classList.toggle('cust-mode', on);
+        fabCard.classList.toggle('hidden', on);
+        fabCust.classList.toggle('hidden', !on);
+        btn.classList.toggle('active', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        document.querySelector('.filters-shell').style.display = on ? 'none' : '';
+        if (on) renderCustomers();
+      }
+
+      function custIsCustomerView() {
+        return $('custView').classList.contains('on');
+      }
+
+      // ---- customer modal ----
+      function rebuildCardSelect() {
+        const sel = $('cLinkSelect');
+        if (!sel) return;
+        const cur = custDraft && custDraft.cardId ? custDraft.cardId : '';
+        const opts = ['<option value="">— انتخاب از فایل‌های موجود —</option>'];
+        cards.forEach((c) => {
+          const label = `${c.code ? '#' + c.code + ' · ' : ''}${c.type || 'ملک'}${c.area ? ' · ' + c.area + ' متر' : ''}${c.address ? ' · ' + c.address : ''}`;
+          opts.push(`<option value="${escHtml(c.id)}">${escHtml(label)}</option>`);
+        });
+        sel.innerHTML = opts.join('');
+        sel.value = cur || '';
+      }
+
+      function refreshCustLinkUI() {
+        const picked = custDraft && custDraft.cardId ? custLinkedCard(custDraft) : null;
+        const rowEmpty = $('cLinkEmpty');
+        const rowPicked = $('cLinkPicked');
+        if (picked) {
+          rowEmpty.classList.add('hidden');
+          rowPicked.classList.remove('hidden');
+          $('cLinkLabel').innerHTML = `<b style="direction:ltr;display:inline-block;">${escHtml(picked.code || '')}</b> ${escHtml(custLinkedLabel(picked))}`;
+        } else {
+          rowEmpty.classList.remove('hidden');
+          rowPicked.classList.add('hidden');
+          if (custDraft) custDraft.cardId = '';
+        }
+      }
+
+      function renderCustModalControls() {
+        if (!custDraft) return;
+        ['cName','cPhone','cArea','cBudget','cWantArea','cWantRooms','cLastCall','cNote'].forEach((id) => {
+          const el = $(id);
+          if (!el) return;
+          const key = { cName:'name', cPhone:'phone', cArea:'area', cBudget:'budget', cWantArea:'wantArea', cWantRooms:'wantRooms', cLastCall:'lastCall', cNote:'note' }[id];
+          el.value = custDraft[key] || '';
+        });
+        $('cStatus').value = CUST_STATUSES.includes(custDraft.status) ? custDraft.status : CUST_STATUSES[0];
+        $('cBudgetLbl').textContent = CUST_BUDGET_LBL[cleanText(custDraft.kind)] || 'بودجه';
+
+        document.querySelectorAll('#custKindRow [data-ckind]').forEach((b) => {
+          b.classList.toggle('on', cleanText(custDraft.kind) === b.dataset.ckind);
+        });
+
+        rebuildCardSelect();
+        refreshCustLinkUI();
+
+        const isEdit = customers.some((c) => c.id === custDraft.id);
+        $('custModalTitle').textContent = isEdit ? 'ویرایش مشتری' : 'مشتری جدید';
+        $('custCodeBadge').classList.toggle('hidden', !isEdit);
+        $('custCodeBadge').textContent = isEdit ? `#${toFaDigits(customers.filter((c) => c.id !== custDraft.id).length + 1001)}` : '';
+        $('cDeleteBtn').classList.toggle('hidden', !isEdit);
+
+        const phone = cleanText(custDraft.phone);
+        const callA = $('cCallBtn');
+        const waA = $('cWaBtn');
+        if (phone) {
+          callA.classList.remove('hidden');
+          callA.href = 'tel:' + phone;
+          const waNum = normFaDigits(phone).replace(/^0/, '98').replace(/[^0-9]/g, '');
+          waA.classList.remove('hidden');
+          waA.href = 'https://wa.me/' + waNum;
+        } else {
+          callA.classList.add('hidden');
+          waA.classList.add('hidden');
+        }
+      }
+
+      function openCustModal(cust, prefill) {
+        custDraft = cust ? { ...cust } : {
+          id: custId(), kind: custKindFilter === 'all' ? 'خریدار' : custKindFilter,
+          name: '', phone: '', area: '', budget: '', status: CUST_STATUSES[0],
+          wantArea: '', wantRooms: '', lastCall: '', cardId: '', note: '',
+          color: 'default', createdAt: new Date().toISOString()
+        };
+        if (prefill && !cust) {
+          if (prefill.cardId) custDraft.cardId = prefill.cardId;
+          if (prefill.name) custDraft.name = prefill.name;
+          if (prefill.phone) custDraft.phone = prefill.phone;
+        }
+        renderCustModalControls();
+        $('custModal').classList.add('open');
+        setTimeout(() => { try { $('cName').focus(); } catch {} }, 120);
+      }
+
+      function closeCustModal() {
+        $('custModal').classList.remove('open');
+        custDraft = null;
+      }
+
+      function saveCustDraft() {
+        if (!custDraft) return;
+        // customer data is private to the agent, so phone numbers must NOT be masked
+        custDraft.name = cleanText($('cName').value).slice(0, 60);
+        custDraft.phone = normFaDigits(cleanText($('cPhone').value)).slice(0, 20);
+        custDraft.area = cleanText($('cArea').value).slice(0, 60);
+        custDraft.budget = cleanText($('cBudget').value).slice(0, 40);
+        custDraft.wantArea = normFaDigits(cleanText($('cWantArea').value)).slice(0, 12);
+        custDraft.wantRooms = normFaDigits(cleanText($('cWantRooms').value)).slice(0, 10);
+        custDraft.lastCall = normFaDigits(cleanText($('cLastCall').value)).slice(0, 16);
+        custDraft.note = cleanText($('cNote').value).slice(0, 400);
+        custDraft.status = $('cStatus').value;
+        if (!cleanText(custDraft.name) && !cleanText(custDraft.phone)) {
+          showToast('نام یا شمارهٔ تماس را وارد کنید');
+          return false;
+        }
+        const idx = customers.findIndex((c) => c.id === custDraft.id);
+        if (idx >= 0) customers[idx] = { ...custDraft };
+        else customers.unshift({ ...custDraft });
+        saveAllData();
+        return true;
+      }
+
+      // Restores customers from a JSON backup. Matches by phone+name so importing the
+      // same backup twice never duplicates anyone, and existing records win on conflicts
+      // (the local device is the source of truth for the agent's own notes).
+      function importCustomersFromBackup(list) {
+        if (!Array.isArray(list) || !list.length) return { added: 0, skipped: 0 };
+        const key = (c) => `${normFaDigits(cleanText(c.phone))}|${cleanText(c.name).trim()}`;
+        const have = new Set(customers.map(key));
+        let added = 0;
+        let skipped = 0;
+        list.forEach((raw) => {
+          if (!raw || typeof raw !== 'object') return;
+          const k = key(raw);
+          if (have.has(k)) { skipped++; return; }
+          const rec = {
+            id: raw.id || custId(),
+            kind: CUST_KINDS.includes(cleanText(raw.kind)) ? cleanText(raw.kind) : 'خریدار',
+            name: cleanText(raw.name).slice(0, 60),
+            phone: normFaDigits(cleanText(raw.phone)).slice(0, 20),
+            area: cleanText(raw.area).slice(0, 60),
+            budget: cleanText(raw.budget).slice(0, 40),
+            status: CUST_STATUSES.includes(cleanText(raw.status)) ? cleanText(raw.status) : CUST_STATUSES[0],
+            wantArea: normFaDigits(cleanText(raw.wantArea)).slice(0, 12),
+            wantRooms: normFaDigits(cleanText(raw.wantRooms)).slice(0, 10),
+            lastCall: normFaDigits(cleanText(raw.lastCall)).slice(0, 16),
+            cardId: cleanText(raw.cardId),
+            note: cleanText(raw.note).slice(0, 400),
+            color: KEEP_COLORS.some((c) => c.id === raw.color) ? raw.color : 'default',
+            createdAt: raw.createdAt || new Date().toISOString()
+          };
+          if (!rec.name && !rec.phone) { skipped++; return; }
+          customers.push(rec);
+          have.add(k);
+          added++;
+        });
+        if (added > 0) {
+          saveAllData();
+          renderCustomers();
+          updateImportButtonsVisibility();
+          showToast(`${toFaDigits(added)} مشتری از بک‌آپ بازیابی شد`);
+        }
+        return { added, skipped };
+      }
+
+      function wireCustomers() {
+        const openBtn = $('custOpenBtn');
+        if (openBtn) openBtn.addEventListener('click', () => setCustView(!custIsCustomerView()));
+
+        const sInput = $('custSearchInput');
+        if (sInput) {
+          sInput.addEventListener('input', () => { custSearchQ = sInput.value; renderCustomers(); });
+        }
+
+        $('custEmptyAddBtn').addEventListener('click', () => openCustModal(null));
+        $('fabAddCustBtn').addEventListener('click', () => openCustModal(null));
+
+        $('custCloseBtn').addEventListener('click', closeCustModal);
+        $('custModal').addEventListener('click', (e) => { if (e.target === $('custModal')) closeCustModal(); });
+
+        document.querySelectorAll('#custKindRow [data-ckind]').forEach((b) => {
+          b.addEventListener('click', () => {
+            if (!custDraft) return;
+            custDraft.kind = b.dataset.ckind;
+            document.querySelectorAll('#custKindRow [data-ckind]').forEach((x) => x.classList.toggle('on', x === b));
+            $('cBudgetLbl').textContent = CUST_BUDGET_LBL[b.dataset.ckind] || 'بودجه';
+          });
+        });
+
+        $('cLinkSelect').addEventListener('change', () => {
+          if (!custDraft) return;
+          custDraft.cardId = $('cLinkSelect').value || '';
+          refreshCustLinkUI();
+        });
+        $('cLinkClearBtn').addEventListener('click', () => {
+          if (!custDraft) return;
+          custDraft.cardId = '';
+          $('cLinkSelect').value = '';
+          refreshCustLinkUI();
+        });
+        $('cLinkMoreBtn').addEventListener('click', () => {
+          // opens the same editor: the select is the full list, this just focuses it
+          $('cLinkSelect').focus();
+          showToast(cards.length ? `${toFaDigits(cards.length)} فایل در فهرست است` : 'هنوز فایلی ثبت نشده');
+        });
+
+        $('cSaveBtn').addEventListener('click', () => {
+          if (!saveCustDraft()) return;
+          const wasEdit = customers.some((c) => c.id === custDraft.id);
+          closeCustModal();
+          renderCustomers();
+          showToast(wasEdit ? 'مشتری به‌روزرسانی شد' : 'مشتری ثبت شد');
+        });
+
+        const wipeBtn = $('custWipeBtn');
+        if (wipeBtn) wipeBtn.addEventListener('click', () => {
+          if (!customers.length) return;
+          if (!confirm(`همه ${toFaDigits(customers.length)} مشتری پاک شوند؟\nفایل‌های ملک دست‌نخورده می‌مانند.`)) return;
+          customers = [];
+          saveAllData();
+          renderCustomers();
+          updateImportButtonsVisibility();
+          showToast('همه مشتریان پاک شدند');
+        });
+        $('cDeleteBtn').addEventListener('click', () => {
+          if (!custDraft) return;
+          const id = custDraft.id;
+          if (!confirm('این مشتری حذف شود؟')) return;
+          customers = customers.filter((c) => c.id !== id);
+          saveAllData();
+          closeCustModal();
+          renderCustomers();
+          showToast('مشتری حذف شد');
+        });
+
+        // card click -> edit
+        $('custGrid').addEventListener('click', (e) => {
+          const cardEl = e.target.closest('[data-cust-id]');
+          if (!cardEl) return;
+          const cust = customers.find((c) => c.id === cardEl.dataset.custId);
+          if (cust) openCustModal(cust);
+        });
       }
 
       // ---- Card Modal ----
@@ -2697,6 +3465,7 @@
               const i = mapByKey.get(k);
               const old = cards[i];
               cards[i] = {
+                ...old,
                 ...inc,
                 id: old.id,
                 pinned: old.pinned || inc.pinned,
@@ -2739,6 +3508,9 @@
             const text = await file.text();
             const parsed = JSON.parse(text);
             const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.cards) ? parsed.cards : []);
+            if (parsed && !Array.isArray(parsed) && Array.isArray(parsed.customers)) {
+              importCustomersFromBackup(parsed.customers);
+            }
             incoming = arr.map((c, idx) => ({
               id: c.id || `${c.deal === 'رهن و اجاره' ? 'r' : 's'}_${c.code || idx}`,
               deal: c.deal === 'رهن و اجاره' ? 'رهن و اجاره' : 'فروش',
@@ -2797,12 +3569,14 @@
       function exportJson() {
         const payload = {
           app: 'atlas-keep',
-          version: 1,
+          version: 2,
           exportedAt: new Date().toISOString(),
-          cards
+          cards,
+          customers
         };
-        downloadFile(`atlas-backup-${todayJalali().replace(/\//g, '-')}.json`, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
-        showToast('فایل بک‌آپ JSON دانلود شد');
+        const fname = `atlas-backup-${todayJalali().replace(/\//g, '-')}.json`;
+        downloadFile(fname, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
+        showToast(`بک‌آپ کامل دانلود شد (${toFaDigits(cards.length)} فایل، ${toFaDigits(customers.length)} مشتری)`);
       }
 
       function exportCsv() {
@@ -2824,6 +3598,8 @@
       function updateImportButtonsVisibility() {
         $('loadSampleBtn').classList.toggle('hidden', cards.length > 0);
         $('clearAllBtn').classList.toggle('hidden', cards.length === 0);
+        const ccBtn = $('clearCustBtn');
+        if (ccBtn) ccBtn.classList.toggle('hidden', customers.length === 0);
       }
 
       // ---- Read-Only Google Sheets Sync (Zero Write-Back) ----
@@ -3091,7 +3867,12 @@
               }
             }
 
+            // start from the stored card so ANY field the sheet does not provide survives,
+            // then let the sheet override the columns it actually owns, then restore the
+            // agent-owned fields (private note, labels, pin, colour, photo) that the sheet
+            // must never overwrite.
             cards[idx] = {
+              ...old,
               ...inc,
               id: old.id,
               pinned: nextPinned,
@@ -3644,6 +4425,17 @@
           const temp = pullModalFields();
           if (temp) openStoryModal(temp);
         });
+        // create a customer already linked to the file that is open
+        $('mAddCustBtn').addEventListener('click', () => {
+          const temp = pullModalFields();
+          const cardId = (temp && temp.id) || editingId || '';
+          $('cardModal').classList.remove('open');
+          openCustModal(null, {
+            cardId,
+            name: temp && temp.owner ? cleanText(temp.owner) : '',
+            phone: temp && temp.phone ? normFaDigits(cleanText(temp.phone)) : ''
+          });
+        });
         $('mDeleteBtn').addEventListener('click', () => {
           if (!editingId) return;
           if (!confirm('این کارت از حافظه دستگاه حذف شود؟')) return;
@@ -3765,12 +4557,21 @@
           $('importModal').classList.remove('open');
         });
         $('clearAllBtn').addEventListener('click', () => {
-          if (!confirm('همه کارت‌ها از حافظه این دستگاه پاک شوند؟')) return;
+          if (!confirm('همه کارت‌ها از حافظه این دستگاه پاک شوند؟\n(مشتریان دست‌نخورده می‌مانند)')) return;
           cards = [];
           saveAllData();
           updateImportButtonsVisibility();
           renderAll();
           showToast('همه کارت‌ها پاک شدند');
+        });
+        $('clearCustBtn').addEventListener('click', () => {
+          if (!customers.length) return;
+          if (!confirm(`همه ${toFaDigits(customers.length)} مشتری از حافظه این دستگاه پاک شوند؟\n(فایل‌های ملک دست‌نخورده می‌مانند)`)) return;
+          customers = [];
+          saveAllData();
+          updateImportButtonsVisibility();
+          renderCustomers();
+          showToast('همه مشتریان پاک شدند');
         });
 
         let resizeTimer;
@@ -4486,6 +5287,128 @@
           ctx.moveTo(cx - r * 0.36, cy - r * 0.9); ctx.lineTo(cx - r * 0.36, cy - r * 0.46);
           ctx.moveTo(cx + r * 0.36, cy - r * 0.9); ctx.lineTo(cx + r * 0.36, cy - r * 0.46);
           ctx.stroke();
+        } else if (kind === 'parking') {
+          roundRectPath(ctx, cx - r * 0.82, cy - r * 0.82, r * 1.64, r * 1.64, r * 0.30);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(cx - r * 0.26, cy + r * 0.52);
+          ctx.lineTo(cx - r * 0.26, cy - r * 0.52);
+          ctx.lineTo(cx + r * 0.10, cy - r * 0.52);
+          ctx.quadraticCurveTo(cx + r * 0.52, cy - r * 0.52, cx + r * 0.52, cy - r * 0.16);
+          ctx.quadraticCurveTo(cx + r * 0.52, cy + r * 0.20, cx + r * 0.10, cy + r * 0.20);
+          ctx.lineTo(cx - r * 0.26, cy + r * 0.20);
+          ctx.stroke();
+        } else if (kind === 'elevator') {
+          roundRectPath(ctx, cx - r * 0.68, cy - r * 0.86, r * 1.36, r * 1.72, r * 0.16);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(cx - r * 0.34, cy - r * 0.26); ctx.lineTo(cx - r * 0.34, cy + r * 0.46);
+          ctx.moveTo(cx - r * 0.52, cy - r * 0.08); ctx.lineTo(cx - r * 0.34, cy - r * 0.30); ctx.lineTo(cx - r * 0.16, cy - r * 0.08);
+          ctx.moveTo(cx + r * 0.34, cy + r * 0.26); ctx.lineTo(cx + r * 0.34, cy - r * 0.46);
+          ctx.moveTo(cx + r * 0.16, cy + r * 0.08); ctx.lineTo(cx + r * 0.34, cy + r * 0.30); ctx.lineTo(cx + r * 0.52, cy + r * 0.08);
+          ctx.stroke();
+        } else if (kind === 'storage') {
+          roundRectPath(ctx, cx - r * 0.86, cy - r * 0.56, r * 1.72, r * 1.26, r * 0.16);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(cx - r * 0.86, cy - r * 0.56);
+          ctx.lineTo(cx, cy - r * 0.92);
+          ctx.lineTo(cx + r * 0.86, cy - r * 0.56);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(cx - r * 0.18, cy - r * 0.12); ctx.lineTo(cx + r * 0.18, cy - r * 0.12); ctx.lineTo(cx + r * 0.18, cy + r * 0.52); ctx.lineTo(cx - r * 0.18, cy + r * 0.52); ctx.closePath();
+          ctx.stroke();
+        } else if (kind === 'direction') {
+          ctx.beginPath();
+          ctx.arc(cx, cy, r * 0.86, 0, Math.PI * 2);
+          ctx.stroke();
+          // classic compass needle: solid north half, outline south half
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - r * 0.62);
+          ctx.lineTo(cx + r * 0.26, cy);
+          ctx.lineTo(cx - r * 0.26, cy);
+          ctx.closePath();
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(cx, cy + r * 0.62);
+          ctx.lineTo(cx + r * 0.26, cy);
+          ctx.lineTo(cx - r * 0.26, cy);
+          ctx.closePath();
+          ctx.stroke();
+        } else if (kind === 'usage') {
+          ctx.beginPath();
+          ctx.moveTo(cx - r * 0.86, cy + r * 0.52);
+          ctx.lineTo(cx - r * 0.86, cy - r * 0.36);
+          ctx.lineTo(cx - r * 0.20, cy - r * 0.86);
+          ctx.lineTo(cx + r * 0.20, cy - r * 0.50);
+          ctx.lineTo(cx + r * 0.86, cy - r * 0.50);
+          ctx.lineTo(cx + r * 0.86, cy + r * 0.52);
+          ctx.closePath();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(cx + r * 0.16, cy + r * 0.52); ctx.lineTo(cx + r * 0.16, cy + r * 0.02);
+          ctx.lineTo(cx + r * 0.56, cy + r * 0.02); ctx.lineTo(cx + r * 0.56, cy + r * 0.52);
+          ctx.stroke();
+        } else if (kind === 'status') {
+          ctx.beginPath();
+          ctx.arc(cx + r * 0.10, cy - r * 0.14, r * 0.58, Math.PI * 0.9, Math.PI * 2.15);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(cx - r * 0.96, cy + r * 0.68);
+          ctx.lineTo(cx + r * 0.90, cy + r * 0.68);
+          ctx.stroke();
+        } else if (kind === 'balcony') {
+          roundRectPath(ctx, cx - r * 0.88, cy + r * 0.14, r * 1.76, r * 0.66, r * 0.12);
+          ctx.stroke();
+          ctx.beginPath();
+          for (let i = -2; i <= 2; i++) {
+            ctx.moveTo(cx + i * r * 0.34, cy + r * 0.14);
+            ctx.lineTo(cx + i * r * 0.34, cy + r * 0.80);
+          }
+          ctx.moveTo(cx - r * 0.90, cy + r * 0.14); ctx.lineTo(cx + r * 0.90, cy + r * 0.14);
+          ctx.stroke();
+        } else if (kind === 'view') {
+          ctx.beginPath();
+          ctx.moveTo(cx - r * 0.94, cy + r * 0.08);
+          ctx.quadraticCurveTo(cx, cy - r * 0.88, cx + r * 0.94, cy + r * 0.08);
+          ctx.quadraticCurveTo(cx, cy + r * 0.72, cx - r * 0.94, cy + r * 0.08);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(cx, cy - r * 0.02, r * 0.28, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (kind === 'build') {
+          ctx.beginPath();
+          ctx.moveTo(cx - r * 0.62, cy + r * 0.84);
+          ctx.lineTo(cx - r * 0.62, cy - r * 0.30);
+          ctx.lineTo(cx, cy - r * 0.88);
+          ctx.lineTo(cx + r * 0.62, cy - r * 0.30);
+          ctx.lineTo(cx + r * 0.62, cy + r * 0.84);
+          ctx.closePath();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(cx - r * 0.16, cy + r * 0.84); ctx.lineTo(cx - r * 0.16, cy + r * 0.30);
+          ctx.lineTo(cx + r * 0.16, cy + r * 0.30); ctx.lineTo(cx + r * 0.16, cy + r * 0.84);
+          ctx.stroke();
+        } else if (kind === 'calendar' || kind === 'age') {
+          roundRectPath(ctx, cx - r * 0.80, cy - r * 0.62, r * 1.60, r * 1.44, r * 0.20);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(cx - r * 0.80, cy - r * 0.16); ctx.lineTo(cx + r * 0.80, cy - r * 0.16);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(cx - r * 0.44, cy + r * 0.20); ctx.lineTo(cx - r * 0.18, cy + r * 0.46); ctx.lineTo(cx + r * 0.40, cy + r * 0.02);
+          ctx.stroke();
+        } else if (kind === 'price') {
+          // banknote: rounded rect + circle in the middle
+          roundRectPath(ctx, cx - r * 0.92, cy - r * 0.56, r * 1.84, r * 1.12, r * 0.18);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(cx, cy, r * 0.26, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(cx - r * 0.62, cy); ctx.lineTo(cx - r * 0.46, cy);
+          ctx.moveTo(cx + r * 0.46, cy); ctx.lineTo(cx + r * 0.62, cy);
+          ctx.stroke();
         } else {
           ctx.beginPath();
           ctx.arc(cx, cy, r * 0.78, 0, Math.PI * 2);
@@ -5004,9 +5927,9 @@
           if (rule === 'ifYes' && c[key] !== 'دارد') return;
           specs.push({ icon, k: key === 'parking' ? 'پارکینگ' : (key === 'elevator' ? 'آسانسور' : 'انباری'), v: c[key] === 'دارد' ? 'دارد' : 'ندارد' });
         };
-        addYesNo(pol.parking, 'parking', 'check');
-        addYesNo(pol.elevator, 'elevator', 'check');
-        addYesNo(pol.storage, 'storage', 'check');
+        addYesNo(pol.parking, 'parking', 'parking');
+        addYesNo(pol.elevator, 'elevator', 'elevator');
+        addYesNo(pol.storage, 'storage', 'storage');
         return specs.slice(0, STORY_SPEC_SLOTS);
       }
 
@@ -5032,6 +5955,43 @@
         }
         prefs.storySpecs = slots;
         if (prefs.storySpecSlot === undefined || prefs.storySpecSlot === null) prefs.storySpecSlot = 0;
+      }
+
+      // ---- icon guessing: the icon must always describe the title the agent typed ----
+      // order matters: the narrowest, least ambiguous keywords are tested first
+      const ICON_RULES = [
+        [/قیمت|مبلغ|رهن|ودیعه|شارژ|هزینه|ودیع/, 'price'],
+        [/متراژ|مساحت|ابعاد|زیربنا|متر مربع/, 'area'],
+        [/خواب|اتاق|سوئیت|مستر/, 'bed'],
+        [/ویو|چشم‌انداز|چشم انداز|منظر|نما|دید/, 'view'],
+        [/تعداد واحد|واحد|یونیت|بلوک/, 'build'],
+        [/سرمایش|گرمایش|کولر|پکیج|شوفاژ|اسپلیت|چیلر/, 'build'],
+        [/کف‌پوش|کف پوش|سرامیک|پارکت|دیوارپوش/, 'build'],
+        [/پارکینگ|پارکینگ‌|پارک|توقف|گاراژ/, 'parking'],
+        [/آسانسور|اسانسور|لیفت/, 'elevator'],
+        [/انباری|انبار|پستو|بایگانی/, 'storage'],
+        [/طبقه|فلو|همکف|زیرزمین|شماره طبقه/, 'floor'],
+        [/جهت|جغرافیا|رو به|آفتاب|شمال|جنوب|شرق|غرب|قبله/, 'direction'],
+        [/بالکن|تراس|ایوان|حیاط|روف|استخر/, 'balcony'],
+        [/کاربری|مسکونی|اداری|تجاری|صنعتی|کلینیک/, 'usage'],
+        [/وضعیت|سکونت|خالی|ساکن|تحویل|آماده|متفرقه/, 'status'],
+        [/سال ساخت|سال|تاریخ|نوساز|بازسازی|عمر|قدیمی/, 'year'],
+        [/مدارک|سند|قرارداد|قولنامه|شماره|پلاک/, 'docs'],
+        [/ساختمان|پروژه|برج|مجتمع|سرایدار|نگهبان|امکانات|لابی/, 'build'],
+        [/اجاره/, 'price'],
+      ];
+      const ICON_FAMILY = {
+        area: 'area', bed: 'bed', parking: 'parking', elevator: 'elevator', storage: 'storage',
+        floor: 'floor', year: 'year', docs: 'docs', direction: 'direction', usage: 'usage',
+        status: 'status', balcony: 'balcony', build: 'build', price: 'price', view: 'view',
+        calendar: 'year', age: 'year', check: 'check'
+      };
+      // returns a neutral icon only when nothing at all matches, never a wrong one
+      function guessSpecIcon(k) {
+        const t = String(k || '').trim();
+        if (!t) return '';
+        for (const [re, icon] of ICON_RULES) if (re.test(t)) return icon;
+        return 'check';
       }
 
       // ---- 8 editable spec slots ----
@@ -5073,9 +6033,12 @@
         const i = Math.min(STORY_SPEC_SLOTS - 1, Math.max(0, Number(prefs.storySpecSlot) || 0));
         const k = sanitizeStoryUserText($('stSpecKey').value).slice(0, 18);
         const v = sanitizeStoryUserText($('stSpecVal').value).slice(0, 26);
-        const prevIcon = (prefs.storySpecs[i] && prefs.storySpecs[i].icon) || 'check';
-        const guess = /متراژ|متراژ/.test(k) ? 'area' : (/خواب/.test(k) ? 'bed' : (/طبقه/.test(k) ? 'floor' : (/سال/.test(k) ? 'year' : (/مدارک|سند/.test(k) ? 'docs' : 'check'))));
-        prefs.storySpecs[i] = { icon: prevIcon === 'check' ? guess : prevIcon, k, v };
+        const prevIcon = (prefs.storySpecs[i] && prefs.storySpecs[i].icon) || '';
+        const guess = guessSpecIcon(k);
+        // the guessed icon always follows the current title, so editing the label can never
+        // leave an unrelated icon behind; hand-picked icons are kept only when they still match.
+        const keep = prevIcon && prevIcon !== 'check' && ICON_FAMILY[prevIcon] === ICON_FAMILY[guess];
+        prefs.storySpecs[i] = { icon: keep ? prevIcon : guess, k, v };
         saveAllData();
         renderSpecChips();
         renderStoryCanvas();
@@ -5190,9 +6153,9 @@
         let keyW = 0, vW = 0, grpW = 0;
         for (; kFs >= 15; kFs -= 1) {
           vFs = kFs + 6;
-          ctx.font = storyFont('700', kFs);
+          ctx.font = storyFont('500', kFs);
           keyW = ctx.measureText(keyTxt).width;
-          ctx.font = storyFont('800', vFs);
+          ctx.font = storyFont('900', vFs);
           vW = ctx.measureText(sp.v).width;
           grpW = iconSz + 12 + keyW + 9 + vW;
           if (grpW <= availW) break;
@@ -5208,10 +6171,10 @@
           const gR = bx + (cw + grpW) / 2;
           ctx.fillStyle = th.muted;
           ctx.textAlign = 'right';
-          ctx.font = storyFont('700', kFs);
+          ctx.font = storyFont('500', kFs);
           ctx.fillText(keyTxt, gR, midY);
           ctx.fillStyle = th.text;
-          ctx.font = storyFont('800', vFs);
+          ctx.font = storyFont('900', vFs);
           ctx.textAlign = 'right';
           ctx.fillText(sp.v, gR - keyW - 10, midY);
           ctx.restore();
@@ -5219,11 +6182,11 @@
           const gR = bx + (cw + grpW) / 2;
           iconX = gR - iconSz / 2;
           ctx.fillStyle = th.text;
-          ctx.font = storyFont('800', vFs);
+          ctx.font = storyFont('900', vFs);
           ctx.textAlign = 'right';
           ctx.fillText(sp.v, gR - iconSz - 12 - keyW - 9, midY);
           ctx.fillStyle = th.muted;
-          ctx.font = storyFont('700', kFs);
+          ctx.font = storyFont('500', kFs);
           ctx.textAlign = 'right';
           ctx.fillText(keyTxt, gR - iconSz - 12, midY);
         }
@@ -6995,7 +7958,9 @@
         await loadAllData();
         $('searchInput').value = prefs.search || '';
         wireEvents();
+        wireCustomers();
         renderAll();
+        if (custIsCustomerView()) renderCustomers();
         scrubSearchAutofill();
         setTimeout(scrubSearchAutofill, 250);
         setTimeout(scrubSearchAutofill, 900);
