@@ -1136,6 +1136,13 @@
       border: 1px solid var(--border); background: var(--surface); color: var(--text-2);
       cursor: pointer; white-space: nowrap;
     }
+    .st-fsz { display: inline-flex; gap: 3px; margin-inline-start: auto; flex-shrink: 0; }
+    .st-fsz button {
+      width: 22px; height: 22px; padding: 0; line-height: 1; border-radius: 7px; font-size: 14px; font-weight: 700;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text-2); cursor: pointer;
+    }
+    .st-fsz button:active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+    .st-fsz button:disabled { opacity: 0.35; cursor: default; }
     .st-mini-pill.active {
       background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); font-weight: 700;
     }
@@ -2169,6 +2176,7 @@
         storyInsta: '',
         storySite: '',
         storyYoutube: '',
+        storyFieldScale: {},
         sheetDocUrl: '',
         cardSort: 'new',
         custSort: 'new',
@@ -6613,6 +6621,7 @@
         });
         openAcc('texts');
         bindSpecSlotUI();
+        bindStoryFieldSizeButtons();
 
         ['stDealLabel', 'stTitle', 'stAddress', 'stPriceMain', 'stPriceSub', 'stBuildYear', 'stHighlights', 'stDesc', 'stShowCode', 'stShowSpecs'].forEach((id) => {
           $(id).addEventListener('input', renderStoryCanvas);
@@ -7014,16 +7023,17 @@
 
       function fitRtlTextBlock(ctx, text, maxW, maxH, startSize, minSize, weight) {
         const w = weight || '500';
+        const kk = stKFor(text);
         for (let fs = startSize; fs >= minSize; fs -= 1) {
           ctx.font = storyFont(w, fs);
-          const lh = Math.round(fs * 1.46);
+          const lh = Math.round(fs * 1.46 * kk);
           const lines = wrapRtlMultiLines(ctx, text, maxW, 60);
           if (lines.length * lh <= maxH) {
             return { fontSize: fs, lineHeight: lh, lines };
           }
         }
         ctx.font = storyFont(w, minSize);
-        const lh = Math.round(minSize * 1.42);
+        const lh = Math.round(minSize * 1.42 * kk);
         const maxFit = Math.max(1, Math.floor(maxH / lh));
         const lines = wrapRtlMultiLines(ctx, text, maxW, maxFit);
         return { fontSize: minSize, lineHeight: lh, lines };
@@ -7447,6 +7457,19 @@
       }
 
       function wrapRtlMultiLines(ctx, text, maxWidth, maxLines) {
+        const S = stFieldCtx;
+        const key = S ? S.exact.get(stNorm(text)) : null;
+        if (!key) return wrapRtlMultiLinesRaw(ctx, text, maxWidth, maxLines);
+        const prev = S.forced;
+        S.forced = key;
+        try {
+          const lines = wrapRtlMultiLinesRaw(ctx, text, maxWidth, maxLines);
+          lines.forEach((l) => S.lineKey.set(stNorm(l), key));
+          return lines;
+        } finally { S.forced = prev; }
+      }
+
+      function wrapRtlMultiLinesRaw(ctx, text, maxWidth, maxLines) {
         const paras = String(text || '').split(/\n+/).map((p) => p.trim()).filter(Boolean);
         const lines = [];
         for (const p of paras) {
@@ -8233,8 +8256,10 @@
           ctx.fillStyle = th.text;
           ctx.font = storyFont('bold', headerSub ? 38 : 40);
           ctx.textAlign = 'right';
+          ctx.__stRaw = true;
           const brandW = ctx.measureText('اطلس املاک').width;
           ctx.fillText('اطلس املاک', textRightX, headerSub ? y + 24 : y + 42);
+          ctx.__stRaw = false;
 
           let subW = 0;
           if (headerSub) {
@@ -8520,7 +8545,7 @@
           tx = rightX - 70 - 14;
         }
         ctx.fillStyle = o.color; ctx.font = storyFont('bold', o.size || 32); ctx.textAlign = 'right';
-        ctx.fillText('اطلس املاک', tx, y - (o.sub ? 8 : 0));
+        ctx.__stRaw = true; ctx.fillText('اطلس املاک', tx, y - (o.sub ? 8 : 0)); ctx.__stRaw = false;
         if (o.sub) {
           const hs = $('stHeaderSub');
           const sub = hs ? cleanText(hs.value) : '';
@@ -9207,7 +9232,139 @@
         }
       };
 
+      // ---- Per-field font size (+/−) -------------------------------------------------
+      // Every editable story field has its own scale (prefs.storyFieldScale[key]). While a story frame is
+      // rendered, fillText / measureText are wrapped so any text that belongs to a field is drawn (and
+      // measured, so boxes and fitting stay consistent) at that field's scale.
+      const ST_FIELD_IDS = {
+        hdrSub: 'stHeaderSub', deal: 'stDealLabel', badge: 'stBadge', title: 'stTitle', addr: 'stAddress',
+        priceMain: 'stPriceMain', priceSub: 'stPriceSub', specKey: 'stSpecKey', specVal: 'stSpecVal',
+        hl: 'stHighlights', desc: 'stDesc', agent: 'stAgentName', phone: 'stAgentPhone',
+        insta: 'stInsta', site: 'stSite', yt: 'stYoutube'
+      };
+      const ST_SCALE_MIN = 0.5, ST_SCALE_MAX = 2, ST_SCALE_STEP = 0.1;
+      let stFieldCtx = null;
+
+      function stNorm(s) {
+        return String(s == null ? '' : s).replace(/[⁦⁧⁨⁩‎‏]/g, '').replace(/\s+/g, ' ').trim();
+      }
+      function stScaleOf(key) {
+        const v = prefs.storyFieldScale && Number(prefs.storyFieldScale[key]);
+        return Number.isFinite(v) && v > 0 ? Math.min(ST_SCALE_MAX, Math.max(ST_SCALE_MIN, v)) : 1;
+      }
+      function stKFor(text) {
+        const S = stFieldCtx;
+        if (!S) return 1;
+        const t = stNorm(text);
+        if (!t) return 1;
+        let key = S.forced || S.lineKey.get(t) || S.exact.get(t);
+        if (!key && t.length >= 3) {
+          for (const [v, k] of S.subs) { if (v.includes(t)) { key = k; break; } }
+        }
+        if (!key) {
+          for (const [v, k] of S.contains) { if (v && t.includes(v)) { key = k; break; } }
+        }
+        return key ? stScaleOf(key) : 1;
+      }
+      function stBuildFieldMap(c) {
+        const exact = new Map(), subs = [], contains = [];
+        const val = (id) => { const el = $(id); return el ? el.value : ''; };
+        const addE = (t, k) => { t = stNorm(t); if (t && !exact.has(t)) exact.set(t, k); };
+        const addS = (t, k) => { t = stNorm(t); if (t) subs.push([t, k]); };
+        const addC = (t, k) => { t = stNorm(t); if (t) contains.push([t, k]); };
+
+        addE(val('stHeaderSub'), 'hdrSub');
+        addE(val('stDealLabel'), 'deal');
+        const badge = sanitizeStoryUserText(val('stBadge'));
+        if (badge) { addE(badge, 'badge'); addE('★ ' + badge, 'badge'); }
+        const title = sanitizeStoryUserText(val('stTitle')) || buildDefaultStoryTitle(c);
+        addE(title, 'title'); addS(title, 'title');
+        const addr = cleanText(val('stAddress')) || shortenAddressForStory(c.address);
+        addE(addr, 'addr'); addS(addr, 'addr');
+        const pm = sanitizeStoryUserText(val('stPriceMain')) || 'توافقی';
+        addE(pm, 'priceMain');
+        const sp = v2SplitPrice(pm);
+        addE(sp.num, 'priceMain'); addE(sp.unit, 'priceMain');
+        const ps = sanitizeStoryUserText(val('stPriceSub'));
+        addE(ps, 'priceSub'); addS(ps, 'priceSub');
+        const hl = sanitizeStoryUserText(val('stHighlights'));
+        addE(hl, 'hl'); addS(hl, 'hl');
+        addE(sanitizeStoryUserText(val('stDesc')), 'desc');
+        addE(sanitizeStoryUserText(val('stAgentName')) || 'اطلس املاک', 'agent');
+        addC(normalizePhone(val('stAgentPhone')), 'phone');
+        addC(formatSocialHandle(val('stInsta'), 'insta'), 'insta');
+        addC(formatSocialHandle(val('stSite'), 'web'), 'site');
+        addC(formatSocialHandle(val('stYoutube'), 'youtube'), 'yt');
+        if ($('stShowSpecs') && $('stShowSpecs').checked) {
+          buildStorySpecsList(c).forEach((s) => {
+            addE(s.k, 'specKey'); addE(String(s.k) + ':', 'specKey'); addE(s.v, 'specVal');
+          });
+        }
+        return { exact, subs, contains, lineKey: new Map(), forced: null };
+      }
+      function stInstallFieldScale(ctx) {
+        const proto = Object.getPrototypeOf(ctx);
+        const wrap = (fn) => function (text, ...rest) {
+          if (this.__stRaw) return fn.call(this, text, ...rest);
+          const k = stKFor(text);
+          if (k === 1) return fn.call(this, text, ...rest);
+          const f = this.font;
+          this.font = f.replace(/(\d+(?:\.\d+)?)px/, (m, n) => `${Math.max(8, parseFloat(n) * k)}px`);
+          try { return fn.call(this, text, ...rest); } finally { this.font = f; }
+        };
+        ctx.fillText = wrap(proto.fillText);
+        ctx.measureText = wrap(proto.measureText);
+        return () => { delete ctx.fillText; delete ctx.measureText; ctx.__stRaw = false; };
+      }
       function renderStoryCanvas(animTimeMs, customCtx, outW, outH) {
+        if (!storyCard) return;
+        const ctx = customCtx || $('storyCanvas').getContext('2d');
+        stFieldCtx = stBuildFieldMap(storyCard);
+        const undo = stInstallFieldScale(ctx);
+        try {
+          return renderStoryCanvasInner(animTimeMs, customCtx, outW, outH);
+        } finally {
+          undo();
+          stFieldCtx = null;
+        }
+      }
+
+      function bindStoryFieldSizeButtons() {
+        Object.entries(ST_FIELD_IDS).forEach(([key, id]) => {
+          const input = $(id);
+          const field = input && input.closest('.field');
+          const label = field && field.querySelector('label');
+          if (!label || label.querySelector('.st-fsz')) return;
+          label.style.display = 'flex';
+          label.style.alignItems = 'center';
+          label.style.gap = '8px';
+          const box = document.createElement('span');
+          box.className = 'st-fsz';
+          box.innerHTML = '<button type="button" data-d="-1" aria-label="کوچک‌تر">−</button><button type="button" data-d="1" aria-label="بزرگ‌تر">+</button>';
+          const sync = () => {
+            const k = stScaleOf(key);
+            const [minus, plus] = box.querySelectorAll('button');
+            minus.disabled = k <= ST_SCALE_MIN + 0.001;
+            plus.disabled = k >= ST_SCALE_MAX - 0.001;
+            box.title = `اندازه فونت: ${toFaDigits(Math.round(k * 100))}٪`;
+          };
+          box.addEventListener('click', (e) => {
+            e.preventDefault();
+            const btn = e.target.closest('button');
+            if (!btn || btn.disabled) return;
+            const next = stScaleOf(key) + Number(btn.dataset.d) * ST_SCALE_STEP;
+            prefs.storyFieldScale = prefs.storyFieldScale || {};
+            prefs.storyFieldScale[key] = Math.round(Math.min(ST_SCALE_MAX, Math.max(ST_SCALE_MIN, next)) * 100) / 100;
+            saveAllData();
+            sync();
+            renderStoryCanvas();
+          });
+          label.appendChild(box);
+          sync();
+        });
+      }
+
+      function renderStoryCanvasInner(animTimeMs, customCtx, outW, outH) {
         if (!storyCard) return;
         const c = storyCard;
         const canvas = $('storyCanvas');
