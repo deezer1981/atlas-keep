@@ -893,6 +893,45 @@
     .pv-foot .pv-call { padding: 13px 16px; font-size: 15px; box-shadow: 0 4px 12px rgba(245,158,11,.35); }
     .pv-foot .pv-meta { text-align: center; margin-top: 6px; font-size: 11.5px; }
 
+    .pv-foot-row { display: flex; gap: 8px; align-items: stretch; }
+    .pv-foot-row .pv-call { flex: 1; }
+    .pv-matchbtn {
+      flex: 0 0 auto; border: 1.5px solid var(--accent, #f59e0b); background: var(--surface);
+      color: var(--text); font: inherit; font-weight: 800; font-size: 14px;
+      border-radius: 12px; padding: 0 16px; cursor: pointer;
+    }
+    .pv-matchbtn:active { transform: scale(.97); }
+
+    /* ---- match sheet ---- */
+    .match-sheet {
+      position: fixed; inset: 0; z-index: 90; background: var(--bg);
+      display: none; flex-direction: column; padding-bottom: env(safe-area-inset-bottom);
+    }
+    .match-sheet.open { display: flex; }
+    .mt-stages { display: flex; gap: 8px; padding: 10px 12px 4px; max-width: 720px; width: 100%; margin: 0 auto; }
+    .mt-stages .sort-chip { flex: 1; text-align: center; }
+    .mt-range { max-width: 720px; width: 100%; margin: 0 auto; padding: 4px 14px 8px; font-size: 12.5px; color: var(--text-2); }
+    .mt-list { flex: 1 1 auto; overflow-y: auto; padding: 4px 12px 18px; max-width: 720px; width: 100%; margin: 0 auto; }
+    .mt-empty { text-align: center; color: var(--text-2); padding: 36px 12px; font-size: 14px; line-height: 1.9; }
+    .mt-item {
+      display: flex; align-items: center; gap: 10px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 14px; padding: 11px 12px; margin-bottom: 9px;
+      box-shadow: 0 3px 12px rgba(0,0,0,.05); cursor: pointer;
+    }
+    .mt-main { flex: 1; min-width: 0; }
+    .mt-t { font-weight: 800; font-size: 14px; }
+    .mt-s { font-size: 12px; color: var(--text-2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mt-price { text-align: left; flex: 0 0 auto; }
+    .mt-price b { display: block; font-size: 13.5px; }
+    .mt-price small { font-size: 11px; color: var(--text-2); }
+    .mt-act { display: flex; flex-direction: column; gap: 6px; flex: 0 0 auto; }
+    .mt-btn {
+      border: 1px solid var(--border); background: var(--surface-2, var(--bg)); color: var(--text);
+      font: inherit; font-size: 12px; font-weight: 700; border-radius: 9px; padding: 6px 10px;
+      cursor: pointer; text-decoration: none; text-align: center;
+    }
+    .mt-btn.done { background: rgba(16,185,129,.14); border-color: rgba(16,185,129,.4); color: #047857; }
+
     /* Form Controls */
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
     .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
@@ -1373,6 +1412,26 @@
     </div>
     <div class="pv-body" id="pvBody"></div>
     <div class="pv-foot" id="pvFoot"></div>
+  </div>
+
+  <div id="matchSheet" class="match-sheet" role="dialog" aria-modal="true" aria-label="مچ">
+    <div class="pv-head">
+      <div class="pv-head-main">
+        <div class="pv-title" id="mtTitle">🎯 مچ</div>
+        <div class="pv-sub" id="mtSub"></div>
+      </div>
+      <div class="pv-actions">
+        <button type="button" id="mtCloseBtn" class="pv-btn pv-btn-close" title="بستن" aria-label="بستن">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="mt-stages" id="mtStages">
+      <button type="button" class="sort-chip on" data-stage="1"></button>
+      <button type="button" class="sort-chip" data-stage="2"></button>
+    </div>
+    <div class="mt-range" id="mtRange"></div>
+    <div class="mt-list" id="mtList"></div>
   </div>
 
   <div id="cardModal" class="modal-backdrop" role="dialog" aria-modal="true">
@@ -2992,6 +3051,198 @@
         return [...filtered.filter((c) => c.pinned), ...filtered.filter((c) => !c.pinned)];
       }
 
+
+      // ================= MATCH: budget only =================
+      // buy: ±500M (stage 1) / ±1B (stage 2); deposit: ±100M / ±200M. Stage 2 excludes stage 1.
+      const MATCH_TOL = { sale: [500, 1000], rent: [100, 200] };
+      const MATCH_DONE = ['معامله شد', 'منصرف شد'];
+      let matchState = null;
+
+      // 'cust' → mode by customer kind; 'card' → mode by deal. null = not matchable.
+      function matchMode(side, o) {
+        if (!o) return null;
+        if (side === 'cust') {
+          const k = cleanText(o.kind);
+          return k === 'خریدار' ? 'sale' : k === 'مستأجر' ? 'rent' : null;
+        }
+        return o.deal === 'رهن و اجاره' ? 'rent' : o.deal === 'فروش' ? 'sale' : null;
+      }
+
+      // customer budget in millions; for tenants only the deposit (رهن) part counts
+      function custBudgetMillions(cu) {
+        const raw = cleanText(cu && cu.budget);
+        if (!raw) return null;
+        if (matchMode('cust', cu) !== 'rent') return parseMoneyToMillions(raw);
+        let part = raw;
+        const m = raw.match(/(?:رهن|ودیعه)\s*:?\s*([^·|\n]*)/);
+        if (m) part = m[1].split(/اجاره/)[0];
+        else part = raw.split(/·|اجاره/)[0];
+        return parseMoneyToMillions(part);
+      }
+
+      function cardMatchPrice(c) {
+        return c ? parseMoneyToMillions(c.priceMain) : null;
+      }
+
+      // base amount of the item the match is opened from (null → cannot match)
+      function matchBase(side, id) {
+        if (side === 'cust') {
+          const cu = customers.find((x) => x.id === id);
+          return cu && matchMode('cust', cu) ? custBudgetMillions(cu) : null;
+        }
+        const c = cards.find((x) => x.id === id);
+        return c && matchMode('card', c) ? cardMatchPrice(c) : null;
+      }
+
+      function fmtMillions(v) {
+        const n = Math.max(0, v);
+        if (n >= 1000) return toFaDigits(String(+(n / 1000).toFixed(3))) + ' میلیارد';
+        return toFaDigits(String(Math.round(n))) + ' میلیون';
+      }
+
+      function computeMatches(side, id) {
+        const out = { base: null, mode: null, s1: [], s2: [], ok: false };
+        let mode;
+        if (side === 'cust') {
+          const cu = customers.find((x) => x.id === id);
+          mode = matchMode('cust', cu);
+          out.mode = mode;
+          out.base = cu && mode ? custBudgetMillions(cu) : null;
+        } else {
+          const c = cards.find((x) => x.id === id);
+          mode = matchMode('card', c);
+          out.mode = mode;
+          out.base = c && mode ? cardMatchPrice(c) : null;
+        }
+        if (!mode || out.base == null) return out;
+        out.ok = true;
+        const [t1, t2] = MATCH_TOL[mode];
+        const eps = 1e-6;
+        const push = (item, p) => {
+          const d = Math.abs(p - out.base);
+          item.diff = d; item.price = p;
+          if (d <= t1 + eps) out.s1.push(item);
+          else if (d <= t2 + eps) out.s2.push(item);
+        };
+        if (side === 'cust') {
+          const deal = mode === 'rent' ? 'رهن و اجاره' : 'فروش';
+          cards.forEach((c) => {
+            if (c.deal !== deal) return;
+            const p = cardMatchPrice(c);
+            if (p != null) push({ type: 'card', ref: c }, p);
+          });
+        } else {
+          const kind = mode === 'rent' ? 'مستأجر' : 'خریدار';
+          customers.forEach((cu) => {
+            if (cleanText(cu.kind) !== kind || MATCH_DONE.includes(cu.status)) return;
+            const p = custBudgetMillions(cu);
+            if (p != null) push({ type: 'cust', ref: cu }, p);
+          });
+        }
+        out.s1.sort((a, b) => a.diff - b.diff);
+        out.s2.sort((a, b) => a.diff - b.diff);
+        return out;
+      }
+
+      function matchItemHtml(it, base) {
+        const rel = it.diff < 1e-6 ? 'برابر با بودجه'
+          : `${fmtMillions(it.diff)} ${it.price > base ? 'بالاتر' : 'پایین‌تر'}`;
+        const priceHtml = `<div class="mt-price"><b>${escHtml(fmtMillions(it.price))}</b><small>${escHtml(rel)}</small></div>`;
+        if (it.type === 'card') {
+          const c = it.ref;
+          const linked = matchState.side === 'cust' && (customers.find((x) => x.id === matchState.id) || {}).cardId === c.id;
+          return `<div class="mt-item" data-mopen="card" data-id="${escHtml(c.id)}">
+            <div class="mt-main"><div class="mt-t">${c.code ? '#' + toFaDigits(cleanText(c.code)) + ' · ' : ''}${escHtml(cleanText(c.type) || 'ملک')}</div>
+            <div class="mt-s">${escHtml(toFaDigits(custLinkedLabel(c)))}</div></div>
+            ${priceHtml}
+            <div class="mt-act"><button type="button" class="mt-btn${linked ? ' done' : ''}" data-mlink="${escHtml(matchState.id)}|${escHtml(c.id)}">${linked ? '✓ پیوند شد' : '🔗 پیوند'}</button></div>
+          </div>`;
+        }
+        const cu = it.ref;
+        const linked = (cu.cardId || '') === matchState.id;
+        const tel = cleanText(cu.phone) ? `<a class="mt-btn" href="tel:${escHtml(normFaDigits(cleanText(cu.phone)))}">📞 تماس</a>` : '';
+        return `<div class="mt-item" data-mopen="cust" data-id="${escHtml(cu.id)}">
+          <div class="mt-main"><div class="mt-t">${escHtml(cleanText(cu.name) || 'مشتری بدون نام')}</div>
+          <div class="mt-s">${escHtml(cleanText(cu.kind))}${cu.area ? ' · ' + escHtml(cu.area) : ''}</div></div>
+          ${priceHtml}
+          <div class="mt-act">${tel}<button type="button" class="mt-btn${linked ? ' done' : ''}" data-mlink="${escHtml(cu.id)}|${escHtml(matchState.id)}">${linked ? '✓ پیوند شد' : '🔗 پیوند'}</button></div>
+        </div>`;
+      }
+
+      function renderMatch() {
+        if (!matchState) return;
+        const { side, id, stage } = matchState;
+        const r = computeMatches(side, id);
+        const cu = side === 'cust' ? customers.find((x) => x.id === id) : null;
+        const c = side === 'card' ? cards.find((x) => x.id === id) : null;
+        $('mtTitle').textContent = side === 'cust'
+          ? '🎯 فایل مناسب ' + (cleanText(cu && cu.name) || 'مشتری')
+          : '🎯 مشتری مناسب ' + (c && c.code ? 'کد ' + toFaDigits(cleanText(c.code)) : 'این فایل');
+        $('mtSub').textContent = r.ok
+          ? (r.mode === 'rent' ? 'مبلغ رهن: ' : 'بودجه: ') + fmtMillions(r.base)
+          : '';
+        const chips = $('mtStages').querySelectorAll('[data-stage]');
+        chips[0].textContent = `مرحله ۱ (${toFaDigits(String(r.s1.length))})`;
+        chips[1].textContent = `مرحله ۲ (${toFaDigits(String(r.s2.length))})`;
+        chips.forEach((b) => b.classList.toggle('on', Number(b.dataset.stage) === stage));
+        const list = $('mtList');
+        if (!r.ok) {
+          $('mtRange').textContent = '';
+          list.innerHTML = '<div class="mt-empty">مبلغ قابل‌خواندن ثبت نشده است، یا نوع آن برای مچ مناسب نیست.<br>بودجه یا قیمت را ویرایش کن.</div>';
+          return;
+        }
+        const [t1, t2] = MATCH_TOL[r.mode];
+        $('mtRange').textContent = stage === 1
+          ? `بازه: ${fmtMillions(r.base - t1)} تا ${fmtMillions(r.base + t1)}`
+          : `بازه: ${fmtMillions(r.base - t2)} تا ${fmtMillions(r.base + t2)} (بدون موارد مرحله ۱)`;
+        const items = stage === 1 ? r.s1 : r.s2;
+        list.innerHTML = items.length
+          ? items.map((it) => matchItemHtml(it, r.base)).join('')
+          : '<div class="mt-empty">در این مرحله موردی پیدا نشد.</div>';
+        list.scrollTop = 0;
+      }
+
+      function openMatch(side, id) {
+        matchState = { side, id, stage: 1 };
+        renderMatch();
+        $('matchSheet').classList.add('open');
+      }
+      function closeMatch() {
+        $('matchSheet').classList.remove('open');
+        matchState = null;
+      }
+
+      document.addEventListener('click', (e) => {
+        const t = e.target;
+        const open = t.closest && t.closest('[data-match-open]');
+        if (open) { openMatch(open.dataset.matchOpen, open.dataset.id); return; }
+        if (!$('matchSheet').classList.contains('open')) return;
+        if (t.closest('#mtCloseBtn')) { closeMatch(); return; }
+        const st = t.closest('[data-stage]');
+        if (st) { matchState.stage = Number(st.dataset.stage); renderMatch(); return; }
+        const lk = t.closest('[data-mlink]');
+        if (lk) {
+          const [custIdV, cardIdV] = lk.dataset.mlink.split('|');
+          const cu = customers.find((x) => x.id === custIdV);
+          if (cu) {
+            cu.cardId = cardIdV;
+            saveAllData();
+            try { renderCustomers(); } catch {}
+            showToast('فایل به مشتری پیوند شد');
+            renderMatch();
+          }
+          return;
+        }
+        if (t.closest('a')) return;
+        const row = t.closest('[data-mopen]');
+        if (row) {
+          const kind = row.dataset.mopen, rid = row.dataset.id;
+          closeMatch();
+          pvCloseSheet();
+          if (kind === 'card') showCardPreview(rid); else showCustPreview(rid);
+        }
+      });
+
       function showCardPreview(cardId, context) {
         const c = cards.find((x) => x.id === cardId);
         if (!c) return;
@@ -3057,8 +3308,10 @@
 
         $('pvBody').innerHTML = `<div class="pv-panel">${hero}${blocks}</div>` ||
           '<div class="pv-panel"><div class="pv-block pv-desc dim">اطلاعاتی برای نمایش ثبت نشده است.</div></div>';
-        $('pvFoot').innerHTML = (phoneBtn || c.agent || c.agentPhone)
-          ? `<div class="pv-foot-in">${phoneBtn}${c.agent || c.agentPhone
+        const cardMatchBtn = matchBase('card', c.id) != null
+          ? `<button type="button" class="pv-matchbtn" data-match-open="card" data-id="${escHtml(c.id)}">🎯 مچ</button>` : '';
+        $('pvFoot').innerHTML = (phoneBtn || cardMatchBtn || c.agent || c.agentPhone)
+          ? `<div class="pv-foot-in"><div class="pv-foot-row">${phoneBtn}${cardMatchBtn}</div>${c.agent || c.agentPhone
               ? `<div class="pv-meta">${escHtml(c.agent || '')}${c.agentPhone ? (c.agent ? ' · ' : '') + toFaDigits(normFaDigits(cleanText(c.agentPhone))) : ''}</div>`
               : ''}</div>`
           : '';
@@ -3111,7 +3364,10 @@
         $('pvBody').innerHTML = `<div class="pv-panel">${blocks}</div>` ||
           '<div class="pv-panel"><div class="pv-block pv-desc dim">اطلاعاتی برای نمایش ثبت نشده است.</div></div>';
 
-        $('pvFoot').innerHTML = phoneBtn ? `<div class="pv-foot-in">${phoneBtn}</div>` : '';
+        const custMatchBtn = matchMode('cust', cu) && cu.status !== 'معامله شد' && cu.status !== 'منصرف شد'
+          ? `<button type="button" class="pv-matchbtn" data-match-open="cust" data-id="${escHtml(cu.id)}">🎯 مچ</button>` : '';
+        $('pvFoot').innerHTML = (phoneBtn || custMatchBtn)
+          ? `<div class="pv-foot-in"><div class="pv-foot-row">${phoneBtn}${custMatchBtn}</div></div>` : '';
 
         const go = $('pvGoCard');
         if (go) {

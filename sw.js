@@ -1,4 +1,4 @@
-const CACHE_NAME = 'atlas-keep-v46';
+const CACHE_NAME = 'atlas-keep-v47';
 const CONFIG_CACHE = 'atlas-keep-config-v1';
 const ASSETS = [
   './',
