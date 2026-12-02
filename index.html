@@ -1097,6 +1097,78 @@
     }
     .st-acc.open > .st-acc-head .st-acc-chev { transform: rotate(-90deg); }
     .st-acc-body { display: none; padding: 2px 1px 1px; }
+    /* ================= ویرایشگر المان‌های استوری (کلاژی) ================= */
+    .st-canvas-wrap { position: relative; display: inline-block; line-height: 0; }
+    .st-overlay {
+      position: absolute; inset: 0; z-index: 6; touch-action: none;
+    }
+    .st-overlay.hidden { display: none; }
+    .st-el {
+      position: absolute; border: 2px dashed rgba(56,189,248,0.9); border-radius: 12px;
+      cursor: grab; background: rgba(56,189,248,0.07); touch-action: none;
+      box-sizing: border-box;
+    }
+    .st-el:hover { border-color: var(--accent); background: rgba(245,158,11,0.12); }
+    .st-el.sel { border-style: solid; border-color: var(--accent); background: rgba(245,158,11,0.14); box-shadow: 0 0 0 2px rgba(245,158,11,0.30); }
+    .st-el.dragging { cursor: grabbing; }
+    .st-el-tag {
+      position: absolute; top: -21px; right: 0; font-size: 10px; font-weight: 800;
+      background: var(--accent); color: #111827; padding: 2px 7px; border-radius: 6px;
+      white-space: nowrap; pointer-events: none; direction: rtl; line-height: 1.5;
+    }
+    .st-el-rz {
+      position: absolute; left: -8px; bottom: -8px; width: 18px; height: 18px;
+      background: var(--accent); border: 2px solid #fff; border-radius: 50%;
+      cursor: nwse-resize; touch-action: none;
+    }
+    .st-elpop {
+      position: fixed; z-index: 99999; width: 256px; background: var(--surface);
+      border: 1.5px solid var(--border); border-radius: 14px; color: var(--text);
+      box-shadow: 0 14px 38px rgba(0,0,0,0.30); padding: 9px; display: none; direction: rtl;
+    }
+    .st-elpop.open { display: block; }
+    .st-elpop-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 12px; font-weight: 800; margin-bottom: 7px; padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .st-elpop-head button {
+      border: 0; background: transparent; color: var(--text-2); font-size: 14px;
+      cursor: pointer; font-weight: 800; line-height: 1;
+    }
+    .st-elpop-row {
+      display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-bottom: 6px;
+      font-size: 11.5px; color: var(--text-2);
+    }
+    .st-elpop-row b { min-width: 30px; text-align: center; color: var(--text); font-size: 12px; }
+    .st-elpop-col { flex-direction: column; align-items: stretch; }
+    .st-elpop textarea {
+      width: 100%; resize: vertical; font-family: inherit; font-size: 12px; line-height: 1.6;
+      border: 1px solid var(--border); border-radius: 9px; padding: 6px 8px;
+      background: var(--surface-2); color: var(--text);
+    }
+    .st-elpop-row button, .st-elpop-row select {
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      border-radius: 8px; padding: 4px 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+      font-family: inherit;
+    }
+    .st-elpop-row button:hover { border-color: var(--accent); }
+    .st-elpop-row button.active { background: var(--accent); border-color: var(--accent); color: #111827; }
+    .st-elpop-pad {
+      display: grid; grid-template-columns: 40px 1fr 40px; grid-template-rows: 30px 30px 30px;
+      gap: 4px; align-items: center; justify-items: center; margin-bottom: 7px; direction: ltr;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 11px; padding: 6px;
+    }
+    .st-elpop-pad button { width: 100%; height: 100%; border-radius: 8px; }
+    .st-pad-up { grid-area: 1 / 2 / 2 / 3; }
+    .st-pad-l  { grid-area: 2 / 1 / 3 / 2; }
+    .st-pad-mid { grid-area: 2 / 2 / 3 / 3; font-size: 10.5px; color: var(--text-3); font-weight: 700; }
+    .st-pad-r  { grid-area: 2 / 3 / 3 / 4; }
+    .st-pad-dn { grid-area: 3 / 2 / 4 / 3; }
+    .st-elpop-btns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; margin-top: 4px; }
+    .st-elpop-btns button { padding: 5px 2px; font-size: 10.5px; font-weight: 700; }
+    #stEditBar.st-on { border-color: var(--accent); }
+
     .st-acc.open > .st-acc-body { display: flex; flex-direction: column; gap: 7px; }
     .st-spec-pill {
       padding: 5px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
@@ -1788,8 +1860,42 @@
       </div>
       <div class="modal-body">
         <div class="story-preview-wrap" id="stPreviewWrap" title="برای بزرگ‌نمایی کلیک کنید">
-          <canvas id="storyCanvas" class="story-canvas" width="1080" height="1920"></canvas>
+          <div class="st-canvas-wrap" id="stCanvasWrap">
+            <canvas id="storyCanvas" class="story-canvas" width="1080" height="1920"></canvas>
+            <div id="stOverlay" class="st-overlay hidden"></div>
+          </div>
           <span style="font-size:10.5px;color:var(--text-3);">برای بزرگ‌نمایی / کوچک‌نمایی روی پیش‌نمایش بزنید</span>
+        </div>
+
+        <!-- Element (Collage) Editor -->
+        <div class="st-section-box" id="stEditBar">
+          <div class="st-section-head">
+            <span>✋ چیدمان کلاژی و ویرایش المان‌ها</span>
+            <label style="display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;cursor:pointer;color:var(--text-2);">
+              <input id="stEditModeCheck" type="checkbox" style="width:14px;height:14px;accent-color:var(--accent);" />
+              <span>ویرایش المان‌ها</span>
+            </label>
+          </div>
+          <div class="st-hscroll">
+            <button type="button" id="stElAddBtn" class="st-mini-pill">➕ المان جدید</button>
+            <button type="button" id="stElFullPhotoBtn" class="st-mini-pill">🖼 عکس تمام‌صفحه</button>
+            <button type="button" id="stElResetLayoutBtn" class="st-mini-pill">↺ بازنشانی چیدمان</button>
+          </div>
+          <div id="stElAddMenu" class="st-hscroll hidden" style="margin-top:6px;">
+            <span class="st-row-label">نوع:</span>
+            <button type="button" class="st-mini-pill" data-addtype="text">🏷 متن</button>
+            <button type="button" class="st-mini-pill" data-addtype="box">▭ کادر</button>
+            <button type="button" class="st-mini-pill" data-addtype="photo">🖼 عکس</button>
+            <button type="button" class="st-mini-pill" data-addtype="badge">⭐ برچسب</button>
+            <button type="button" class="st-mini-pill" data-addtype="price">💰 قیمت</button>
+            <button type="button" class="st-mini-pill" data-addtype="specs">📐 مشخصات</button>
+            <button type="button" class="st-mini-pill" data-addtype="highlight">✨ نکته</button>
+            <button type="button" class="st-mini-pill" data-addtype="desc">📝 توضیحات</button>
+            <button type="button" class="st-mini-pill" data-addtype="contact">📞 تماس</button>
+          </div>
+          <div style="font-size:11px;color:var(--text-3);margin-top:6px;line-height:1.7;">
+            در حالت «ویرایش المان‌ها»، هر کادر/عکس/متن روی استوری قابل کشیدن است. روی هر المان بزنید تا پاپ‌آپ تنظیم (چهار جهت، فونت، متن، چینش) باز شود.
+          </div>
         </div>
 
         <!-- Compact Swipeable Template, Palette & Font Controls -->
@@ -2177,6 +2283,8 @@
         storySite: '',
         storyYoutube: '',
         storyFieldScale: {},
+        storyEditMode: false,    // ویرایشگر کلاژی المان‌ها روشن است؟
+        storyElements: {},       // چیدمان المان‌ها به تفکیک قالب
         sheetDocUrl: '',
         cardSort: 'new',
         custSort: 'new',
@@ -3749,7 +3857,7 @@
           : '';
 
         const paletteHtml = openPaletteId === c.id ? `
-          <div class="inline-palette" onclick="event.stopPropagation()">
+          <div class="inline-palette">
             ${KEEP_COLORS.map((col) => `
               <button type="button" class="cdot ${c.color === col.id ? 'selected' : ''}"
                 style="background:var(--k-${col.id});"
@@ -3790,7 +3898,7 @@
 
           <div class="card-footer">
             <span class="card-owner">${c.owner ? escHtml(c.owner) : (c.date ? escHtml(c.date) : '—')}</span>
-            <div class="card-actions" onclick="event.stopPropagation()">
+            <div class="card-actions">
               ${c.phone ? `<a class="act-btn call-btn" href="tel:${escHtml(c.phone)}" title="تماس با مالک">📞</a>` : ''}
               <button type="button" class="act-btn" data-story-id="${escHtml(c.id)}" title="ساخت عکس استوری">📸</button>
               <button type="button" class="act-btn" data-copy-id="${escHtml(c.id)}" title="کپی متن آگهی برای مشتری">📋</button>
@@ -4024,7 +4132,7 @@
 
           <div class="cust-foot">
             <span class="tag-cust ${CUST_STATUS_TAG[cleanText(cust.status)] || 'tag-cold'}">${escHtml(cust.status) || 'در حال پیگیری'}</span>
-            <div class="card-actions" onclick="event.stopPropagation()">
+            <div class="card-actions">
               ${cust.phone ? `<a class="act-btn call-btn" href="https://wa.me/${normFaDigits(cust.phone).replace(/^0/, '98').replace(/[^0-9]/g, '')}" target="_blank" rel="noopener" title="واتساپ">💬</a>` : ''}
             </div>
           </div>
@@ -6552,15 +6660,20 @@
         $('storyModal').addEventListener('click', (e) => {
           if (e.target === $('storyModal')) closeStoryModal();
         });
-        $('stPreviewWrap').addEventListener('click', () => {
+        $('stPreviewWrap').addEventListener('click', (e) => {
+          if (prefs.storyEditMode && e.target.closest('#stOverlay')) return;
           $('stPreviewWrap').classList.toggle('zoomed');
         });
         document.querySelectorAll('[data-slayout]').forEach((btn) => {
           btn.addEventListener('click', () => {
             prefs.storyLayout = btn.dataset.slayout;
+            getStoryElements(prefs.storyLayout);
             saveAllData();
             updateStoryThemeButtons();
+            storySelElId = null;
+            closeStoryElPop();
             renderStoryCanvas();
+            syncStoryOverlay();
           });
         });
         document.querySelectorAll('[data-stheme]').forEach((btn) => {
@@ -7867,11 +7980,13 @@
         ensureStoryFontLoaded(getStoryFontId()).then(() => {
           if (storyCard) renderStoryCanvas();
         });
+        syncStoryOverlay();
       }
 
       function closeStoryModal() {
         storyExportAbort = true;
         stopStoryPreview(false);
+        closeStoryElPop();
         $('storyModal').classList.remove('open');
         clearStoryPhotos();
         clearStoryAudio();
@@ -9321,12 +9436,16 @@
         const ctx = customCtx || $('storyCanvas').getContext('2d');
         stFieldCtx = stBuildFieldMap(storyCard);
         const undo = stInstallFieldScale(ctx);
+        let out;
         try {
-          return renderStoryCanvasInner(animTimeMs, customCtx, outW, outH);
+          if (prefs.storyEditMode) out = renderStoryElementCanvas(animTimeMs, customCtx, outW, outH);
+          else out = renderStoryCanvasInner(animTimeMs, customCtx, outW, outH);
         } finally {
           undo();
           stFieldCtx = null;
         }
+        if (!customCtx) syncStoryOverlay();
+        return out;
       }
 
       function bindStoryFieldSizeButtons() {
@@ -9990,6 +10109,901 @@
         drawStoryFooterBar(ctx, W, padX, innerW, footerTop, th, anim);
 
         ctx.restore();
+      }
+
+      // =====================================================================
+      //  STORY ELEMENT ENGINE  —  ویرایشگر کلاژی المان‌ها
+      //  هر المان یک مستطیل مستقل روی بوم ۱۰۸۰×۱۹۲۰ است؛ می‌توان آن را
+      //  جابه‌جا کرد، اندازه‌اش را عوض کرد، متن و فونتش را تغییر داد.
+      // =====================================================================
+      const ST_EL_W = 1080;
+      const ST_EL_H = 1920;
+
+      const ST_EL_TYPE_INFO = {
+        photo:     { label: '🖼 عکس',       txt: false, fs: false },
+        box:       { label: '▭ کادر',       txt: false, fs: false },
+        title:     { label: '🏷 تیتر اصلی',  txt: true,  fs: true },
+        address:   { label: '📍 آدرس',       txt: true,  fs: true },
+        badge:     { label: '⭐ برچسب',      txt: true,  fs: true },
+        highlight: { label: '✨ نکته ویژه',   txt: true,  fs: true },
+        desc:      { label: '📝 توضیحات',     txt: true,  fs: true },
+        price:     { label: '💰 قیمت',       txt: false, fs: true },
+        specs:     { label: '📐 مشخصات',     txt: false, fs: true },
+        contact:   { label: '📞 تماس',       txt: false, fs: true }
+      };
+
+      // [نوع, x, y, w, h, تنظیمات اضافه] — چیدمان پیش‌فرض هر قالب
+      const STORY_EL_TEMPLATES = {
+        luxury: [
+          ['photo',      64,  184,  952, 474, { r: 34 }],
+          ['badge',     700,  200,  316,  56, { fs: 26 }],
+          ['title',      64,  676,  952, 112, { fs: 46 }],
+          ['address',    64,  792,  952,  48, { fs: 28 }],
+          ['price',      64,  868,  952, 172, { fs: 58 }],
+          ['specs',      64, 1062,  952, 300, { fs: 26, cols: 2 }],
+          ['highlight',  64, 1382,  952,  56, { fs: 24 }],
+          ['desc',       64, 1456,  952, 180, { fs: 24 }],
+          ['contact',     0, 1660, 1080, 260, { fs: 26 }]
+        ],
+        glass: [
+          ['photo',       0,    0, 1080, 1160, { r: 0 }],
+          ['badge',      64,  140,  320,  58, { fs: 26 }],
+          ['title',      64, 1200,  952, 110, { fs: 46 }],
+          ['address',    64, 1316,  952,  46, { fs: 26 }],
+          ['price',      64, 1384,  952, 168, { fs: 56 }],
+          ['specs',      64, 1572,  952,  92, { fs: 22, cols: 4 }],
+          ['contact',      0, 1680, 1080, 240, { fs: 26 }]
+        ],
+        magazine: [
+          ['photo',      64,  210,  952, 560, { r: 26 }],
+          ['badge',     700,  140,  316,  54, { fs: 26 }],
+          ['title',      64,  792,  952, 112, { fs: 44 }],
+          ['address',    64,  906,  952,  46, { fs: 27 }],
+          ['price',      64,  976,  952, 172, { fs: 56 }],
+          ['specs',      64, 1170,  952, 286, { fs: 25, cols: 2 }],
+          ['desc',       64, 1472,  952, 164, { fs: 23 }],
+          ['contact',     0, 1656, 1080, 264, { fs: 26 }]
+        ],
+        gallery: [
+          ['photo',      84,  206,  912, 520, { r: 18 }],
+          ['badge',     720,  226,  256,  50, { fs: 24 }],
+          ['title',      84,  778,  912, 112, { fs: 52 }],
+          ['address',    84,  892,  912,  46, { fs: 27 }],
+          ['price',      84,  968,  912, 170, { fs: 58 }],
+          ['specs',      84, 1160,  912, 280, { fs: 24, cols: 2 }],
+          ['highlight',  84, 1462,  912,  52, { fs: 24 }],
+          ['desc',       84, 1528,  912, 128, { fs: 23 }],
+          ['contact',     0, 1668, 1080, 252, { fs: 26 }]
+        ],
+        poster: [
+          ['photo',     150,  190,  780, 690, { r: 28 }],
+          ['badge',     700,  260,  316,  54, { fs: 26 }],
+          ['title',      72,  900,  936, 124, { fs: 64 }],
+          ['address',    72, 1026,  936,  46, { fs: 30 }],
+          ['price',      72, 1096,  936, 186, { fs: 64 }],
+          ['specs',      72, 1302,  936, 196, { fs: 24, cols: 4 }],
+          ['highlight',  72, 1514,  936,  50, { fs: 23 }],
+          ['desc',       72, 1578,  936,  86, { fs: 22 }],
+          ['contact',     0, 1676, 1080, 244, { fs: 26, style: 'bar' }]
+        ],
+        cinema: [
+          ['photo',       0,    0, 1080, 1330, { r: 0 }],
+          ['badge',      64,  120,  300,  58, { fs: 26 }],
+          ['title',      64, 1372,  952, 106, { fs: 48 }],
+          ['address',    64, 1482,  952,  44, { fs: 26 }],
+          ['price',      64, 1540,  952, 122, { fs: 48 }],
+          ['contact',      0, 1676, 1080, 244, { fs: 26 }]
+        ],
+        grid: [
+          ['photo',      60,  150,  960, 620, { r: 36 }],
+          ['badge',     720,  170,  280,  52, { fs: 24 }],
+          ['title',      60,  792,  960, 104, { fs: 52 }],
+          ['address',    60,  898,  960,  44, { fs: 27 }],
+          ['price',      60,  952,  960, 190, { fs: 60 }],
+          ['specs',      60, 1164,  960, 296, { fs: 26, cols: 2 }],
+          ['highlight',  60, 1478,  960,  50, { fs: 24 }],
+          ['desc',       60, 1540,  960, 118, { fs: 23 }],
+          ['contact',     0, 1676, 1080, 244, { fs: 26 }]
+        ]
+      };
+
+      let storySelElId = null;     // المان انتخاب‌شده
+      let storyElDrag = null;      // وضعیت در حال کشیدن
+      let storyElNodes = {};       // نگاشت id → گره DOM روی بوم
+      let storyElRaf = 0;          // برای نرخ‌دهی به بازترسیم
+
+      const stClamp = (v, a, b) => (v < a ? a : (v > b ? b : v));
+
+      // ---- مدل داده: المان‌ها به تفکیک قالب در prefs نگهداری می‌شوند ----
+      function storyElStore() {
+        if (!prefs.storyElements || typeof prefs.storyElements !== 'object') prefs.storyElements = {};
+        return prefs.storyElements;
+      }
+      function storyElDefaults(layout) {
+        const tpl = STORY_EL_TEMPLATES[layout] || STORY_EL_TEMPLATES.luxury;
+        return tpl.map((row, i) => {
+          const extra = row[5] || {};
+          return Object.assign({
+            id: 'el' + i + '_' + row[0],
+            type: row[0], x: row[1], y: row[2], w: row[3], h: row[4],
+            fs: 30, align: 'center', visible: true, z: i, r: 24,
+            text: null, cols: 2, src: 0, style: ''
+          }, extra);
+        });
+      }
+      function getStoryElements(layout) {
+        const store = storyElStore();
+        const lay = layout || getStoryLayout();
+        if (!Array.isArray(store[lay])) {
+          store[lay] = storyElDefaults(lay);
+          try { saveAllData(); } catch {}
+        }
+        return store[lay];
+      }
+      function getStoryElementById(id) {
+        return getStoryElements(getStoryLayout()).find((e) => e.id === id) || null;
+      }
+      function storyElInfo(type) { return ST_EL_TYPE_INFO[type] || { label: 'المان', txt: true, fs: true }; }
+
+      // فونت اختصاصی هر المان (در غیر این صورت فونت سراسری استوری)
+      function storyFontFor(el, weight, px) {
+        const meta = el && el.fontId ? STORY_FONTS[el.fontId] : null;
+        if (!meta) return storyFont(weight, px);
+        const size = Math.max(12, Math.round(px * (meta.scale || 1)));
+        return `${weight || '500'} ${size}px '${meta.family}', 'Vazirmatn', Tahoma, sans-serif`;
+      }
+
+      // =====================================================================
+      //  رندر المان‌ها روی بوم
+      // =====================================================================
+      function drawStoryElText(ctx, el, text, weight, color, align, maxLines) {
+        if (!text) return;
+        const pad = el.pad == null ? 10 : el.pad;
+        const maxW = Math.max(20, el.w - pad * 2);
+        const maxH = Math.max(16, el.h);
+        const lines0 = maxLines || 14;
+        let fs = Math.max(11, Number(el.fs) || 30);
+        const minFs = Math.max(10, Math.round(fs * 0.42));
+        let lines = [];
+        for (; fs >= minFs; fs -= 1) {
+          ctx.font = storyFontFor(el, weight, fs);
+          lines = wrapRtlMultiLines(ctx, text, maxW, lines0);
+          if (lines.length * (fs * 1.42) <= maxH) break;
+        }
+        if (fs < minFs) fs = minFs;
+        ctx.font = storyFontFor(el, weight, fs);
+        lines = wrapRtlMultiLines(ctx, text, maxW, lines0);
+        const lh = Math.round(fs * 1.42);
+        const total = lines.length * lh;
+        const top = el.vAlign === 'top' ? el.y + lh / 2 : el.y + (el.h - total) / 2 + lh / 2;
+        const al = align || el.align || 'center';
+        ctx.fillStyle = color;
+        ctx.textAlign = al;
+        const tx = al === 'center' ? el.x + el.w / 2 : (al === 'left' ? el.x + pad : el.x + el.w - pad);
+        lines.forEach((ln, i) => ctx.fillText(ln, tx, top + i * lh));
+      }
+
+      function drawStoryElement(ctx, el, env) {
+        const { th, isRent } = env;
+        const x = el.x, y = el.y, w = el.w, h = el.h;
+        const r = el.r == null ? 24 : el.r;
+
+        if (el.type === 'photo') {
+          const idx = Math.max(0, Number(el.src) || 0);
+          const p = storyPhotos[idx];
+          if (p && p.img) {
+            drawCoverImage(ctx, p.img, x, y, w, h, r, el.zoom || 1, 0, 0);
+          } else {
+            roundRectPath(ctx, x, y, w, h, r);
+            ctx.fillStyle = th.isLight ? '#ffffff' : th.cardBg; ctx.fill();
+            ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2; ctx.stroke();
+            drawStoryIcon(ctx, 'pin', x + w / 2, y + h / 2 - 12, Math.min(160, h * 0.32), th.accent);
+          }
+          return;
+        }
+
+        if (el.type === 'box') {
+          roundRectPath(ctx, x, y, w, h, r);
+          ctx.fillStyle = th.isLight ? '#ffffff' : th.cardBg; ctx.fill();
+          ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2; ctx.stroke();
+          return;
+        }
+
+        if (el.type === 'title') {
+          drawStoryElText(ctx, el, el.text != null ? el.text : env.titleTxt, 'bold', th.text, el.align, 4);
+          return;
+        }
+
+        if (el.type === 'address') {
+          const txt = el.text != null ? el.text : env.safeAddr;
+          if (!txt) return;
+          let fs = Math.max(15, Number(el.fs) || 28);
+          ctx.font = storyFontFor(el, '600', fs);
+          while (fs > 14 && ctx.measureText(txt).width > w - 50) { fs -= 1; ctx.font = storyFontFor(el, '600', fs); }
+          const tw = ctx.measureText(txt).width;
+          const isz = fs * 0.95;
+          const grp = isz + 12 + tw;
+          const al = el.align || 'center';
+          const gx = al === 'center' ? x + (w - grp) / 2 : (al === 'left' ? x + 10 : x + w - 10 - grp);
+          drawStoryIcon(ctx, 'pin', gx + isz / 2, y + h / 2, isz, th.accent);
+          ctx.fillStyle = th.muted; ctx.textAlign = 'right';
+          ctx.fillText(txt, gx + grp, y + h / 2);
+          return;
+        }
+
+        if (el.type === 'badge') {
+          const txt = el.text != null ? el.text : env.badgeText;
+          if (!txt) return;
+          let fs = Math.max(14, Number(el.fs) || 26);
+          ctx.font = storyFontFor(el, 'bold', fs);
+          while (fs > 12 && ctx.measureText(txt).width > w - 30) { fs -= 1; ctx.font = storyFontFor(el, 'bold', fs); }
+          const tw = ctx.measureText(txt).width;
+          const bw = Math.min(w, tw + 44);
+          const bh = Math.min(h, Math.max(40, fs * 2.05));
+          const al = el.align || 'center';
+          const bx = al === 'center' ? x + (w - bw) / 2 : (al === 'left' ? x : x + w - bw);
+          roundRectPath(ctx, bx, y + (h - bh) / 2, bw, bh, bh / 2);
+          ctx.fillStyle = th.accent; ctx.fill();
+          ctx.fillStyle = th.accentInk; ctx.textAlign = 'center';
+          ctx.fillText(txt, bx + bw / 2, y + h / 2);
+          return;
+        }
+
+        if (el.type === 'highlight') {
+          const txt = el.text != null ? el.text : env.highlights;
+          if (!txt) return;
+          roundRectPath(ctx, x, y, w, h, r);
+          ctx.fillStyle = th.pillBg; ctx.fill();
+          ctx.strokeStyle = th.pillBd; ctx.lineWidth = 1.5; ctx.stroke();
+          drawStoryElText(ctx, Object.assign({}, el, { vAlign: 'middle' }), '★ ' + txt, 'bold', th.accent, el.align, 2);
+          return;
+        }
+
+        if (el.type === 'desc') {
+          const txt = el.text != null ? el.text : env.descText;
+          roundRectPath(ctx, x, y, w, h, r);
+          ctx.fillStyle = th.isLight ? '#ffffff' : th.pillBg; ctx.fill();
+          ctx.strokeStyle = th.cardBd; ctx.lineWidth = 1.5; ctx.stroke();
+          roundRectPath(ctx, x + w / 2 - 26, y + 13, 52, 4, 2);
+          ctx.fillStyle = th.accent; ctx.fill();
+          if (txt) drawStoryElText(ctx, Object.assign({}, el, { y: y + 24, h: Math.max(20, h - 34), vAlign: 'top' }), txt, '500', th.text, el.align, 14);
+          return;
+        }
+
+        if (el.type === 'price') {
+          const pm = el.text != null ? el.text : env.priceMain;
+          const ps = env.priceSub;
+          roundRectPath(ctx, x, y, w, h, r);
+          ctx.fillStyle = th.isLight ? '#ffffff' : th.cardBg; ctx.fill();
+          ctx.strokeStyle = th.priceBd; ctx.lineWidth = 2.5; ctx.stroke();
+          ctx.fillStyle = th.muted; ctx.font = storyFont('600', 22); ctx.textAlign = 'center';
+          ctx.fillText(isRent ? 'شرایط رهن و اجاره' : 'قیمت کل ملک', x + w / 2, y + 34);
+          const sp = v2SplitPrice(pm);
+          let fs = Math.max(18, Number(el.fs) || 56);
+          let unitFs = 0, numW = 0, unitW = 0;
+          for (; fs >= 18; fs -= 2) {
+            unitFs = Math.max(20, Math.round(fs * 0.34));
+            ctx.font = storyFont('900', fs); numW = ctx.measureText(sp.num).width;
+            ctx.font = storyFont('bold', unitFs); unitW = sp.unit ? ctx.measureText(sp.unit).width + 16 : 0;
+            if (numW + unitW <= w - 44) break;
+          }
+          const startX = x + w / 2 + (numW + unitW) / 2;
+          ctx.fillStyle = th.text; ctx.font = storyFont('900', fs); ctx.textAlign = 'right';
+          ctx.fillText(sp.num, startX, y + 40 + fs * 0.78);
+          if (sp.unit) {
+            ctx.fillStyle = th.accent; ctx.font = storyFont('bold', unitFs);
+            ctx.fillText(sp.unit, startX - numW - 16, y + 40 + fs * 0.88);
+          }
+          if (ps) {
+            ctx.fillStyle = th.muted; ctx.font = storyFont('600', 22); ctx.textAlign = 'center';
+            ctx.fillText(ps, x + w / 2, y + h - 26);
+          }
+          return;
+        }
+
+        if (el.type === 'specs') {
+          const items = env.specs || [];
+          if (!items.length) return;
+          const cols = Math.max(1, Number(el.cols) || 2);
+          const gap = 12;
+          const rows = Math.ceil(items.length / cols);
+          const cw = (w - gap * (cols - 1)) / cols;
+          const ch = Math.max(46, Math.min(96, (h - gap * (rows - 1)) / rows));
+          items.forEach((sp, i) => {
+            const col = i % cols, row = Math.floor(i / cols);
+            const cx = x + w - cw - col * (cw + gap);
+            const cy = y + row * (ch + gap);
+            roundRectPath(ctx, cx, cy, cw, ch, 16);
+            ctx.fillStyle = th.pillBg; ctx.fill();
+            ctx.strokeStyle = th.pillBd; ctx.lineWidth = 1.5; ctx.stroke();
+            drawInlineSpecContentCentered(ctx, sp, cx, cy, cw, ch, th, false);
+          });
+          return;
+        }
+
+        if (el.type === 'contact') {
+          const isBar = el.style === 'bar';
+          const fg = isBar ? th.accentInk : th.text;
+          const sub = isBar ? th.accentInk : th.muted;
+          if (isBar) {
+            ctx.fillStyle = th.accent; ctx.fillRect(x, y, w, h);
+          } else {
+            roundRectPath(ctx, x, y, w, h, r);
+            ctx.fillStyle = th.footerBg; ctx.fill();
+          }
+          const name = sanitizeStoryUserText($('stAgentName').value) || 'اطلس املاک';
+          const phone = normalizePhone($('stAgentPhone').value);
+          const cy = y + Math.min(56, h / 2);
+          let fs = Math.max(16, Number(el.fs) || 26);
+          ctx.font = storyFont('bold', fs);
+          while (fs > 14 && ctx.measureText(name).width > w - 180) { fs -= 1; ctx.font = storyFont('bold', fs); }
+          ctx.fillStyle = fg; ctx.textAlign = 'right';
+          ctx.fillText(name, x + w - 34, cy);
+          if (phone) {
+            ctx.fillStyle = isBar ? th.accentInk : th.accent;
+            ctx.font = storyFont('bold', Math.max(16, fs - 2));
+            ctx.textAlign = 'left';
+            ctx.fillText(phone, x + 34, cy);
+          }
+          const socials = [];
+          const insta = formatSocialHandle($('stInsta').value, 'insta');
+          const site = formatSocialHandle($('stSite').value, 'web');
+          const yt = formatSocialHandle($('stYoutube').value, 'youtube');
+          if (insta) socials.push({ kind: 'insta', txt: insta });
+          if (site) socials.push({ kind: 'web', txt: site });
+          if (yt) socials.push({ kind: 'youtube', txt: yt });
+          if (socials.length) {
+            let sx = x + 34;
+            const sy = y + Math.min(118, h - 40);
+            socials.forEach((s) => {
+              drawStoryIcon(ctx, s.kind, sx + 14, sy, 28, sub);
+              ctx.fillStyle = sub; ctx.font = storyFont('600', 20); ctx.textAlign = 'left';
+              ctx.fillText(s.txt, sx + 32, sy);
+              sx += 34 + ctx.measureText(s.txt).width + 16;
+            });
+          }
+          return;
+        }
+
+        // المان متنی آزاد
+        if (el.type === 'text') {
+          drawStoryElText(ctx, el, el.text != null ? el.text : 'متن جدید', 'bold', th.text, el.align, 8);
+        }
+      }
+
+      function renderStoryElementCanvas(animTimeMs, customCtx, outW, outH) {
+        const c = storyCard;
+        const canvas = $('storyCanvas');
+        const ctx = customCtx || canvas.getContext('2d');
+        const W = ST_EL_W, H = ST_EL_H;
+        const scaleX = outW ? outW / W : 1;
+        const scaleY = outH ? outH / H : 1;
+        const isStatic = (prefs.storyAnim || 'cinematic') === 'static';
+        const isAnimated = !isStatic && typeof animTimeMs === 'number' && Number.isFinite(animTimeMs);
+        const durSec = getStoryDuration();
+        const anim = isAnimated ? {
+          t: Math.max(0, animTimeMs / 1000),
+          dur: durSec,
+          preset: prefs.storyAnim || 'cinematic'
+        } : null;
+
+        const th = STORY_THEMES[prefs.storyTheme] || STORY_THEMES.gold;
+        const isRent = c.deal === 'رهن و اجاره';
+        const env = {
+          W, H, th, anim, c, isRent,
+          badgeText: sanitizeStoryUserText($('stBadge').value),
+          titleTxt: sanitizeStoryUserText($('stTitle').value) || buildDefaultStoryTitle(c),
+          safeAddr: cleanText($('stAddress').value) || shortenAddressForStory(c.address),
+          priceMain: sanitizeStoryUserText($('stPriceMain').value) || 'توافقی',
+          priceSub: sanitizeStoryUserText($('stPriceSub').value),
+          highlights: sanitizeStoryUserText($('stHighlights').value),
+          descText: sanitizeStoryUserText($('stDesc').value),
+          showCode: $('stShowCode').checked,
+          specs: $('stShowSpecs').checked ? buildStorySpecsList(c) : []
+        };
+
+        ctx.save();
+        if (scaleX !== 1 || scaleY !== 1) ctx.scale(scaleX, scaleY);
+        ctx.direction = 'rtl';
+        ctx.textBaseline = 'middle';
+
+        // ---- پس‌زمینه ----
+        const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+        bgGrad.addColorStop(0, th.bg1);
+        bgGrad.addColorStop(1, th.bg2);
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        if (!th.isLight) {
+          const o1 = ctx.createRadialGradient(W * 0.16, H * 0.14, 10, W * 0.16, H * 0.14, W * 0.72);
+          o1.addColorStop(0, th.orb1 || 'rgba(255,255,255,0.10)');
+          o1.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = o1; ctx.fillRect(0, 0, W, H);
+          const o2 = ctx.createRadialGradient(W * 0.86, H * 0.82, 10, W * 0.86, H * 0.82, W * 0.68);
+          o2.addColorStop(0, th.orb2 || 'rgba(255,255,255,0.08)');
+          o2.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = o2; ctx.fillRect(0, 0, W, H);
+        }
+
+        // ---- المان‌ها ----
+        const all = getStoryElements(getStoryLayout()).filter((e) => e.visible !== false);
+        const sorted = all.slice().sort((a, b) => (a.z || 0) - (b.z || 0));
+        sorted.forEach((el, i) => {
+          const seg = animSeg(anim, 0.10 + i * 0.07, 0.55, 'minimal');
+          withSlide(ctx, seg, 0, 26, undefined, undefined, undefined, () => {
+            drawStoryElement(ctx, el, env);
+            // اگر عکس تمام‌صفحه بود، یک لایه تیره برای خوانایی متن‌ها
+            if (el.type === 'photo' && el.x <= 2 && el.y <= 2 && el.w >= W - 4 && el.h >= H - 4) {
+              const sc = ctx.createLinearGradient(0, 0, 0, H);
+              if (th.isLight) {
+                sc.addColorStop(0, 'rgba(255,255,255,0.62)');
+                sc.addColorStop(0.45, 'rgba(255,255,255,0.34)');
+                sc.addColorStop(1, 'rgba(255,255,255,0.72)');
+              } else {
+                sc.addColorStop(0, 'rgba(0,0,0,0.55)');
+                sc.addColorStop(0.45, 'rgba(0,0,0,0.22)');
+                sc.addColorStop(1, 'rgba(0,0,0,0.78)');
+              }
+              ctx.fillStyle = sc;
+              ctx.fillRect(0, 0, W, H);
+            }
+          });
+        });
+
+        ctx.restore();
+      }
+
+      // =====================================================================
+      //  لایهٔ روی بوم: کشیدن، تغییر اندازه و پاپ‌آپ ویرایش المان
+      // =====================================================================
+      function syncStoryOverlay() {
+        const ov = $('stOverlay');
+        if (!ov) return;
+        const on = !!prefs.storyEditMode;
+        ov.classList.toggle('hidden', !on);
+        const bar = $('stEditBar');
+        if (bar) bar.classList.toggle('st-on', on);
+        if (!on) {
+          ov.innerHTML = '';
+          storyElNodes = {};
+          storySelElId = null;
+          closeStoryElPop();
+          return;
+        }
+        const els = getStoryElements(getStoryLayout());
+        const seen = new Set();
+        els.forEach((el) => {
+          seen.add(el.id);
+          let node = storyElNodes[el.id];
+          if (!node) {
+            node = document.createElement('div');
+            node.className = 'st-el';
+            node.dataset.el = el.id;
+            const tag = document.createElement('span');
+            tag.className = 'st-el-tag';
+            const rz = document.createElement('span');
+            rz.className = 'st-el-rz';
+            rz.dataset.rz = '1';
+            node.appendChild(tag);
+            node.appendChild(rz);
+            ov.appendChild(node);
+            storyElNodes[el.id] = node;
+          }
+          const info = storyElInfo(el.type);
+          node.querySelector('.st-el-tag').textContent = info.label + (el.text != null && String(el.text).trim() ? ' ✎' : '');
+          node.style.left = (el.x / ST_EL_W * 100) + '%';
+          node.style.top = (el.y / ST_EL_H * 100) + '%';
+          node.style.width = (el.w / ST_EL_W * 100) + '%';
+          node.style.height = (el.h / ST_EL_H * 100) + '%';
+          node.style.display = el.visible === false ? 'none' : '';
+          node.classList.toggle('sel', el.id === storySelElId);
+        });
+        Object.keys(storyElNodes).forEach((id) => {
+          if (!seen.has(id)) {
+            const n = storyElNodes[id];
+            if (n && n.parentNode) n.parentNode.removeChild(n);
+            delete storyElNodes[id];
+          }
+        });
+        // ترتیب لایه‌ها در DOM همان ترتیب z روی بوم است تا گرفتن المان
+        // با چیدمان واقعی استوری هم‌خوانی داشته باشد
+        const ordered = els.slice().sort((a, b) => (a.z || 0) - (b.z || 0));
+        ordered.forEach((el) => {
+          const n = storyElNodes[el.id];
+          if (n && n.parentNode === ov) ov.appendChild(n);
+        });
+      }
+
+      function selectStoryElement(id) {
+        storySelElId = id;
+        syncStoryOverlay();
+      }
+
+      function ensureStoryElPop() {
+        let pop = $('stElPop');
+        if (pop) return pop;
+        pop = document.createElement('div');
+        pop.id = 'stElPop';
+        pop.className = 'st-elpop';
+        pop.innerHTML =
+          '<div class="st-elpop-head"><span id="stElPopTitle">المان</span><button type="button" id="stElPopClose" title="بستن">✕</button></div>' +
+          '<div class="st-elpop-pad">' +
+            '<button type="button" class="st-pad-up" data-dir="up" title="بالا">▲</button>' +
+            '<button type="button" class="st-pad-l" data-dir="left" title="چپ">◀</button>' +
+            '<span class="st-pad-mid">جابه‌جایی</span>' +
+            '<button type="button" class="st-pad-r" data-dir="right" title="راست">▶</button>' +
+            '<button type="button" class="st-pad-dn" data-dir="down" title="پایین">▼</button>' +
+          '</div>' +
+          '<div class="st-elpop-row"><span>پله</span>' +
+            '<select id="stElStep" title="اندازه جابه‌جایی">' +
+              '<option value="2">۲ پیکسل</option><option value="8" selected>۸ پیکسل</option>' +
+              '<option value="20">۲۰ پیکسل</option><option value="40">۴۰ پیکسل</option><option value="80">۸۰ پیکسل</option>' +
+            '</select>' +
+          '</div>' +
+          '<div class="st-elpop-row" id="stElFsRow"><span>اندازه</span>' +
+            '<button type="button" data-fs="-1">−</button><b id="stElFsVal">۳۰</b><button type="button" data-fs="1">+</button>' +
+          '</div>' +
+          '<div class="st-elpop-row" id="stElFontRow"><span>فونت</span>' +
+            '<select id="stElFontSel" title="فونت این المان"></select>' +
+          '</div>' +
+          '<div class="st-elpop-row" id="stElAlignRow"><span>چینش</span>' +
+            '<button type="button" data-align="right">راست</button>' +
+            '<button type="button" data-align="center">وسط</button>' +
+            '<button type="button" data-align="left">چپ</button>' +
+          '</div>' +
+          '<div class="st-elpop-row st-elpop-col" id="stElTextRow">' +
+            '<textarea id="stElText" rows="2" placeholder="متن این المان"></textarea>' +
+          '</div>' +
+          '<div class="st-elpop-btns">' +
+            '<button type="button" id="stElFullBtn" title="عکس تمام‌صفحه">🖼 تمام‌صفحه</button>' +
+            '<button type="button" id="stElVisBtn" title="نمایش / پنهان">👁 نمایش</button>' +
+            '<button type="button" id="stElResetBtn" title="بازنشانی این المان">↺ بازنشانی</button>' +
+            '<button type="button" id="stElUpBtn" title="یک لایه جلوتر">⬆ جلو</button>' +
+            '<button type="button" id="stElDownBtn" title="یک لایه عقب‌تر">⬇ عقب</button>' +
+            '<button type="button" id="stElDelBtn" title="حذف این المان">🗑 حذف</button>' +
+          '</div>';
+        document.body.appendChild(pop);
+        bindStoryElPop(pop);
+        return pop;
+      }
+
+      function closeStoryElPop() {
+        const pop = $('stElPop');
+        if (pop) pop.classList.remove('open');
+      }
+
+      function openStoryElPop(id) {
+        const pop = ensureStoryElPop();
+        const el = getStoryElementById(id);
+        if (!el) return;
+        storySelElId = id;
+        const info = storyElInfo(el.type);
+        $('stElPopTitle').textContent = info.label;
+        const fsRow = $('stElFsRow');
+        const fontRow = $('stElFontRow');
+        const alignRow = $('stElAlignRow');
+        const textRow = $('stElTextRow');
+        const fullBtn = $('stElFullBtn');
+        fsRow.style.display = info.fs ? '' : 'none';
+        fontRow.style.display = info.fs ? '' : 'none';
+        alignRow.style.display = info.txt ? '' : 'none';
+        textRow.style.display = info.txt ? '' : 'none';
+        fullBtn.style.display = el.type === 'photo' ? '' : 'none';
+        if (info.fs) $('stElFsVal').textContent = toFaDigits(Math.round(Number(el.fs) || 30));
+        if (info.txt) $('stElText').value = el.text != null ? el.text : '';
+        const fsel = $('stElFontSel');
+        if (fsel && !fsel.options.length) {
+          const cur = getStoryFontId();
+          Object.keys(STORY_FONTS).forEach((fid) => {
+            const o = document.createElement('option');
+            o.value = fid;
+            o.textContent = STORY_FONTS[fid].label;
+            if (fid === cur) o.selected = true;
+            fsel.appendChild(o);
+          });
+        }
+        if (fsel) fsel.value = el.fontId || getStoryFontId();
+        alignRow.querySelectorAll('[data-align]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.align === (el.align || 'center'));
+        });
+        $('stElVisBtn').style.opacity = el.visible === false ? '0.35' : '1';
+        pop.classList.add('open');
+        syncStoryOverlay();
+        positionStoryElPop(pop, id);
+      }
+
+      function positionStoryElPop(pop, id) {
+        const el = getStoryElementById(id);
+        const wrap = $('stCanvasWrap');
+        if (!el || !wrap) { pop.style.left = '12px'; pop.style.top = '12px'; return; }
+        const wr = wrap.getBoundingClientRect();
+        const l = wr.left + (el.x / ST_EL_W) * wr.width;
+        const t = wr.top + (el.y / ST_EL_H) * wr.height;
+        const pw = pop.offsetWidth || 252;
+        const ph = pop.offsetHeight || 220;
+        let left = l - pw - 12;
+        if (left < 8) left = Math.min(l + (el.w / ST_EL_W) * wr.width + 12, window.innerWidth - pw - 8);
+        let top = t;
+        if (top + ph > window.innerHeight - 8) top = Math.max(8, window.innerHeight - ph - 8);
+        pop.style.left = Math.max(8, Math.min(left, window.innerWidth - pw - 8)) + 'px';
+        pop.style.top = Math.max(8, top) + 'px';
+      }
+
+      function bindStoryElPop(pop) {
+        $('stElPopClose').addEventListener('click', () => { closeStoryElPop(); });
+        pop.querySelectorAll('[data-dir]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const el = getStoryElementById(storySelElId);
+            if (!el) return;
+            const step = Number($('stElStep').value) || 8;
+            const d = b.dataset.dir;
+            if (d === 'up') el.y -= step;
+            if (d === 'down') el.y += step;
+            if (d === 'left') el.x -= step;
+            if (d === 'right') el.x += step;
+            el.x = Math.round(stClamp(el.x, -el.w + 40, ST_EL_W - 40));
+            el.y = Math.round(stClamp(el.y, -el.h + 40, ST_EL_H - 40));
+            saveAllData(); renderStoryCanvas(); syncStoryOverlay();
+            positionStoryElPop(pop, el.id);
+          });
+        });
+        pop.querySelectorAll('[data-fs]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const el = getStoryElementById(storySelElId);
+            if (!el) return;
+            const d = Number(b.dataset.fs);
+            el.fs = Math.round(stClamp((Number(el.fs) || 30) + d * 2, 10, 160));
+            $('stElFsVal').textContent = toFaDigits(el.fs);
+            saveAllData(); renderStoryCanvas();
+          });
+        });
+        pop.querySelectorAll('[data-align]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const el = getStoryElementById(storySelElId);
+            if (!el) return;
+            el.align = b.dataset.align;
+            pop.querySelectorAll('[data-align]').forEach((x) => x.classList.toggle('active', x === b));
+            saveAllData(); renderStoryCanvas();
+          });
+        });
+        const fsel = $('stElFontSel');
+        if (fsel) fsel.addEventListener('change', () => {
+          const el = getStoryElementById(storySelElId);
+          if (!el) return;
+          el.fontId = fsel.value;
+          saveAllData(); renderStoryCanvas();
+        });
+        const ta = $('stElText');
+        ta.addEventListener('input', () => {
+          const el = getStoryElementById(storySelElId);
+          if (!el) return;
+          el.text = ta.value;
+          saveAllData(); renderStoryCanvas(); syncStoryOverlay();
+        });
+        $('stElFullBtn').addEventListener('click', () => {
+          const el = getStoryElementById(storySelElId);
+          if (!el || el.type !== 'photo') return;
+          const isFull = el.x <= 2 && el.y <= 2 && el.w >= ST_EL_W - 4 && el.h >= ST_EL_H - 4;
+          if (isFull) {
+            el.x = 64; el.y = 184; el.w = 952; el.h = 474; el.r = 34;
+          } else {
+            el.x = 0; el.y = 0; el.w = ST_EL_W; el.h = ST_EL_H; el.r = 0;
+          }
+          saveAllData(); renderStoryCanvas(); syncStoryOverlay();
+          positionStoryElPop(pop, el.id);
+        });
+        $('stElVisBtn').addEventListener('click', () => {
+          const el = getStoryElementById(storySelElId);
+          if (!el) return;
+          el.visible = el.visible === false;
+          $('stElVisBtn').style.opacity = el.visible === false ? '0.35' : '1';
+          saveAllData(); renderStoryCanvas(); syncStoryOverlay();
+        });
+        $('stElUpBtn').addEventListener('click', () => {
+          const els = getStoryElements(getStoryLayout());
+          const el = getStoryElementById(storySelElId);
+          if (!el) return;
+          const others = els.filter((e) => e !== el);
+          const above = others.filter((e) => (e.z || 0) > (el.z || 0));
+          if (!above.length) return;
+          const minZ = Math.min.apply(null, above.map((e) => e.z || 0));
+          el.z = minZ;
+          saveAllData(); renderStoryCanvas(); syncStoryOverlay();
+        });
+        $('stElDownBtn').addEventListener('click', () => {
+          const els = getStoryElements(getStoryLayout());
+          const el = getStoryElementById(storySelElId);
+          if (!el) return;
+          const others = els.filter((e) => e !== el);
+          const below = others.filter((e) => (e.z || 0) < (el.z || 0));
+          if (!below.length) return;
+          const maxZ = Math.max.apply(null, below.map((e) => e.z || 0));
+          el.z = maxZ;
+          saveAllData(); renderStoryCanvas(); syncStoryOverlay();
+        });
+        $('stElResetBtn').addEventListener('click', () => {
+          const el = getStoryElementById(storySelElId);
+          if (!el) return;
+          const defs = storyElDefaults(getStoryLayout()).filter((d) => d.type === el.type);
+          const d = defs[0];
+          if (!d) return;
+          el.x = d.x; el.y = d.y; el.w = d.w; el.h = d.h;
+          el.fs = d.fs; el.align = d.align; el.r = d.r; el.cols = d.cols; el.text = null; el.fontId = '';
+          saveAllData(); renderStoryCanvas(); syncStoryOverlay();
+          openStoryElPop(el.id);
+        });
+        $('stElDelBtn').addEventListener('click', () => {
+          const els = getStoryElements(getStoryLayout());
+          const idx = els.findIndex((e) => e.id === storySelElId);
+          if (idx < 0) return;
+          els.splice(idx, 1);
+          storySelElId = null;
+          closeStoryElPop();
+          saveAllData(); renderStoryCanvas(); syncStoryOverlay();
+        });
+      }
+
+      function addStoryElement(type) {
+        const els = getStoryElements(getStoryLayout());
+        let maxZ = 0;
+        els.forEach((e) => { maxZ = Math.max(maxZ, e.z || 0); });
+        const defs = {
+          text:     { w: 700, h: 150, fs: 40, txt: 'متن شما' },
+          box:      { w: 520, h: 320, r: 24 },
+          photo:    { w: 700, h: 500, r: 24, src: 0 },
+          badge:    { w: 320, h: 60, fs: 26 },
+          price:    { w: 820, h: 172, fs: 56 },
+          specs:    { w: 900, h: 300, fs: 26, cols: 2 },
+          highlight:{ w: 720, h: 56, fs: 24 },
+          desc:     { w: 820, h: 200, fs: 24 },
+          address:  { w: 720, h: 50, fs: 28 },
+          contact:  { w: 1080, h: 220, fs: 26 }
+        };
+        const d = defs[type] || { w: 400, h: 120 };
+        const used = els.filter((e) => e.type === 'photo').map((e) => Number(e.src) || 0);
+        let src = 0;
+        while (used.indexOf(src) >= 0) src++;
+        const el = Object.assign({
+          id: 'el' + Date.now().toString(36) + '_' + type,
+          type: type,
+          x: Math.round((ST_EL_W - d.w) / 2),
+          y: Math.round((ST_EL_H - d.h) / 2),
+          w: d.w, h: d.h,
+          fs: 30, align: 'center', visible: true, z: maxZ + 1, r: 24,
+          text: null, cols: 2, src: src, style: ''
+        }, d);
+        if (type === 'photo') el.src = src;
+        els.push(el);
+        saveAllData();
+        renderStoryCanvas();
+        syncStoryOverlay();
+        openStoryElPop(el.id);
+        showToast('المان جدید اضافه شد — آن را بکشید و جابه‌جا کنید');
+      }
+
+      function resetStoryElementLayout() {
+        const lay = getStoryLayout();
+        storyElStore()[lay] = storyElDefaults(lay);
+        storySelElId = null;
+        closeStoryElPop();
+        saveAllData();
+        renderStoryCanvas();
+        syncStoryOverlay();
+        showToast('چیدمان المان‌ها به حالت اولیه برگشت');
+      }
+
+      function makeStoryPhotoFullscreen() {
+        const els = getStoryElements(getStoryLayout());
+        let photo = els.find((e) => e.type === 'photo');
+        if (!photo) {
+          photo = Object.assign({
+            id: 'el' + Date.now().toString(36) + '_photo',
+            type: 'photo', x: 0, y: 0, w: ST_EL_W, h: ST_EL_H, fs: 30,
+            align: 'center', visible: true, z: 0, r: 0, text: null, cols: 2, src: 0, style: ''
+          });
+          els.unshift(photo);
+        }
+        photo.x = 0; photo.y = 0; photo.w = ST_EL_W; photo.h = ST_EL_H; photo.r = 0;
+        const others = els.filter((e) => e !== photo);
+        const minZ = others.length ? Math.min.apply(null, others.map((e) => e.z || 0)) : 0;
+        photo.z = minZ - 1;
+        saveAllData();
+        renderStoryCanvas();
+        syncStoryOverlay();
+        showToast('عکس تمام‌صفحه شد — حالا المان‌ها را روی آن بچینید');
+      }
+
+      // ---- رویدادهای لایهٔ روی بوم ----
+      function bindStoryElementUI() {
+        const ov = $('stOverlay');
+        if (!ov) return;
+
+        ov.addEventListener('pointerdown', (e) => {
+          const handle = e.target.closest('.st-el');
+          if (!handle) { closeStoryElPop(); return; }
+          const el = getStoryElementById(handle.dataset.el);
+          if (!el) return;
+          selectStoryElement(el.id);
+          const rect = ov.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          storyElDrag = {
+            id: el.id, el,
+            isRz: !!e.target.closest('[data-rz]'),
+            startX: e.clientX, startY: e.clientY,
+            ox: el.x, oy: el.y, ow: el.w, oh: el.h,
+            rect, moved: false
+          };
+          handle.classList.add('dragging');
+          try { ov.setPointerCapture(e.pointerId); } catch {}
+          e.preventDefault();
+          e.stopPropagation();
+        });
+
+        ov.addEventListener('pointermove', (e) => {
+          const d = storyElDrag;
+          if (!d) return;
+          const dx = (e.clientX - d.startX) / d.rect.width * ST_EL_W;
+          const dy = (e.clientY - d.startY) / d.rect.height * ST_EL_H;
+          if (Math.abs(dx) > 2 || Math.abs(dy) > 2) d.moved = true;
+          if (d.isRz) {
+            d.el.w = Math.round(stClamp(d.ow + dx, 60, ST_EL_W));
+            d.el.h = Math.round(stClamp(d.oh + dy, 40, ST_EL_H));
+          } else {
+            d.el.x = Math.round(stClamp(d.ox + dx, -d.el.w + 40, ST_EL_W - 40));
+            d.el.y = Math.round(stClamp(d.oy + dy, -d.el.h + 40, ST_EL_H - 40));
+          }
+          if (!storyElRaf) {
+            storyElRaf = requestAnimationFrame(() => {
+              storyElRaf = 0;
+              syncStoryOverlay();
+              renderStoryCanvas();
+            });
+          }
+          e.preventDefault();
+        });
+
+        const endDrag = (e) => {
+          const d = storyElDrag;
+          storyElDrag = null;
+          if (!d) return;
+          const node = storyElNodes[d.id];
+          if (node) node.classList.remove('dragging');
+          if (d.moved) { saveAllData(); renderStoryCanvas(); }
+          else { openStoryElPop(d.id); }
+          try { ov.releasePointerCapture(e.pointerId); } catch {}
+        };
+        ov.addEventListener('pointerup', endDrag);
+        ov.addEventListener('pointercancel', endDrag);
+
+        // نوار ابزار
+        const modeChk = $('stEditModeCheck');
+        if (modeChk) {
+          modeChk.checked = !!prefs.storyEditMode;
+          modeChk.addEventListener('change', () => {
+            prefs.storyEditMode = modeChk.checked;
+            if (prefs.storyEditMode) getStoryElements(getStoryLayout());
+            saveAllData();
+            renderStoryCanvas();
+            syncStoryOverlay();
+          });
+        }
+        const addBtn = $('stElAddBtn');
+        const addMenu = $('stElAddMenu');
+        if (addBtn && addMenu) {
+          addBtn.addEventListener('click', () => addMenu.classList.toggle('hidden'));
+        }
+        if (addMenu) {
+          addMenu.querySelectorAll('[data-addtype]').forEach((b) => {
+            b.addEventListener('click', () => {
+              addMenu.classList.add('hidden');
+              addStoryElement(b.dataset.addtype);
+            });
+          });
+        }
+        const fullBtn = $('stElFullPhotoBtn');
+        if (fullBtn) fullBtn.addEventListener('click', makeStoryPhotoFullscreen);
+        const resetBtn = $('stElResetLayoutBtn');
+        if (resetBtn) resetBtn.addEventListener('click', resetStoryElementLayout);
       }
 
       function storyFileName(ext) {
@@ -10823,6 +11837,7 @@
         await loadAllData();
         $('searchInput').value = prefs.search || '';
         wireEvents();
+        bindStoryElementUI();
         wireCustomers();
         renderAll();
         if (custIsCustomerView()) renderCustomers();
