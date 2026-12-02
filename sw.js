@@ -1,4 +1,5 @@
-const CACHE_NAME = 'atlas-keep-v4';
+const CACHE_NAME = 'atlas-keep-v50';
+const CONFIG_CACHE = 'atlas-keep-config-v1';
 const ASSETS = [
   './',
   './index.html',
@@ -17,7 +18,9 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(
+        keys.filter((k) => k !== CACHE_NAME && k !== CONFIG_CACHE).map((k) => caches.delete(k))
+      ))
       .then(() => self.clients.claim())
   );
 });
