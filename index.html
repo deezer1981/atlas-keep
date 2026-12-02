@@ -1867,34 +1867,19 @@
           <span style="font-size:10.5px;color:var(--text-3);">برای بزرگ‌نمایی / کوچک‌نمایی روی پیش‌نمایش بزنید</span>
         </div>
 
-        <!-- Element (Collage) Editor -->
+        <!-- Element Editor (drag & drop on every block of the template) -->
         <div class="st-section-box" id="stEditBar">
           <div class="st-section-head">
-            <span>✋ چیدمان کلاژی و ویرایش المان‌ها</span>
-            <label style="display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;cursor:pointer;color:var(--text-2);">
-              <input id="stEditModeCheck" type="checkbox" style="width:14px;height:14px;accent-color:var(--accent);" />
-              <span>ویرایش المان‌ها</span>
-            </label>
+            <span>✋ جابه‌جایی المان‌های استوری</span>
           </div>
           <div class="st-hscroll">
-            <button type="button" id="stElAddBtn" class="st-mini-pill">➕ المان جدید</button>
+            <button type="button" id="stGuidesBtn" class="st-mini-pill">🙈 پنهان کردن راهنما</button>
             <button type="button" id="stElFullPhotoBtn" class="st-mini-pill">🖼 عکس تمام‌صفحه</button>
             <button type="button" id="stElResetLayoutBtn" class="st-mini-pill">↺ بازنشانی چیدمان</button>
           </div>
-          <div id="stElAddMenu" class="st-hscroll hidden" style="margin-top:6px;">
-            <span class="st-row-label">نوع:</span>
-            <button type="button" class="st-mini-pill" data-addtype="text">🏷 متن</button>
-            <button type="button" class="st-mini-pill" data-addtype="box">▭ کادر</button>
-            <button type="button" class="st-mini-pill" data-addtype="photo">🖼 عکس</button>
-            <button type="button" class="st-mini-pill" data-addtype="badge">⭐ برچسب</button>
-            <button type="button" class="st-mini-pill" data-addtype="price">💰 قیمت</button>
-            <button type="button" class="st-mini-pill" data-addtype="specs">📐 مشخصات</button>
-            <button type="button" class="st-mini-pill" data-addtype="highlight">✨ نکته</button>
-            <button type="button" class="st-mini-pill" data-addtype="desc">📝 توضیحات</button>
-            <button type="button" class="st-mini-pill" data-addtype="contact">📞 تماس</button>
-          </div>
           <div style="font-size:11px;color:var(--text-3);margin-top:6px;line-height:1.7;">
-            در حالت «ویرایش المان‌ها»، هر کادر/عکس/متن روی استوری قابل کشیدن است. روی هر المان بزنید تا پاپ‌آپ تنظیم (چهار جهت، فونت، متن، چینش) باز شود.
+            روی هر بخشِ استوری (عکس، تیتر، آدرس، قیمت، مشخصات، نکته، توضیحات، تماس…) بگیرید و بکشید.
+            با یک ضربه روی آن، پاپ‌آپ تنظیم (چهار جهت، اندازهٔ فونت، متن و چینش) باز می‌شود.
           </div>
         </div>
 
@@ -2283,7 +2268,7 @@
         storySite: '',
         storyYoutube: '',
         storyFieldScale: {},
-        storyEditMode: false,    // ویرایشگر کلاژی المان‌ها روشن است؟
+        storyGuides: true,       // نمایش راهنمای جابه‌جایی المان‌ها روی بوم
         storyElements: {},       // چیدمان المان‌ها به تفکیک قالب
         sheetDocUrl: '',
         cardSort: 'new',
@@ -6661,16 +6646,15 @@
           if (e.target === $('storyModal')) closeStoryModal();
         });
         $('stPreviewWrap').addEventListener('click', (e) => {
-          if (prefs.storyEditMode && e.target.closest('#stOverlay')) return;
+          if (e.target.closest('#stOverlay')) return;
           $('stPreviewWrap').classList.toggle('zoomed');
         });
         document.querySelectorAll('[data-slayout]').forEach((btn) => {
           btn.addEventListener('click', () => {
             prefs.storyLayout = btn.dataset.slayout;
-            getStoryElements(prefs.storyLayout);
             saveAllData();
             updateStoryThemeButtons();
-            storySelElId = null;
+            storySelElName = null;
             closeStoryElPop();
             renderStoryCanvas();
             syncStoryOverlay();
@@ -7987,6 +7971,7 @@
         storyExportAbort = true;
         stopStoryPreview(false);
         closeStoryElPop();
+        storySelElName = null;
         $('storyModal').classList.remove('open');
         clearStoryPhotos();
         clearStoryAudio();
@@ -8288,7 +8273,54 @@
         if (iconX >= 0) drawStoryIcon(ctx, sp.icon, iconX, by + rowH / 2, iconSz, th.accent);
       }
 
-      function drawPhotoStage(ctx, imgs, x, y, w, h, r, bdColor, badgeText, th, anim) {
+      // چیپ برچسب (نشان) — داخل مستطیل خودش کشیده می‌شود
+      function drawStoryBadgeChip(ctx, rect, badgeText, th, anim) {
+        if (!badgeText) return;
+        ctx.font = storyFont('bold', 28);
+        const bw = Math.min(380, Math.max(150, ctx.measureText(badgeText).width + 52));
+        const bh = rect.h || 56;
+        const sBadge = animSeg(anim, 0.55, 0.45, 'dynamic');
+        withSlide(ctx, sBadge, 0, -14, rect.x + bw / 2, rect.y + bh / 2, 0.88, () => {
+          roundRectPath(ctx, rect.x, rect.y, bw, bh, bh / 2);
+          ctx.fillStyle = th.accent;
+          ctx.fill();
+          ctx.fillStyle = th.accentInk;
+          ctx.textAlign = 'center';
+          drawFitText(ctx, badgeText, rect.x + bw / 2, rect.y + bh / 2, bw - 24, 28, 20, 'bold', 'center');
+        });
+      }
+      // خط آدرس: آیکن + متن، با چینش المان
+      function drawStoryAddrLine(ctx, rect, text, th, color) {
+        if (!text) return;
+        let fs = Math.min(31, Math.max(20, Number(rect.fs) || 28));
+        ctx.font = storyFont('600', fs);
+        while (fs > 16 && ctx.measureText(text).width > rect.w - 50) { fs -= 1; ctx.font = storyFont('600', fs); }
+        const tw = ctx.measureText(text).width;
+        const isz = fs * 0.96;
+        const grp = isz + 12 + tw;
+        const a = elAlign('address', 'center');
+        const ax = elAnchorX('address', rect, 'center');
+        const gx = a === 'center' ? ax - grp / 2 : (a === 'right' ? ax - grp : ax);
+        const cy = rect.y + rect.h / 2;
+        drawStoryIcon(ctx, 'pin', gx + isz / 2, cy, isz, th.accent);
+        ctx.fillStyle = color || th.muted;
+        ctx.textAlign = 'right';
+        ctx.fillText(text, gx + grp, cy);
+      }
+      // عنوان چندخطی داخل مستطیل خودش
+      function drawStoryTitleLines(ctx, rect, lines, th, size, weight) {
+        if (!lines || !lines.length) return;
+        const a = elAlign('title', 'center');
+        const ax = elAnchorX('title', rect, 'center');
+        ctx.fillStyle = th.text;
+        ctx.textAlign = a;
+        ctx.font = storyFont(weight || 'bold', size);
+        const lh = Math.round(size * 1.2);
+        const top = rect.y + rect.h / 2 - (lines.length - 1) * lh / 2;
+        lines.forEach((ln, i) => ctx.fillText(ln, ax, top + i * lh));
+      }
+
+      function drawPhotoStage(ctx, imgs, x, y, w, h, r, bdColor, badgeText, th, anim, skipBadge) {
         const g = 18;
         const pRatio = anim ? clamp01(anim.t / anim.dur) : 0;
         const kbZoomMax = anim ? (anim.preset === 'dynamic' ? 1.12 : (anim.preset === 'minimal' ? 1.05 : 1.09)) : 1.0;
@@ -8333,29 +8365,22 @@
           });
         }
 
-        if (badgeText) {
+        if (badgeText && !skipBadge) {
           ctx.font = storyFont('bold', 28);
           const bw = Math.min(380, Math.max(150, ctx.measureText(badgeText).width + 52));
-          const sBadge = animSeg(anim, 0.55, 0.45, 'dynamic');
-          const bx = x + w - bw - 22;
-          const by = y + 22;
-          withSlide(ctx, sBadge, 0, -14, bx + bw / 2, by + 28, 0.88, () => {
-            roundRectPath(ctx, bx, by, bw, 56, 28);
-            ctx.fillStyle = th.accent;
-            ctx.fill();
-            ctx.fillStyle = th.accentInk;
-            ctx.textAlign = 'center';
-            drawFitText(ctx, badgeText, x + w - bw / 2 - 22, y + 51, bw - 24, 28, 20, 'bold', 'center');
-          });
+          drawStoryBadgeChip(ctx, { x: x + w - bw - 22, y: y + 22, w: bw, h: 56 }, badgeText, th, anim);
         }
       }
 
-      function drawStoryHeaderBar(ctx, W, padX, y, th, isRent, code, showCode, badgeText, showBadgeInHeader, anim) {
+      function drawStoryHeaderBar(ctx, W, rect, th, isRent, code, showCode, badgeText, showBadgeInHeader, anim) {
+        const padX = rect.x;
+        const y = rect.y;
+        const rightX = rect.x + rect.w;
         const seg = animSeg(anim, 0.0, 0.58);
         withSlide(ctx, seg, 0, -24, undefined, undefined, undefined, () => {
           const logoW = 108;
           const logoH = 100;
-          const logoX = W - padX - logoW;
+          const logoX = rightX - logoW;
           const logoY = y - 8;
           const logoImg = th.isLight ? storyLogoImgs.light : storyLogoImgs.dark;
           if (logoImg && logoImg.complete && logoImg.naturalWidth) {
@@ -8450,8 +8475,12 @@
         return s;
       }
 
-      function drawStoryFooterBar(ctx, W, padX, innerW, footerTop, th, anim) {
-        const footerH = 180;
+      function drawStoryFooterBar(ctx, W, rect, th, anim) {
+        const padX = rect.x;
+        const innerW = rect.w;
+        const footerTop = rect.y;
+        const rightX = rect.x + rect.w;
+        const footerH = rect.h || 180;
         const seg = animSeg(anim, 1.85, 0.65);
         withSlide(ctx, seg, 0, 32, undefined, undefined, undefined, () => {
           roundRectPath(ctx, padX, footerTop, innerW, footerH, 34);
@@ -8489,7 +8518,7 @@
           const btnH = hasSocials ? 74 : 100;
           const btnR = hasSocials ? 22 : 28;
 
-          const rightEdge = W - padX - 32;
+          const rightEdge = rightX - 32;
           const rightColW = Math.max(430, rightEdge - (btnX + pBtnW + 22));
 
           ctx.fillStyle = th.muted;
@@ -8517,7 +8546,7 @@
             ctx.lineWidth = 1.5;
             ctx.beginPath();
             ctx.moveTo(padX + 28, footerTop + 106);
-            ctx.lineTo(W - padX - 28, footerTop + 106);
+            ctx.lineTo(rightX - 28, footerTop + 106);
             ctx.stroke();
             ctx.restore();
 
@@ -8554,7 +8583,7 @@
             } else {
               const slotGap = 18;
               const slotW = Math.floor((fullRowW - (socials.length - 1) * slotGap) / socials.length);
-              let curRight = W - padX - 30;
+              let curRight = rightX - 30;
               socials.forEach((it) => {
                 drawStoryIcon(ctx, it.kind, curRight - icSz * 0.5, yMid, icSz, th.accent);
                 ctx.fillStyle = th.text;
@@ -8772,8 +8801,12 @@
         gallery(ctx, env) {
           const { W, H, th, anim, c, badgeText, titleTxt, safeAddr, priceSub, highlights, descText, showCode, specs, isRent } = env;
           const padX = 84, innerW = W - padX * 2, rx = W - padX, footerTop = 1676;
+          stElEnter('__bg');
           ctx.fillStyle = th.bg1; ctx.fillRect(0, 0, W, H);
+          stElExit();
+          stElDrawFullBleed(ctx, W, H, th, anim);
           // top hairline brand row
+          stElEnter('header');
           v2In(ctx, anim, 0, 0.55, 0, -18, () => {
             v2Brand(ctx, env, rx, 112, { logo: true, size: 34, color: th.text, sub: true, subColor: th.muted });
             const dl = v2DealLabel(env);
@@ -8782,6 +8815,7 @@
             if (showCode && c.code) { ctx.fillStyle = th.muted; ctx.font = storyFont('600', 22); ctx.fillText(`کد ${toFaDigits(c.code)}`, padX, 134); }
             v2Line(ctx, padX, rx, 176, th.text, 1.5, 0.28);
           });
+          stElExit();
 
           // ---- measure everything below the photo first ----
           ctx.font = storyFont('bold', 62);
@@ -8818,6 +8852,8 @@
             const mat = 18, g = 12;
             const thumbH = photoN > 1 ? 168 : 0;
             const mainH = photoH - (thumbH ? thumbH + g : 0);
+            let gBadge = null;
+            stElEnter('photo');
             v2In(ctx, anim, 0.15, 0.75, 0, 30, () => {
               ctx.save();
               ctx.shadowColor = th.isLight ? 'rgba(0,0,0,0.14)' : 'rgba(0,0,0,0.45)';
@@ -8841,29 +8877,48 @@
               if (badgeText) {
                 ctx.font = storyFont('bold', 26);
                 const bw = Math.min(360, ctx.measureText(badgeText).width + 44);
-                ctx.fillStyle = th.accent; ctx.fillRect(ix, iy + 22, bw, 52);
-                ctx.fillStyle = th.accentInk;
-                drawFitText(ctx, badgeText, ix + bw / 2, iy + 49, bw - 24, 26, 18, 'bold', 'center');
+                gBadge = { x: ix, y: iy + 22, w: bw };
               }
             });
+            stElExit();
+            stElEnter('badge');
+            if (badgeText && gBadge) {
+              v2In(ctx, anim, 0.32, 0.62, 0, 14, () => {
+                ctx.font = storyFont('bold', 26);
+                const bw = gBadge.w;
+                ctx.fillStyle = th.accent; ctx.fillRect(gBadge.x, gBadge.y, bw, 52);
+                ctx.fillStyle = th.accentInk;
+                drawFitText(ctx, badgeText, gBadge.x + bw / 2, gBadge.y + 27, bw - 24, 26, 18, 'bold', 'center');
+              });
+            }
+            stElExit();
             y += photoH + mat * 2 + 14;
+            stElEnter('address');
             v2In(ctx, anim, 0.5, 0.55, 0, 14, () => {
               v2Pin(ctx, safeAddr, rx, y + 22, innerW, 27, th.muted, th.accent);
             });
+            stElExit();
             y += capH - 10;
           }
 
           // title
           v2In(ctx, anim, 0.55, 0.6, 40, 0, () => {
-            if (!photoN) { v2Pin(ctx, safeAddr, rx, y + 18, innerW, 28, th.muted, th.accent); }
+            if (!photoN) {
+              stElEnter('address');
+              v2Pin(ctx, safeAddr, rx, y + 18, innerW, 28, th.muted, th.accent);
+              stElExit();
+            }
+            stElEnter('title');
             ctx.fillStyle = th.text; ctx.textAlign = 'center';
             const ty = y + (photoN ? 14 : 70);
             ctx.font = storyFont('bold', tLines.length > 1 ? 58 : 66);
             tLines.forEach((ln, i) => ctx.fillText(ln, W / 2, ty + 34 + i * 74));
+            stElExit();
           });
           y += titleH + (photoN ? 22 : 80);
 
           // price
+          stElEnter('price');
           v2In(ctx, anim, 0.85, 0.65, 0, 22, () => {
             v2Line(ctx, padX, rx, y, th.text, 1.5, 0.28);
             ctx.fillStyle = th.muted; ctx.font = storyFont('600', 24); ctx.textAlign = 'center';
@@ -8872,11 +8927,13 @@
             if (priceSub) { ctx.fillStyle = th.muted; drawFitText(ctx, priceSub, W / 2, y + 172, innerW, 30, 20, '600', 'center'); }
             v2Line(ctx, padX, rx, y + priceH - 8, th.text, 1.5, 0.28);
           });
+          stElExit();
           y += priceH + 8;
 
           // spec table (2 columns, key right / value left)
           if (rows) {
             const colGap = 56, colW = (innerW - colGap) / 2;
+            stElEnter('specs');
             specs.forEach((sp, i) => {
               const col = i % 2, row = Math.floor(i / 2);
               const cx2 = rx - col * (colW + colGap);
@@ -8891,28 +8948,35 @@
                 v2Line(ctx, cx2 - colW, cx2, ry + rowH - 6, th.text, 1, 0.14);
               });
             });
+            stElExit();
             y += rows * rowH + 24;
           }
 
           if (highlights && y + hlH < footerTop - 20) {
+            stElEnter('highlight');
             v2In(ctx, anim, 1.7, 0.5, 0, 12, () => {
               ctx.fillStyle = th.accent; ctx.font = storyFont('bold', 27); ctx.textAlign = 'center';
               drawFitText(ctx, `— ${highlights} —`, W / 2, y + 26, innerW, 27, 18, 'bold', 'center');
             });
+            stElExit();
             y += hlH;
           }
 
           const descRoom = footerTop - 24 - y;
           if (descText && descRoom > 64) {
+            stElEnter('desc');
             v2In(ctx, anim, 1.9, 0.6, 0, 16, () => {
               roundRectPath(ctx, W / 2 - 28, y + 6, 56, 4, 2);
               ctx.fillStyle = th.accent; ctx.fill();
               v2Para(ctx, env, descText, rx, y + 22, innerW, descRoom - 26, 28, 18, th.text);
             });
+            stElExit();
           }
 
           v2Line(ctx, padX, rx, footerTop - 6, th.text, 1.5, 0.28);
+          stElEnter('footer');
           v2Contact(ctx, env, footerTop + 4, { style: 'line', fg: th.text, sub: th.muted, accent: th.accent, btnBg: th.accent, btnInk: th.accentInk });
+          stElExit();
         },
 
         // ------------------------------------------------------------------
@@ -8921,6 +8985,7 @@
         poster(ctx, env) {
           const { W, H, th, anim, c, badgeText, titleTxt, safeAddr, priceSub, highlights, descText, showCode, specs, isRent } = env;
           const padX = 72, innerW = W - padX * 2, rx = W - padX, footerTop = 1676;
+          stElEnter('__bg');
           ctx.fillStyle = th.bg1; ctx.fillRect(0, 0, W, H);
           ctx.font = storyFont('bold', 78);
           const tl0 = wrapRtlMultiLines(ctx, titleTxt, innerW, 2);
@@ -8932,7 +8997,10 @@
           const sh = anim ? Math.sin(anim.t * 0.5) * 8 : 0;
           for (let i = 0; i < 5; i++) ctx.fillRect(0, 150 + i * 190 + sh, W, 3);
           ctx.restore();
+          stElExit();
+          stElDrawFullBleed(ctx, W, H, th, anim);
 
+          stElEnter('header');
           v2In(ctx, anim, 0, 0.55, 0, -16, () => {
             v2Brand(ctx, env, rx, 96, { logo: false, size: 36, color: th.accentInk });
             const dl = v2DealLabel(env);
@@ -8945,9 +9013,11 @@
             }
             if (showCode && c.code) { ctx.globalAlpha *= 0.75; ctx.textAlign = 'right'; ctx.font = storyFont('600', 22); ctx.fillText(`کد ${toFaDigits(c.code)}`, rx, 140); ctx.globalAlpha /= 0.75; }
           });
+          stElExit();
 
           // arch photo
           const ax = 150, aw = W - 300, ay = 190, ah = blockH - ay;
+          stElEnter('photo');
           v2In(ctx, anim, 0.15, 0.85, 0, 50, () => {
             ctx.save();
             v2ArchPath(ctx, ax, ay, aw, ah); ctx.clip();
@@ -8963,6 +9033,7 @@
             }
             ctx.restore();
           });
+          stElExit();
           // extra photos as round stickers
           if (storyPhotos.length > 1) {
             const r = 118;
@@ -8980,6 +9051,7 @@
           }
           // badge sticker (rotated)
           if (badgeText) {
+            stElEnter('badge');
             v2In(ctx, anim, 0.7, 0.5, 0, -10, () => {
               ctx.save();
               ctx.translate(ax + aw - 40, ay + 150); ctx.rotate(0.2);
@@ -8992,29 +9064,36 @@
               bl.forEach((ln, i) => ctx.fillText(ln, 0, (i - (bl.length - 1) / 2) * 38));
               ctx.restore();
             });
+            stElExit();
           }
 
           // title + address
           let y = blockH + 36;
           ctx.font = storyFont('bold', 78);
           const tl = wrapRtlMultiLines(ctx, titleTxt, innerW, 2);
+          stElEnter('title');
           v2In(ctx, anim, 0.6, 0.6, 44, 0, () => {
             ctx.fillStyle = th.text; ctx.textAlign = 'center';
             ctx.font = storyFont('bold', tl.length > 1 ? 70 : 82);
             tl.forEach((ln, i) => ctx.fillText(ln, W / 2, y + 44 + i * 86));
           });
+          stElExit();
           y += tl.length * 86 + 12;
+          stElEnter('address');
           v2In(ctx, anim, 0.75, 0.5, 0, 12, () => { v2Pin(ctx, safeAddr, rx, y + 14, innerW, 30, th.muted, th.accent); });
+          stElExit();
           y += 62;
 
           // giant price
           const pH = priceSub ? 190 : 150;
+          stElEnter('price');
           v2In(ctx, anim, 0.95, 0.7, 0, 26, () => {
             ctx.fillStyle = th.accent; ctx.font = storyFont('bold', 26); ctx.textAlign = 'center';
             ctx.fillText(isRent ? 'شرایط رهن و اجاره' : 'قیمت کل ملک', W / 2, y + 2);
             v2PriceLine(ctx, env, rx, y + 98, innerW, 132, 56, th.text, th.accent);
             if (priceSub) { ctx.fillStyle = th.muted; drawFitText(ctx, priceSub, W / 2, y + 170, innerW, 32, 20, 'bold', 'center'); }
           });
+          stElExit();
           y += pH + 8;
 
           // stat strip (4 per row, no boxes)
@@ -9023,6 +9102,7 @@
           const maxRows = rowsN > 1 ? 2 : 1;
           const shown = specs.slice(0, per * maxRows);
           const rh = 104;
+          stElEnter('specs');
           shown.forEach((sp, i) => {
             const col = i % per, row = Math.floor(i / per);
             const cx = rx - col * cw, cy = y + row * rh;
@@ -9037,24 +9117,31 @@
               drawFitText(ctx, sp.k, cx - cw / 2, cy + 78, cw - 22, 22, 15, '600', 'center');
             });
           });
+          stElExit();
           y += shown.length ? Math.ceil(shown.length / per) * rh + 6 : 0;
 
           const room = footerTop - 22 - y;
           if (highlights && room > 50) {
+            stElEnter('highlight');
             v2In(ctx, anim, 1.7, 0.5, 0, 12, () => { ctx.fillStyle = th.accent; drawFitText(ctx, `★ ${highlights}`, W / 2, y + 22, innerW, 27, 18, 'bold', 'center'); });
+            stElExit();
             y += 52;
           }
           const room2 = footerTop - 18 - y;
           if (descText && room2 > 70) {
+            stElEnter('desc');
             v2In(ctx, anim, 1.9, 0.6, 0, 16, () => { v2Para(ctx, env, descText, rx, y, innerW, room2, 28, 19, th.muted); });
+            stElExit();
           }
 
           // full-bleed contact bar
           ctx.fillStyle = th.accent;
+          stElEnter('footer');
           v2In(ctx, anim, 1.8, 0.6, 0, 40, () => {
             ctx.fillStyle = th.accent; ctx.fillRect(0, footerTop - 14, W, H - footerTop + 14);
           });
           v2Contact(ctx, env, footerTop + 2, { style: 'line', fg: th.accentInk, sub: th.accentInk, accent: th.accentInk, btnBg: th.accentInk, btnInk: th.accent, pill: true });
+          stElExit();
         },
 
         // ------------------------------------------------------------------
@@ -9064,10 +9151,14 @@
           const { W, H, th, anim, c, badgeText, titleTxt, safeAddr, priceSub, highlights, descText, showCode, specs, isRent } = env;
           const padX = 72, innerW = W - padX * 2, rx = W - padX, footerTop = 1676;
           const WHITE = '#ffffff', SOFT = 'rgba(255,255,255,0.78)';
+          stElEnter('__bg');
           const g0 = ctx.createLinearGradient(0, 0, W, H);
           g0.addColorStop(0, th.isLight ? '#1d2230' : th.bg1); g0.addColorStop(1, th.isLight ? '#0b0e14' : th.bg2);
           ctx.fillStyle = g0; ctx.fillRect(0, 0, W, H);
+          stElExit();
+          stElDrawFullBleed(ctx, W, H, th, anim);
           const n = storyPhotos.length;
+          stElEnter('photo');
           if (n) {
             const dur = anim ? anim.dur : 1;
             const seg = dur / n, fade = Math.min(0.9, seg * 0.35);
@@ -9100,14 +9191,18 @@
             orb.addColorStop(0, th.orb1); orb.addColorStop(1, 'rgba(0,0,0,0)');
             ctx.fillStyle = orb; ctx.fillRect(0, 0, W, H);
           }
+          stElExit();
           // gradients
+          stElEnter('__bg');
           const gt = ctx.createLinearGradient(0, 0, 0, 340);
           gt.addColorStop(0, 'rgba(0,0,0,0.62)'); gt.addColorStop(1, 'rgba(0,0,0,0)');
           ctx.fillStyle = gt; ctx.fillRect(0, 0, W, 340);
           const gb = ctx.createLinearGradient(0, 560, 0, H);
           gb.addColorStop(0, 'rgba(0,0,0,0)'); gb.addColorStop(0.42, 'rgba(6,8,14,0.74)'); gb.addColorStop(1, 'rgba(4,6,10,0.96)');
           ctx.fillStyle = gb; ctx.fillRect(0, 560, W, H - 560);
+          stElExit();
 
+          stElEnter('header');
           v2In(ctx, anim, 0, 0.55, 0, -16, () => {
             v2Brand(ctx, env, rx, 108, { logo: true, darkLogo: true, size: 34, color: WHITE, sub: true, subColor: SOFT });
             const dl = v2DealLabel(env);
@@ -9118,6 +9213,7 @@
             }
             if (showCode && c.code) { ctx.fillStyle = SOFT; ctx.font = storyFont('600', 22); ctx.fillText(`کد ${toFaDigits(c.code)}`, padX + 28, 134); }
           });
+          stElExit();
 
           // ---- stack built bottom-up above the contact line ----
           let bottom = footerTop - 34;
@@ -9129,6 +9225,7 @@
           if (specs.length) {
             v2Line(ctx, padX, rx, specTop - 8, WHITE, 1.5, 0.35);
             const cw = innerW / per;
+            stElEnter('specs');
             specs.forEach((sp, i) => {
               const col = i % per, row = Math.floor(i / per);
               const cx = rx - col * cw - cw / 2, cy = specTop + row * rowH;
@@ -9139,17 +9236,20 @@
                 if (col < per - 1 && i + 1 < specs.length) { ctx.save(); ctx.globalAlpha *= 0.28; ctx.fillStyle = WHITE; ctx.fillRect(cx - cw / 2, cy + 18, 1.5, 66); ctx.restore(); }
               });
             });
+            stElExit();
           }
           bottom = specTop - 30;
           // price
           const pBlock = priceSub ? 200 : 160;
           const pTop = bottom - pBlock;
+          stElEnter('price');
           v2In(ctx, anim, 0.95, 0.7, 0, 26, () => {
             ctx.fillStyle = th.accent; ctx.font = storyFont('bold', 26); ctx.textAlign = 'center';
             ctx.fillText(isRent ? 'شرایط رهن و اجاره' : 'قیمت کل ملک', W / 2, pTop + 18);
             v2PriceLine(ctx, env, rx, pTop + 100, innerW, 124, 52, WHITE, th.accent);
             if (priceSub) { ctx.fillStyle = SOFT; drawFitText(ctx, priceSub, W / 2, pTop + 172, innerW, 32, 20, 'bold', 'center'); }
           });
+          stElExit();
           bottom = pTop - 24;
           // description (optional, short)
           let descH = 0, descFit = null;
@@ -9162,26 +9262,33 @@
           }
           if (descFit) {
             const dTop = bottom - descH;
+            stElEnter('desc');
             v2In(ctx, anim, 1.9, 0.6, 0, 16, () => {
               ctx.fillStyle = 'rgba(255,255,255,0.86)'; ctx.font = storyFont('500', descFit.fontSize); ctx.textAlign = 'center';
               descFit.lines.forEach((ln, i) => ctx.fillText(ln, W / 2, dTop + descFit.lineHeight * (i + 0.5)));
             });
+            stElExit();
             bottom = dTop - 22;
           }
           // title + address (+ badge, highlights)
           ctx.font = storyFont('bold', 64);
           const tl = wrapRtlMultiLines(ctx, titleTxt, innerW, 2);
           const aTop = bottom - 40;
+          stElEnter('address');
           v2In(ctx, anim, 0.75, 0.5, 0, 12, () => { v2Pin(ctx, safeAddr, rx, aTop + 18, innerW, 29, SOFT, th.accent); });
+          stElExit();
           const tH = tl.length * 72;
           const tTop = aTop - 14 - tH;
+          stElEnter('title');
           v2In(ctx, anim, 0.6, 0.6, 44, 0, () => {
             ctx.fillStyle = WHITE; ctx.textAlign = 'center'; ctx.font = storyFont('bold', tl.length > 1 ? 60 : 68);
             tl.forEach((ln, i) => ctx.fillText(ln, W / 2, tTop + 40 + i * 72));
           });
+          stElExit();
           let ty = tTop - 22;
           const tag = badgeText || highlights;
           if (tag) {
+            stElEnter('badge');
             v2In(ctx, anim, 0.5, 0.5, 0, 10, () => {
               ctx.font = storyFont('bold', 26);
               const tw = Math.min(innerW, ctx.measureText(tag).width + 44);
@@ -9190,8 +9297,11 @@
               ctx.fillStyle = th.accentInk;
               drawFitText(ctx, tag, W / 2, ty - 25, tw - 24, 26, 17, 'bold', 'center');
             });
+            stElExit();
           }
+          stElEnter('footer');
           v2Contact(ctx, env, footerTop - 6, { style: 'line', fg: WHITE, sub: SOFT, accent: th.accent, btnBg: th.accent, btnInk: th.accentInk, pill: true });
+          stElExit();
         },
 
         // ------------------------------------------------------------------
@@ -9200,10 +9310,14 @@
         grid(ctx, env) {
           const { W, H, th, anim, c, badgeText, titleTxt, safeAddr, priceSub, highlights, descText, showCode, specs, isRent } = env;
           const padX = 60, innerW = W - padX * 2, rx = W - padX, g = 14, footerTop = 1676;
+          stElEnter('__bg');
           ctx.fillStyle = th.bg1; ctx.fillRect(0, 0, W, H);
+          stElExit();
+          stElDrawFullBleed(ctx, W, H, th, anim);
           const tile = th.isLight ? '#ffffff' : th.cardBg;
           const tileBd = th.cardBd;
 
+          stElEnter('header');
           v2In(ctx, anim, 0, 0.5, 0, -14, () => {
             v2Brand(ctx, env, rx, 94, { logo: true, size: 32, color: th.text, sub: false });
             const dl = v2DealLabel(env);
@@ -9222,6 +9336,7 @@
               ctx.fillStyle = th.text; ctx.fillText(ct, lx + w / 2, 94);
             }
           });
+          stElExit();
 
           // ---- measure ----
           ctx.font = storyFont('bold', 56);
@@ -9252,6 +9367,8 @@
           if (photoN) {
             const R = 36;
             const z = v2KB(anim, 0.07), pan = anim ? Math.sin(clamp01(anim.t / anim.dur) * Math.PI) * 0.4 : 0;
+            let grBadge = null;
+            stElEnter('photo');
             v2In(ctx, anim, 0.12, 0.7, 0, 30, () => {
               if (photoN === 1) {
                 drawCoverImage(ctx, storyPhotos[0].img, padX, y, innerW, photoH, R, z, pan, 0);
@@ -9269,23 +9386,38 @@
               if (badgeText) {
                 ctx.font = storyFont('bold', 26);
                 const bw = Math.min(400, ctx.measureText(badgeText).width + 44);
-                roundRectPath(ctx, rx - 20 - bw, y + 20, bw, 54, 14); ctx.fillStyle = th.accent; ctx.fill();
-                ctx.fillStyle = th.accentInk; drawFitText(ctx, badgeText, rx - 20 - bw / 2, y + 48, bw - 24, 26, 17, 'bold', 'center');
+                grBadge = { x: rx - 20 - bw, y: y + 20, w: bw };
               }
             });
+            stElExit();
+            stElEnter('badge');
+            if (badgeText && grBadge) {
+              v2In(ctx, anim, 0.3, 0.6, 0, 14, () => {
+                ctx.font = storyFont('bold', 26);
+                const bw = grBadge.w;
+                roundRectPath(ctx, grBadge.x, grBadge.y, bw, 54, 14); ctx.fillStyle = th.accent; ctx.fill();
+                ctx.fillStyle = th.accentInk; drawFitText(ctx, badgeText, grBadge.x + bw / 2, grBadge.y + 28, bw - 24, 26, 17, 'bold', 'center');
+              });
+            }
+            stElExit();
             y += photoH + g;
           }
 
           // title / address
           v2In(ctx, anim, 0.55, 0.6, 40, 0, () => {
+            stElEnter('title');
             ctx.fillStyle = th.text; ctx.textAlign = 'center';
             ctx.font = storyFont('bold', tl.length > 1 ? 52 : 60);
             tl.forEach((ln, i) => ctx.fillText(ln, W / 2, y + 36 + i * 64));
+            stElExit();
+            stElEnter('address');
             v2Pin(ctx, safeAddr, rx, y + tl.length * 64 + 22, innerW, 28, th.muted, th.accent);
+            stElExit();
           });
           y += titleH + g;
 
           // price tile
+          stElEnter('price');
           v2In(ctx, anim, 0.9, 0.65, 0, 24, () => {
             roundRectPath(ctx, padX, y, innerW, priceH, 36);
             ctx.fillStyle = th.accent; ctx.fill();
@@ -9295,11 +9427,13 @@
             if (priceSub) { ctx.fillStyle = th.accentInk; ctx.globalAlpha *= 0.85; drawFitText(ctx, priceSub, W / 2, y + 190, innerW - 80, 31, 20, 'bold', 'center'); ctx.globalAlpha /= 0.85; }
             if (anim) { const sp = shimmerProg(anim, 2.2, 0.95); if (sp > 0) drawShimmer(ctx, padX, y, innerW, priceH, 36, sp); }
           });
+          stElExit();
           y += priceH + g;
 
           // stat tiles
           if (rows) {
             const cw = (innerW - g) / 2;
+            stElEnter('specs');
             specs.forEach((sp, i) => {
               const col = i % 2, row = Math.floor(i / 2);
               const bx = rx - cw - col * (cw + g), by = y + row * (cellH + g);
@@ -9317,6 +9451,7 @@
                 drawFitText(ctx, sp.v, tcx, by + cellH * 0.69, cw - 40, 40, 18, '900', 'center');
               });
             });
+            stElExit();
             y += statsH;
           }
 
@@ -9325,25 +9460,33 @@
             ctx.font = storyFont('500', 26);
             const dfit = fitRtlTextBlock(ctx, descText, innerW - 60, room - (highlights ? 70 : 40), 26, 17, '500');
             const boxH = Math.min(room, (highlights ? 70 : 40) + dfit.lines.length * dfit.lineHeight + 6);
+            stElEnter('desc');
             v2In(ctx, anim, 1.9, 0.6, 0, 16, () => {
               roundRectPath(ctx, padX, y, innerW, boxH, 28);
               ctx.fillStyle = tile; ctx.fill(); ctx.strokeStyle = tileBd; ctx.lineWidth = 1.5; ctx.stroke();
               if (highlights) {
+                stElEnter('highlight');
                 ctx.fillStyle = th.accent; ctx.font = storyFont('bold', 24); ctx.textAlign = 'center';
                 drawFitText(ctx, `★ ${highlights}`, W / 2, y + 34, innerW - 60, 24, 17, 'bold', 'center');
+                stElExit();
                 v2Para(ctx, env, descText, rx - 30, y + 54, innerW - 60, boxH - 70, 26, 17, th.text);
               } else {
                 v2Para(ctx, env, descText, rx - 30, y + 20, innerW - 60, boxH - 40, 26, 17, th.text);
               }
             });
+            stElExit();
           } else if (highlights && room > 60) {
+            stElEnter('highlight');
             v2In(ctx, anim, 1.9, 0.5, 0, 12, () => {
               roundRectPath(ctx, padX, y, innerW, 56, 18); ctx.fillStyle = tile; ctx.fill(); ctx.strokeStyle = tileBd; ctx.lineWidth = 1.5; ctx.stroke();
               ctx.fillStyle = th.accent; drawFitText(ctx, `★ ${highlights}`, W / 2, y + 30, innerW - 40, 25, 17, 'bold', 'center');
             });
+            stElExit();
           }
 
+          stElEnter('footer');
           v2Contact(ctx, env, footerTop + 4, { style: 'block', bg: tile, fg: th.text, sub: th.muted, accent: th.accent, btnBg: th.accent, btnInk: th.accentInk });
+          stElExit();
         }
       };
 
@@ -9434,16 +9577,22 @@
       function renderStoryCanvas(animTimeMs, customCtx, outW, outH) {
         if (!storyCard) return;
         const ctx = customCtx || $('storyCanvas').getContext('2d');
+        stElBegin(getStoryLayout());
         stFieldCtx = stBuildFieldMap(storyCard);
         const undo = stInstallFieldScale(ctx);
+        const savedMode = stElMode, savedStack = stElStack, savedRec = stElRec, savedCtx = storyElCtx;
         let out;
         try {
-          if (prefs.storyEditMode) out = renderStoryElementCanvas(animTimeMs, customCtx, outW, outH);
-          else out = renderStoryCanvasInner(animTimeMs, customCtx, outW, outH);
+          // مرحلهٔ اندازه‌گیری: محدودهٔ واقعیِ هر المان روی همان بوم حساب می‌شود
+          try { stElMeasure(); } catch (err) { console.warn(err); }
+          stElMode = 'draw'; stElStack = []; stElRec = null; storyElCtx = ctx;
+          out = renderStoryCanvasInner(animTimeMs, customCtx, outW, outH);
         } finally {
           undo();
           stFieldCtx = null;
+          stElMode = savedMode; stElStack = savedStack; stElRec = savedRec; storyElCtx = savedCtx;
         }
+        stElCollectRects();
         if (!customCtx) syncStoryOverlay();
         return out;
       }
@@ -9532,13 +9681,16 @@
         }
 
         // ---- Background ----
+        stElEnter('__bg');
         const bgGrad = ctx.createLinearGradient(0, 0, W, H);
         bgGrad.addColorStop(0, th.bg1);
         bgGrad.addColorStop(1, th.bg2);
         ctx.fillStyle = bgGrad;
         ctx.fillRect(0, 0, W, H);
+        stElExit();
 
         if (layout === 'glass' && storyPhotos.length > 0) {
+          stElEnter('photo');
           // Full-bleed hero photo in upper 66% fading into background (with gentle Ken Burns!)
           const heroPhotoH = 1336;
           ctx.save();
@@ -9580,7 +9732,9 @@
             });
             ctx.restore();
           }
+          stElExit();
         } else {
+          stElEnter('__bg');
           const orbDx = anim ? Math.sin(anim.t * 0.38) * 38 : 0;
           const orbDy = anim ? Math.cos(anim.t * 0.30) * 30 : 0;
           const orbPulse1 = anim ? Math.sin(anim.t * 0.42) * 26 : 0;
@@ -9634,7 +9788,9 @@
             ctx.beginPath(); ctx.arc(mx, my, m.r, 0, Math.PI * 2); ctx.fill();
           });
           ctx.restore();
+          stElExit();
         }
+        stElDrawFullBleed(ctx, W, H, th, anim);
 
         // ---- Magazine Outer Frame ----
         if (layout === 'magazine') {
@@ -9645,13 +9801,15 @@
         }
 
         // ---- Header ----
+        stElEnter('header');
         if (layout === 'glass' && storyPhotos.length > 0) {
           // Dark overlay compatible header colors
           const hdrTh = { ...th, isLight: false, text: '#ffffff', muted: '#e2e8f0', pillBg: 'rgba(0,0,0,0.45)', cardBd: 'rgba(255,255,255,0.35)' };
-          drawStoryHeaderBar(ctx, W, padX, 74, hdrTh, isRent, c.code, showCode, badgeText, false, anim);
+          drawStoryHeaderBar(ctx, W, { x: padX, y: 74, w: innerW }, hdrTh, isRent, c.code, showCode, badgeText, false, anim);
         } else {
-          drawStoryHeaderBar(ctx, W, padX, 74, th, isRent, c.code, showCode, badgeText, storyPhotos.length === 0 || layout === 'magazine', anim);
+          drawStoryHeaderBar(ctx, W, { x: padX, y: 74, w: innerW }, th, isRent, c.code, showCode, badgeText, storyPhotos.length === 0 || layout === 'magazine', anim);
         }
+        stElExit();
 
         let curY = 184;
 
@@ -9661,7 +9819,16 @@
           const isVeryLongDesc = descText.length > 520;
           if (storyPhotos.length > 0) {
             const pH = isVeryLongDesc ? 348 : (isLongDesc ? 396 : 474);
-            drawPhotoStage(ctx, storyPhotos, padX, curY, innerW, pH, 34, th.cardBd, badgeText, th, anim);
+            stElEnter('photo');
+            drawPhotoStage(ctx, storyPhotos, padX, curY, innerW, pH, 34, th.cardBd, '', th, anim, true);
+            stElExit();
+            stElEnter('badge');
+            if (badgeText) {
+              ctx.font = storyFont('bold', 28);
+              const bw = Math.min(380, Math.max(150, ctx.measureText(badgeText).width + 52));
+              drawStoryBadgeChip(ctx, { x: padX + innerW - bw - 22, y: curY + 22, w: bw, h: 56 }, badgeText, th, anim);
+            }
+            stElExit();
             curY += pH + 18;
           } else {
             ctx.font = storyFont('bold', 52);
@@ -9674,9 +9841,12 @@
 
               const heroCx = W / 2;
               const heroInnerW = innerW - 80;
+              stElEnter('badge');
               ctx.fillStyle = th.accent;
               drawFitText(ctx, badgeText ? `★ ${badgeText}` : (isRent ? 'پیشنهاد ویژه رهن و اجاره' : 'پیشنهاد ویژه سرمایه‌گذاری و سکونت'), heroCx, curY + 44, heroInnerW, 26, 18, 'bold', 'center');
+              stElExit();
 
+              stElEnter('title');
               ctx.fillStyle = th.text;
               if (tLines.length > 1) {
                 ctx.font = storyFont('bold', 46);
@@ -9685,7 +9855,9 @@
               } else {
                 drawFitText(ctx, titleTxt, heroCx, curY + 110, heroInnerW, 56, 36, 'bold', 'center');
               }
+              stElExit();
 
+              stElEnter('address');
               const addrY = curY + heroH - 34;
               let hFs = 30;
               ctx.font = storyFont('600', hFs);
@@ -9696,6 +9868,7 @@
               ctx.fillStyle = th.muted;
               ctx.textAlign = 'right';
               ctx.fillText(safeAddr, hgL + 28 + 12 + hw, addrY);
+              stElExit();
             });
             curY += heroH + 18;
           }
@@ -9738,6 +9911,7 @@
               let sy = titY + 4;
               const lCx = W / 2;
               const lInnerW = innerW - cp * 2;
+              stElEnter('title');
               ctx.fillStyle = th.text;
               if (titleLinesL.length > 1) {
                 ctx.font = storyFont('bold', 40);
@@ -9748,7 +9922,9 @@
                 drawFitText(ctx, titleTxt, lCx, sy + 4, lInnerW, 44, 30, 'bold', 'center');
                 sy += 50;
               }
+              stElExit();
               sy += 16;   // extra gap between the headline and the address line
+              stElEnter('address');
               let lAFs = 29;
               ctx.font = storyFont('600', lAFs);
               while (lAFs > 20 && ctx.measureText(safeAddr).width > lInnerW - 46) { lAFs -= 1; ctx.font = storyFont('600', lAFs); }
@@ -9758,20 +9934,24 @@
               ctx.fillStyle = th.muted;
               ctx.textAlign = 'right';
               ctx.fillText(safeAddr, lagL + 28 + 12 + law, sy + 2);
+              stElExit();
             });
             iy += (titleLinesL.length > 1 ? titleLinesL.length * 48 + 6 : 50) + 52;
           }
 
           const pBoxY = iy;
+          stElEnter('price');
           withSlide(ctx, animSeg(anim, 0.95, 0.62), 0, 24, W / 2, pBoxY + 95, 0.96, () => {
             drawPriceBox(ctx, padX + cp, pBoxY, innerW - cp * 2, th, isRent ? 'شرایط رهن و اجاره' : 'قیمت کل ملک', priceMain, priceSub, anim);
           });
+          stElExit();
           iy += (priceSub ? 176 : 140) + 18;
 
           if (specRowsL.length > 0) {
             const fullW = innerW - cp * 2;
             const halfW = (fullW - lGap) / 2;
             let spIdx = 0;
+            stElEnter('specs');
             specRowsL.forEach((rowItems, rIdx) => {
               const by = iy + rIdx * (lCellH + lGap);
               if (by + lCellH > cardY + cardH - 18) return;
@@ -9788,11 +9968,13 @@
                 });
               });
             });
+            stElExit();
             iy += specRowsL.length * (lCellH + lGap) + 8;
           }
 
           if (highlights && iy + 52 < cardY + cardH - 16) {
             const hlY = iy;
+            stElEnter('highlight');
             withSlide(ctx, animSeg(anim, 1.75, 0.50), 0, 14, undefined, undefined, undefined, () => {
               roundRectPath(ctx, padX + cp, hlY, innerW - cp * 2, 50, 16);
               ctx.fillStyle = th.pillBg; ctx.fill();
@@ -9800,6 +9982,7 @@
               ctx.fillStyle = th.accent;
               drawFitText(ctx, `★ ${highlights}`, W / 2, hlY + 26, innerW - cp * 2 - 28, 24, 18, 'bold', 'center');
             });
+            stElExit();
             iy += 62;
           }
 
@@ -9808,6 +9991,7 @@
             const fitDescH = Math.min(remH, 44 + fitL.lines.length * fitL.lineHeight + 14);
             const lSlack = remH - fitDescH;
             const dTop = iy + (lSlack > 260 ? Math.round(lSlack / 2) : 0);
+            stElEnter('desc');
             withSlide(ctx, animSeg(anim, 1.95, 0.65), 0, 22, undefined, undefined, undefined, () => {
               roundRectPath(ctx, padX + cp, dTop, innerW - cp * 2, fitDescH, 22);
               ctx.fillStyle = th.pillBg; ctx.fill();
@@ -9823,6 +10007,7 @@
                 ctx.fillText(ln, W / 2, dLStart + li * fitL.lineHeight);
               });
             });
+            stElExit();
           }
 
         // ==================== LAYOUT 2: GLASS FULLBLEED ====================
@@ -9830,6 +10015,7 @@
           const isLongDescG = descText.length > 340;
           if (storyPhotos.length > 1) {
             const tw = 152, thH = 114, tg = 14;
+            stElEnter('__bg');
             storyPhotos.slice(1).forEach((p, idx) => {
               const tx = padX + idx * (tw + tg);
               withSlide(ctx, animSeg(anim, 0.35 + idx * 0.18, 0.55), 0, 18, tx + tw / 2, 180 + thH / 2, 0.94, () => {
@@ -9838,17 +10024,20 @@
                 ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 3; ctx.stroke();
               });
             });
+            stElExit();
           }
 
           if (badgeText && storyPhotos.length > 0) {
             ctx.font = storyFont('bold', 28);
             const bw = Math.min(360, Math.max(160, ctx.measureText(badgeText).width + 54));
+            stElEnter('badge');
             withSlide(ctx, animSeg(anim, 0.45, 0.48, 'dynamic'), 0, -12, W - padX - bw / 2, 213, 0.88, () => {
               roundRectPath(ctx, W - padX - bw, 184, bw, 58, 29);
               ctx.fillStyle = th.accent; ctx.fill();
               ctx.fillStyle = th.accentInk;
               drawFitText(ctx, badgeText, W - padX - bw / 2, 214, bw - 24, 28, 20, 'bold', 'center');
             });
+            stElExit();
           }
 
           const panelTop = storyPhotos.length > 0 ? (descText.length > 520 ? 415 : (isLongDescG ? 470 : 570)) : 202;
@@ -9885,12 +10074,15 @@
           withSlide(ctx, animSeg(anim, 0.65, 0.58), 44, 0, undefined, undefined, undefined, () => {
             let ty = gyStart;
             if (storyPhotos.length === 0) {
+              stElEnter('badge');
               ctx.fillStyle = th.accent;
               drawFitText(ctx, badgeText ? `★ ${badgeText}` : (isRent ? 'پیشنهاد ویژه رهن و اجاره' : 'پیشنهاد ویژه فروش'), W / 2, ty, innerW - gp * 2, 26, 18, 'bold', 'center');
+              stElExit();
               ty += 44;
             }
             const gCx = W / 2;
             const gInnerW = innerW - gp * 2;
+            stElEnter('title');
             ctx.fillStyle = th.text;
             if (gTitleLines.length > 1) {
               ctx.font = storyFont('bold', 44);
@@ -9901,7 +10093,9 @@
               drawFitText(ctx, titleTxt, gCx, ty + 4, gInnerW, 50, 32, 'bold', 'center');
               ty += 52;
             }
+            stElExit();
             ty += 16;   // extra gap between the headline and the address line
+            stElEnter('address');
             let gAFs = 29;
             ctx.font = storyFont('600', gAFs);
             while (gAFs > 20 && ctx.measureText(safeAddr).width > gInnerW - 46) { gAFs -= 1; ctx.font = storyFont('600', gAFs); }
@@ -9911,19 +10105,23 @@
             ctx.fillStyle = th.muted;
             ctx.textAlign = 'right';
             ctx.fillText(safeAddr, gagL + 28 + 12 + gaw, ty);
+            stElExit();
           });
           gy += (storyPhotos.length === 0 ? 44 : 0) + (gTitleLines.length > 1 ? gTitleLines.length * 50 + 6 : 52) + 56;
 
           const gpY = gy;
+          stElEnter('price');
           withSlide(ctx, animSeg(anim, 0.95, 0.62), 0, 24, W / 2, gpY + 95, 0.96, () => {
             drawPriceBox(ctx, padX + gp, gpY, innerW - gp * 2, th, isRent ? 'رهن و اجاره' : 'قیمت کل ملک', priceMain, priceSub, anim);
           });
+          stElExit();
           gy += (priceSub ? 176 : 140) + 18;
 
           if (specRowsG.length > 0) {
             const fullW = innerW - gp * 2;
             const halfW = (fullW - gGap) / 2;
             let spIdx = 0;
+            stElEnter('specs');
             specRowsG.forEach((rowItems, rIdx) => {
               const by = gy + rIdx * (gCellH + gGap);
               if (by + gCellH > pTopFinal + panelH - 18) return;
@@ -9940,15 +10138,18 @@
                 });
               });
             });
+            stElExit();
             gy += specRowsG.length * (gCellH + gGap) + 8;
           }
 
           if (highlights && gy + 48 < pTopFinal + panelH - 18) {
             const ghlY = gy;
+            stElEnter('highlight');
             withSlide(ctx, animSeg(anim, 1.75, 0.50), 0, 14, undefined, undefined, undefined, () => {
               ctx.fillStyle = th.accent;
               drawFitText(ctx, `★ ${highlights}`, W / 2, ghlY + 18, innerW - gp * 2, 24, 18, 'bold', 'center');
             });
+            stElExit();
             gy += 46;
           }
 
@@ -9956,6 +10157,7 @@
           if (fitG && remG >= 72) {
             const fitGH = Math.min(remG, 32 + fitG.lines.length * fitG.lineHeight);
             const gDTop = gy + Math.max(0, Math.round((remG - fitGH) / 2));
+            stElEnter('desc');
             withSlide(ctx, animSeg(anim, 1.95, 0.65), 0, 22, undefined, undefined, undefined, () => {
               roundRectPath(ctx, padX + gp, gDTop, innerW - gp * 2, fitGH, 20);
               ctx.fillStyle = th.pillBg; ctx.fill();
@@ -9968,6 +10170,7 @@
               const startY = gDTop + 28 + Math.round(fitG.lineHeight / 2);
               fitG.lines.forEach((ln, li) => ctx.fillText(ln, W / 2, startY + li * fitG.lineHeight));
             });
+            stElExit();
           }
 
         // ==================== LAYOUT 3: MAGAZINE EDITORIAL ====================
@@ -9982,6 +10185,7 @@
           withSlide(ctx, animSeg(anim, 0.15, 0.60), 48, 0, undefined, undefined, undefined, () => {
             let my = mTitleTop;
             const mCx = W / 2;
+            stElEnter('title');
             ctx.fillStyle = th.text;
             ctx.textAlign = 'center';
             if (mTitleLines.length > 1) {
@@ -9994,7 +10198,9 @@
               drawFitText(ctx, titleTxt, mCx, my + 22, innerW, 54, 34, 'bold', 'center');
               my += 62;
             }
+            stElExit();
             my += 16;   // extra gap between the headline and the address line
+            stElEnter('address');
             let mAFs = 31;
             ctx.font = storyFont('600', mAFs);
             while (mAFs > 20 && ctx.measureText(safeAddr).width > innerW - 50) { mAFs -= 1; ctx.font = storyFont('600', mAFs); }
@@ -10004,6 +10210,7 @@
             ctx.fillStyle = th.muted;
             ctx.textAlign = 'right';
             ctx.fillText(safeAddr, magL + 30 + 12 + maw, my + 4);
+            stElExit();
           });
           curY += (mTitleLines.length > 1 ? mTitleLines.length * 50 + 8 : 62) + 48;
 
@@ -10021,14 +10228,25 @@
 
           if (storyPhotos.length > 0) {
             const mPH = isVeryLongDescM ? 330 : (isLongDescM ? 372 : 452);
-            drawPhotoStage(ctx, storyPhotos, padX, curY, innerW, mPH, 22, th.cardBd, badgeText, th, anim);
+            stElEnter('photo');
+            drawPhotoStage(ctx, storyPhotos, padX, curY, innerW, mPH, 22, th.cardBd, '', th, anim, true);
+            stElExit();
+            stElEnter('badge');
+            if (badgeText) {
+              ctx.font = storyFont('bold', 28);
+              const bw = Math.min(380, Math.max(150, ctx.measureText(badgeText).width + 52));
+              drawStoryBadgeChip(ctx, { x: padX + innerW - bw - 22, y: curY + 22, w: bw, h: 56 }, badgeText, th, anim);
+            }
+            stElExit();
             curY += mPH + 18;
           }
 
           const mpY = curY;
+          stElEnter('price');
           withSlide(ctx, animSeg(anim, 0.90, 0.62), 0, 24, W / 2, mpY + 95, 0.96, () => {
             drawPriceBox(ctx, padX, mpY, innerW, th, isRent ? 'رهن و اجاره' : 'ارزش کل ملک', priceMain, priceSub, anim);
           });
+          stElExit();
           curY += (priceSub ? 176 : 140) + 18;
 
           // Inline 2-column Spec Matrix (full-width row automatically for long specs like مدارک)
@@ -10045,6 +10263,7 @@
               });
               const halfW = innerW / 2;
               let spIdx = 0;
+              stElEnter('specs');
               specRowsM.forEach((rowItems, rIdx) => {
                 const by = tblTop + rIdx * rowH;
                 const isSingle = rowItems.length === 1;
@@ -10065,12 +10284,14 @@
                   });
                 });
               });
+              stElExit();
               curY += tblH + 18;
             }
           }
 
           if (highlights && curY + 52 < footerTop - 18) {
             const mhlY = curY;
+            stElEnter('highlight');
             withSlide(ctx, animSeg(anim, 1.75, 0.50), 0, 14, undefined, undefined, undefined, () => {
               roundRectPath(ctx, padX, mhlY, innerW, 48, 16);
               ctx.fillStyle = th.pillBg; ctx.fill();
@@ -10078,6 +10299,7 @@
               ctx.fillStyle = th.accent;
               drawFitText(ctx, highlights, W / 2, mhlY + 25, innerW - 32, 24, 18, 'bold', 'center');
             });
+            stElExit();
             curY += 60;
           }
 
@@ -10088,6 +10310,7 @@
             // sit the block right under the highlights; only float it when there is a lot of slack
             const mSlack = remM - fitDescH;
             const descTop = curY + (mSlack > 260 ? Math.round(mSlack / 2) : 0);
+            stElEnter('desc');
             withSlide(ctx, animSeg(anim, 1.95, 0.65), 0, 22, undefined, undefined, undefined, () => {
               roundRectPath(ctx, padX, descTop, innerW, fitDescH, 22);
               ctx.fillStyle = th.cardBg; ctx.fill();
@@ -10102,483 +10325,505 @@
                 ctx.fillText(ln, W / 2, descTop + 56 + li * fitM.lineHeight);
               });
             });
+            stElExit();
           }
         }
 
         // ---- Bottom Agency Dock ----
-        drawStoryFooterBar(ctx, W, padX, innerW, footerTop, th, anim);
+        stElEnter('footer');
+        drawStoryFooterBar(ctx, W, { x: padX, y: footerTop, w: innerW, h: 180 }, th, anim);
+        stElExit();
 
         ctx.restore();
       }
 
       // =====================================================================
-      //  STORY ELEMENT ENGINE  —  ویرایشگر کلاژی المان‌ها
-      //  هر المان یک مستطیل مستقل روی بوم ۱۰۸۰×۱۹۲۰ است؛ می‌توان آن را
-      //  جابه‌جا کرد، اندازه‌اش را عوض کرد، متن و فونتش را تغییر داد.
+      //  موتور المان‌های استوری — ویرایش مستقیمِ المان‌های واقعیِ قالب
+      //  -------------------------------------------------------------------
+      //  • هر بخشِ واقعیِ قالب (هدر، عکس، برچسب، تیتر، آدرس، قیمت، مشخصات،
+      //    نکتهٔ ویژه، توضیحات، تماس) یک «المان» است.
+      //  • در هر رندر، محدودهٔ المان‌ها با stElEnter / stElExit علامت‌گذاری
+      //    می‌شود. یک مرحلهٔ اندازه‌گیری (measure) مستطیل طبیعیِ آن‌ها را
+      //    روی همان بومِ واقعی حساب می‌کند.
+      //  • جابه‌جایی / تغییر اندازه / پنهان‌سازیِ کاربر دقیقاً روی همان بوم
+      //    اعمال می‌شود؛ بنابراین پیش‌نمایش، خروجی PNG و ویدیو همگی یک
+      //    چیدمانِ واحد دارند (هیچ مسیرِ خروجیِ جداگانه‌ای وجود ندارد).
       // =====================================================================
-      const ST_EL_W = 1080;
-      const ST_EL_H = 1920;
+      const ST_EL_W = 1080, ST_EL_H = 1920;
 
-      const ST_EL_TYPE_INFO = {
-        photo:     { label: '🖼 عکس',       txt: false, fs: false },
-        box:       { label: '▭ کادر',       txt: false, fs: false },
-        title:     { label: '🏷 تیتر اصلی',  txt: true,  fs: true },
-        address:   { label: '📍 آدرس',       txt: true,  fs: true },
-        badge:     { label: '⭐ برچسب',      txt: true,  fs: true },
-        highlight: { label: '✨ نکته ویژه',   txt: true,  fs: true },
-        desc:      { label: '📝 توضیحات',     txt: true,  fs: true },
-        price:     { label: '💰 قیمت',       txt: false, fs: true },
-        specs:     { label: '📐 مشخصات',     txt: false, fs: true },
-        contact:   { label: '📞 تماس',       txt: false, fs: true }
+      const STORY_EL_META = {
+        header:    { label: '🔝 هدر',        field: 'stHeaderSub',  scale: 'hdrSub',    align: true },
+        photo:     { label: '🖼 عکس',        field: null,           scale: null,       align: false, full: true },
+        badge:     { label: '⭐ برچسب',      field: 'stBadge',      scale: 'badge',     align: true },
+        title:     { label: '🏷 تیتر',       field: 'stTitle',      scale: 'title',     align: true },
+        address:   { label: '📍 آدرس',       field: 'stAddress',    scale: 'addr',      align: true },
+        price:     { label: '💰 قیمت',       field: 'stPriceMain',  scale: 'priceMain', align: true },
+        specs:     { label: '📐 مشخصات',     field: null,           scale: 'specVal',   align: false },
+        highlight: { label: '✨ نکته ویژه',   field: 'stHighlights', scale: 'hl',        align: true },
+        desc:      { label: '📝 توضیحات',     field: 'stDesc',       scale: 'desc',      align: true },
+        footer:    { label: '📞 تماس',       field: 'stAgentName',  scale: 'agent',     align: false }
       };
+      const ST_EL_ORDER = ['header', 'photo', 'badge', 'title', 'address', 'price', 'specs', 'highlight', 'desc', 'footer'];
 
-      // [نوع, x, y, w, h, تنظیمات اضافه] — چیدمان پیش‌فرض هر قالب
-      const STORY_EL_TEMPLATES = {
-        luxury: [
-          ['photo',      64,  184,  952, 474, { r: 34 }],
-          ['badge',     700,  200,  316,  56, { fs: 26 }],
-          ['title',      64,  676,  952, 112, { fs: 46 }],
-          ['address',    64,  792,  952,  48, { fs: 28 }],
-          ['price',      64,  868,  952, 172, { fs: 58 }],
-          ['specs',      64, 1062,  952, 300, { fs: 26, cols: 2 }],
-          ['highlight',  64, 1382,  952,  56, { fs: 24 }],
-          ['desc',       64, 1456,  952, 180, { fs: 24 }],
-          ['contact',     0, 1660, 1080, 260, { fs: 26 }]
-        ],
-        glass: [
-          ['photo',       0,    0, 1080, 1160, { r: 0 }],
-          ['badge',      64,  140,  320,  58, { fs: 26 }],
-          ['title',      64, 1200,  952, 110, { fs: 46 }],
-          ['address',    64, 1316,  952,  46, { fs: 26 }],
-          ['price',      64, 1384,  952, 168, { fs: 56 }],
-          ['specs',      64, 1572,  952,  92, { fs: 22, cols: 4 }],
-          ['contact',      0, 1680, 1080, 240, { fs: 26 }]
-        ],
-        magazine: [
-          ['photo',      64,  210,  952, 560, { r: 26 }],
-          ['badge',     700,  140,  316,  54, { fs: 26 }],
-          ['title',      64,  792,  952, 112, { fs: 44 }],
-          ['address',    64,  906,  952,  46, { fs: 27 }],
-          ['price',      64,  976,  952, 172, { fs: 56 }],
-          ['specs',      64, 1170,  952, 286, { fs: 25, cols: 2 }],
-          ['desc',       64, 1472,  952, 164, { fs: 23 }],
-          ['contact',     0, 1656, 1080, 264, { fs: 26 }]
-        ],
-        gallery: [
-          ['photo',      84,  206,  912, 520, { r: 18 }],
-          ['badge',     720,  226,  256,  50, { fs: 24 }],
-          ['title',      84,  778,  912, 112, { fs: 52 }],
-          ['address',    84,  892,  912,  46, { fs: 27 }],
-          ['price',      84,  968,  912, 170, { fs: 58 }],
-          ['specs',      84, 1160,  912, 280, { fs: 24, cols: 2 }],
-          ['highlight',  84, 1462,  912,  52, { fs: 24 }],
-          ['desc',       84, 1528,  912, 128, { fs: 23 }],
-          ['contact',     0, 1668, 1080, 252, { fs: 26 }]
-        ],
-        poster: [
-          ['photo',     150,  190,  780, 690, { r: 28 }],
-          ['badge',     700,  260,  316,  54, { fs: 26 }],
-          ['title',      72,  900,  936, 124, { fs: 64 }],
-          ['address',    72, 1026,  936,  46, { fs: 30 }],
-          ['price',      72, 1096,  936, 186, { fs: 64 }],
-          ['specs',      72, 1302,  936, 196, { fs: 24, cols: 4 }],
-          ['highlight',  72, 1514,  936,  50, { fs: 23 }],
-          ['desc',       72, 1578,  936,  86, { fs: 22 }],
-          ['contact',     0, 1676, 1080, 244, { fs: 26, style: 'bar' }]
-        ],
-        cinema: [
-          ['photo',       0,    0, 1080, 1330, { r: 0 }],
-          ['badge',      64,  120,  300,  58, { fs: 26 }],
-          ['title',      64, 1372,  952, 106, { fs: 48 }],
-          ['address',    64, 1482,  952,  44, { fs: 26 }],
-          ['price',      64, 1540,  952, 122, { fs: 48 }],
-          ['contact',      0, 1676, 1080, 244, { fs: 26 }]
-        ],
-        grid: [
-          ['photo',      60,  150,  960, 620, { r: 36 }],
-          ['badge',     720,  170,  280,  52, { fs: 24 }],
-          ['title',      60,  792,  960, 104, { fs: 52 }],
-          ['address',    60,  898,  960,  44, { fs: 27 }],
-          ['price',      60,  952,  960, 190, { fs: 60 }],
-          ['specs',      60, 1164,  960, 296, { fs: 26, cols: 2 }],
-          ['highlight',  60, 1478,  960,  50, { fs: 24 }],
-          ['desc',       60, 1540,  960, 118, { fs: 23 }],
-          ['contact',     0, 1676, 1080, 244, { fs: 26 }]
-        ]
-      };
+      let storyElCtx = null;    // بومِ فعال هنگام رندر
+      let storyElRects = {};    // نام المان → مستطیل نهایی (پس از ویرایش)
+      let storyElOrder = [];    // ترتیب المان‌ها
+      let storyElOv = null;     // ذخیرهٔ چیدمانِ قالبِ جاری
+      let storyElNat = {};      // مستطیل طبیعیِ اندازه‌گیری‌شده
+      let storyElNatKey = '';   // کلید محتوا برای کشِ اندازه‌گیری
+      let storySelElName = null;
+      let storyElDrag = null;
+      let storyElNodes = {};
+      let storyElRaf = 0;
 
-      let storySelElId = null;     // المان انتخاب‌شده
-      let storyElDrag = null;      // وضعیت در حال کشیدن
-      let storyElNodes = {};       // نگاشت id → گره DOM روی بوم
-      let storyElRaf = 0;          // برای نرخ‌دهی به بازترسیم
+      let stElMode = 'draw';    // 'draw' | 'measure'
+      let stElStack = [];       // پشتهٔ المان‌های باز
+      let stElUndo = [];        // بازگردانیِ transform / clip
+      let stElRec = null;       // ضبط‌کنندهٔ اندازه‌گیری
 
       const stClamp = (v, a, b) => (v < a ? a : (v > b ? b : v));
 
-      // ---- مدل داده: المان‌ها به تفکیک قالب در prefs نگهداری می‌شوند ----
-      function storyElStore() {
+      // ---------------------------------------------------------------------
+      //  ذخیرهٔ چیدمان (به‌ازای هر قالب جدا)
+      // ---------------------------------------------------------------------
+      function storyElStoreFor(layout) {
         if (!prefs.storyElements || typeof prefs.storyElements !== 'object') prefs.storyElements = {};
-        return prefs.storyElements;
+        if (!prefs.storyElements[layout] || typeof prefs.storyElements[layout] !== 'object') prefs.storyElements[layout] = {};
+        return prefs.storyElements[layout];
       }
-      function storyElDefaults(layout) {
-        const tpl = STORY_EL_TEMPLATES[layout] || STORY_EL_TEMPLATES.luxury;
-        return tpl.map((row, i) => {
-          const extra = row[5] || {};
-          return Object.assign({
-            id: 'el' + i + '_' + row[0],
-            type: row[0], x: row[1], y: row[2], w: row[3], h: row[4],
-            fs: 30, align: 'center', visible: true, z: i, r: 24,
-            text: null, cols: 2, src: 0, style: ''
-          }, extra);
-        });
+      function stElBegin(layout) {
+        storyElRects = {};
+        storyElOrder = [];
+        storyElOv = (prefs.storyElements && prefs.storyElements[layout]) || null;
       }
-      function getStoryElements(layout) {
-        const store = storyElStore();
-        const lay = layout || getStoryLayout();
-        if (!Array.isArray(store[lay])) {
-          store[lay] = storyElDefaults(lay);
-          try { saveAllData(); } catch {}
-        }
-        return store[lay];
+      function elOvr(name) { return (storyElOv && storyElOv[name]) || null; }
+      function elFull(name) { const o = elOvr(name); return !!(o && o.full); }
+      function elHidden(name) { const o = elOvr(name); return !!(o && o.hidden); }
+      function elAlign(name, def) { const o = elOvr(name); return (o && o.align) ? o.align : (def || 'center'); }
+      function elFs(name) {
+        const o = elOvr(name);
+        const v = o && Number(o.fs);
+        return (Number.isFinite(v) && v > 0.2) ? v : 1;
       }
-      function getStoryElementById(id) {
-        return getStoryElements(getStoryLayout()).find((e) => e.id === id) || null;
+      function elBumpFs(name, delta) {
+        const next = stClamp(elFs(name) + delta * 0.1, 0.4, 2.5);
+        elOverrideWrite(name, { fs: Math.round(next * 100) / 100 });
+        return Math.round(next * 100) / 100;
       }
-      function storyElInfo(type) { return ST_EL_TYPE_INFO[type] || { label: 'المان', txt: true, fs: true }; }
-
-      // فونت اختصاصی هر المان (در غیر این صورت فونت سراسری استوری)
-      function storyFontFor(el, weight, px) {
-        const meta = el && el.fontId ? STORY_FONTS[el.fontId] : null;
-        if (!meta) return storyFont(weight, px);
-        const size = Math.max(12, Math.round(px * (meta.scale || 1)));
-        return `${weight || '500'} ${size}px '${meta.family}', 'Vazirmatn', Tahoma, sans-serif`;
+      function elOverrideWrite(name, patch) {
+        const store = storyElStoreFor(getStoryLayout());
+        const cur = store[name] || {};
+        const next = Object.assign({}, cur, patch);
+        Object.keys(next).forEach((k) => { if (next[k] === undefined) delete next[k]; });
+        store[name] = next;
+        saveAllData();
+      }
+      // مستطیل نهایی المان = مستطیل طبیعی + جابه‌جایی/تغییر اندازهٔ کاربر
+      function elEffective(name, nat) {
+        const ov = elOvr(name);
+        const N = { x: Math.round(nat.x), y: Math.round(nat.y), w: Math.round(nat.w), h: Math.round(nat.h) };
+        if (!ov) return { x: N.x, y: N.y, w: N.w, h: N.h, nat: N };
+        const x = Number.isFinite(ov.x) ? Math.round(ov.x) : N.x;
+        const y = Number.isFinite(ov.y) ? Math.round(ov.y) : N.y;
+        const w = (Number.isFinite(ov.w) && ov.w > 20) ? Math.round(ov.w) : N.w;
+        const h = (Number.isFinite(ov.h) && ov.h > 20) ? Math.round(ov.h) : N.h;
+        return { x, y, w, h, nat: N };
+      }
+      function stElFullBleed() {
+        return elFull('photo') && storyPhotos.length > 0;
       }
 
       // =====================================================================
-      //  رندر المان‌ها روی بوم
+      //  مرحلهٔ اندازه‌گیری: لایهٔ ضبط روی بوم
+      //  مستطیل طبیعیِ هر المان را مستقیماً از روی همان رندر واقعی
+      //  به دست می‌آورد (بدون تخمین دستی).
       // =====================================================================
-      function drawStoryElText(ctx, el, text, weight, color, align, maxLines) {
-        if (!text) return;
-        const pad = el.pad == null ? 10 : el.pad;
-        const maxW = Math.max(20, el.w - pad * 2);
-        const maxH = Math.max(16, el.h);
-        const lines0 = maxLines || 14;
-        let fs = Math.max(11, Number(el.fs) || 30);
-        const minFs = Math.max(10, Math.round(fs * 0.42));
-        let lines = [];
-        for (; fs >= minFs; fs -= 1) {
-          ctx.font = storyFontFor(el, weight, fs);
-          lines = wrapRtlMultiLines(ctx, text, maxW, lines0);
-          if (lines.length * (fs * 1.42) <= maxH) break;
-        }
-        if (fs < minFs) fs = minFs;
-        ctx.font = storyFontFor(el, weight, fs);
-        lines = wrapRtlMultiLines(ctx, text, maxW, lines0);
-        const lh = Math.round(fs * 1.42);
-        const total = lines.length * lh;
-        const top = el.vAlign === 'top' ? el.y + lh / 2 : el.y + (el.h - total) / 2 + lh / 2;
-        const al = align || el.align || 'center';
-        ctx.fillStyle = color;
-        ctx.textAlign = al;
-        const tx = al === 'center' ? el.x + el.w / 2 : (al === 'left' ? el.x + pad : el.x + el.w - pad);
-        lines.forEach((ln, i) => ctx.fillText(ln, tx, top + i * lh));
+      function stElMat() { return [1, 0, 0, 1, 0, 0]; }
+      function stElMul(m, n) {
+        return [
+          m[0] * n[0] + m[2] * n[1],
+          m[1] * n[0] + m[3] * n[1],
+          m[0] * n[2] + m[2] * n[3],
+          m[1] * n[2] + m[3] * n[3],
+          m[0] * n[4] + m[2] * n[5] + m[4],
+          m[1] * n[4] + m[3] * n[5] + m[5]
+        ];
       }
+      function stElXform(m, x, y) { return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]; }
 
-      function drawStoryElement(ctx, el, env) {
-        const { th, isRent } = env;
-        const x = el.x, y = el.y, w = el.w, h = el.h;
-        const r = el.r == null ? 24 : el.r;
-
-        if (el.type === 'photo') {
-          const idx = Math.max(0, Number(el.src) || 0);
-          const p = storyPhotos[idx];
-          if (p && p.img) {
-            drawCoverImage(ctx, p.img, x, y, w, h, r, el.zoom || 1, 0, 0);
-          } else {
-            roundRectPath(ctx, x, y, w, h, r);
-            ctx.fillStyle = th.isLight ? '#ffffff' : th.cardBg; ctx.fill();
-            ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2; ctx.stroke();
-            drawStoryIcon(ctx, 'pin', x + w / 2, y + h / 2 - 12, Math.min(160, h * 0.32), th.accent);
-          }
-          return;
-        }
-
-        if (el.type === 'box') {
-          roundRectPath(ctx, x, y, w, h, r);
-          ctx.fillStyle = th.isLight ? '#ffffff' : th.cardBg; ctx.fill();
-          ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2; ctx.stroke();
-          return;
-        }
-
-        if (el.type === 'title') {
-          drawStoryElText(ctx, el, el.text != null ? el.text : env.titleTxt, 'bold', th.text, el.align, 4);
-          return;
-        }
-
-        if (el.type === 'address') {
-          const txt = el.text != null ? el.text : env.safeAddr;
-          if (!txt) return;
-          let fs = Math.max(15, Number(el.fs) || 28);
-          ctx.font = storyFontFor(el, '600', fs);
-          while (fs > 14 && ctx.measureText(txt).width > w - 50) { fs -= 1; ctx.font = storyFontFor(el, '600', fs); }
-          const tw = ctx.measureText(txt).width;
-          const isz = fs * 0.95;
-          const grp = isz + 12 + tw;
-          const al = el.align || 'center';
-          const gx = al === 'center' ? x + (w - grp) / 2 : (al === 'left' ? x + 10 : x + w - 10 - grp);
-          drawStoryIcon(ctx, 'pin', gx + isz / 2, y + h / 2, isz, th.accent);
-          ctx.fillStyle = th.muted; ctx.textAlign = 'right';
-          ctx.fillText(txt, gx + grp, y + h / 2);
-          return;
-        }
-
-        if (el.type === 'badge') {
-          const txt = el.text != null ? el.text : env.badgeText;
-          if (!txt) return;
-          let fs = Math.max(14, Number(el.fs) || 26);
-          ctx.font = storyFontFor(el, 'bold', fs);
-          while (fs > 12 && ctx.measureText(txt).width > w - 30) { fs -= 1; ctx.font = storyFontFor(el, 'bold', fs); }
-          const tw = ctx.measureText(txt).width;
-          const bw = Math.min(w, tw + 44);
-          const bh = Math.min(h, Math.max(40, fs * 2.05));
-          const al = el.align || 'center';
-          const bx = al === 'center' ? x + (w - bw) / 2 : (al === 'left' ? x : x + w - bw);
-          roundRectPath(ctx, bx, y + (h - bh) / 2, bw, bh, bh / 2);
-          ctx.fillStyle = th.accent; ctx.fill();
-          ctx.fillStyle = th.accentInk; ctx.textAlign = 'center';
-          ctx.fillText(txt, bx + bw / 2, y + h / 2);
-          return;
-        }
-
-        if (el.type === 'highlight') {
-          const txt = el.text != null ? el.text : env.highlights;
-          if (!txt) return;
-          roundRectPath(ctx, x, y, w, h, r);
-          ctx.fillStyle = th.pillBg; ctx.fill();
-          ctx.strokeStyle = th.pillBd; ctx.lineWidth = 1.5; ctx.stroke();
-          drawStoryElText(ctx, Object.assign({}, el, { vAlign: 'middle' }), '★ ' + txt, 'bold', th.accent, el.align, 2);
-          return;
-        }
-
-        if (el.type === 'desc') {
-          const txt = el.text != null ? el.text : env.descText;
-          roundRectPath(ctx, x, y, w, h, r);
-          ctx.fillStyle = th.isLight ? '#ffffff' : th.pillBg; ctx.fill();
-          ctx.strokeStyle = th.cardBd; ctx.lineWidth = 1.5; ctx.stroke();
-          roundRectPath(ctx, x + w / 2 - 26, y + 13, 52, 4, 2);
-          ctx.fillStyle = th.accent; ctx.fill();
-          if (txt) drawStoryElText(ctx, Object.assign({}, el, { y: y + 24, h: Math.max(20, h - 34), vAlign: 'top' }), txt, '500', th.text, el.align, 14);
-          return;
-        }
-
-        if (el.type === 'price') {
-          const pm = el.text != null ? el.text : env.priceMain;
-          const ps = env.priceSub;
-          roundRectPath(ctx, x, y, w, h, r);
-          ctx.fillStyle = th.isLight ? '#ffffff' : th.cardBg; ctx.fill();
-          ctx.strokeStyle = th.priceBd; ctx.lineWidth = 2.5; ctx.stroke();
-          ctx.fillStyle = th.muted; ctx.font = storyFont('600', 22); ctx.textAlign = 'center';
-          ctx.fillText(isRent ? 'شرایط رهن و اجاره' : 'قیمت کل ملک', x + w / 2, y + 34);
-          const sp = v2SplitPrice(pm);
-          let fs = Math.max(18, Number(el.fs) || 56);
-          let unitFs = 0, numW = 0, unitW = 0;
-          for (; fs >= 18; fs -= 2) {
-            unitFs = Math.max(20, Math.round(fs * 0.34));
-            ctx.font = storyFont('900', fs); numW = ctx.measureText(sp.num).width;
-            ctx.font = storyFont('bold', unitFs); unitW = sp.unit ? ctx.measureText(sp.unit).width + 16 : 0;
-            if (numW + unitW <= w - 44) break;
-          }
-          const startX = x + w / 2 + (numW + unitW) / 2;
-          ctx.fillStyle = th.text; ctx.font = storyFont('900', fs); ctx.textAlign = 'right';
-          ctx.fillText(sp.num, startX, y + 40 + fs * 0.78);
-          if (sp.unit) {
-            ctx.fillStyle = th.accent; ctx.font = storyFont('bold', unitFs);
-            ctx.fillText(sp.unit, startX - numW - 16, y + 40 + fs * 0.88);
-          }
-          if (ps) {
-            ctx.fillStyle = th.muted; ctx.font = storyFont('600', 22); ctx.textAlign = 'center';
-            ctx.fillText(ps, x + w / 2, y + h - 26);
-          }
-          return;
-        }
-
-        if (el.type === 'specs') {
-          const items = env.specs || [];
-          if (!items.length) return;
-          const cols = Math.max(1, Number(el.cols) || 2);
-          const gap = 12;
-          const rows = Math.ceil(items.length / cols);
-          const cw = (w - gap * (cols - 1)) / cols;
-          const ch = Math.max(46, Math.min(96, (h - gap * (rows - 1)) / rows));
-          items.forEach((sp, i) => {
-            const col = i % cols, row = Math.floor(i / cols);
-            const cx = x + w - cw - col * (cw + gap);
-            const cy = y + row * (ch + gap);
-            roundRectPath(ctx, cx, cy, cw, ch, 16);
-            ctx.fillStyle = th.pillBg; ctx.fill();
-            ctx.strokeStyle = th.pillBd; ctx.lineWidth = 1.5; ctx.stroke();
-            drawInlineSpecContentCentered(ctx, sp, cx, cy, cw, ch, th, false);
-          });
-          return;
-        }
-
-        if (el.type === 'contact') {
-          const isBar = el.style === 'bar';
-          const fg = isBar ? th.accentInk : th.text;
-          const sub = isBar ? th.accentInk : th.muted;
-          if (isBar) {
-            ctx.fillStyle = th.accent; ctx.fillRect(x, y, w, h);
-          } else {
-            roundRectPath(ctx, x, y, w, h, r);
-            ctx.fillStyle = th.footerBg; ctx.fill();
-          }
-          const name = sanitizeStoryUserText($('stAgentName').value) || 'اطلس املاک';
-          const phone = normalizePhone($('stAgentPhone').value);
-          const cy = y + Math.min(56, h / 2);
-          let fs = Math.max(16, Number(el.fs) || 26);
-          ctx.font = storyFont('bold', fs);
-          while (fs > 14 && ctx.measureText(name).width > w - 180) { fs -= 1; ctx.font = storyFont('bold', fs); }
-          ctx.fillStyle = fg; ctx.textAlign = 'right';
-          ctx.fillText(name, x + w - 34, cy);
-          if (phone) {
-            ctx.fillStyle = isBar ? th.accentInk : th.accent;
-            ctx.font = storyFont('bold', Math.max(16, fs - 2));
-            ctx.textAlign = 'left';
-            ctx.fillText(phone, x + 34, cy);
-          }
-          const socials = [];
-          const insta = formatSocialHandle($('stInsta').value, 'insta');
-          const site = formatSocialHandle($('stSite').value, 'web');
-          const yt = formatSocialHandle($('stYoutube').value, 'youtube');
-          if (insta) socials.push({ kind: 'insta', txt: insta });
-          if (site) socials.push({ kind: 'web', txt: site });
-          if (yt) socials.push({ kind: 'youtube', txt: yt });
-          if (socials.length) {
-            let sx = x + 34;
-            const sy = y + Math.min(118, h - 40);
-            socials.forEach((s) => {
-              drawStoryIcon(ctx, s.kind, sx + 14, sy, 28, sub);
-              ctx.fillStyle = sub; ctx.font = storyFont('600', 20); ctx.textAlign = 'left';
-              ctx.fillText(s.txt, sx + 32, sy);
-              sx += 34 + ctx.measureText(s.txt).width + 16;
-            });
-          }
-          return;
-        }
-
-        // المان متنی آزاد
-        if (el.type === 'text') {
-          drawStoryElText(ctx, el, el.text != null ? el.text : 'متن جدید', 'bold', th.text, el.align, 8);
-        }
-      }
-
-      function renderStoryElementCanvas(animTimeMs, customCtx, outW, outH) {
-        const c = storyCard;
-        const canvas = $('storyCanvas');
-        const ctx = customCtx || canvas.getContext('2d');
-        const W = ST_EL_W, H = ST_EL_H;
-        const scaleX = outW ? outW / W : 1;
-        const scaleY = outH ? outH / H : 1;
-        const isStatic = (prefs.storyAnim || 'cinematic') === 'static';
-        const isAnimated = !isStatic && typeof animTimeMs === 'number' && Number.isFinite(animTimeMs);
-        const durSec = getStoryDuration();
-        const anim = isAnimated ? {
-          t: Math.max(0, animTimeMs / 1000),
-          dur: durSec,
-          preset: prefs.storyAnim || 'cinematic'
-        } : null;
-
-        const th = STORY_THEMES[prefs.storyTheme] || STORY_THEMES.gold;
-        const isRent = c.deal === 'رهن و اجاره';
-        const env = {
-          W, H, th, anim, c, isRent,
-          badgeText: sanitizeStoryUserText($('stBadge').value),
-          titleTxt: sanitizeStoryUserText($('stTitle').value) || buildDefaultStoryTitle(c),
-          safeAddr: cleanText($('stAddress').value) || shortenAddressForStory(c.address),
-          priceMain: sanitizeStoryUserText($('stPriceMain').value) || 'توافقی',
-          priceSub: sanitizeStoryUserText($('stPriceSub').value),
-          highlights: sanitizeStoryUserText($('stHighlights').value),
-          descText: sanitizeStoryUserText($('stDesc').value),
-          showCode: $('stShowCode').checked,
-          specs: $('stShowSpecs').checked ? buildStorySpecsList(c) : []
+      function stElCreateRecorder() {
+        const rec = {
+          boxes: {},
+          m: stElMat(),
+          ms: [],
+          path: null,
+          fontPx: 16,
+          align: 'start',
+          dir: 'ltr',
+          base: 'alphabetic',
+          cur: null
         };
+        rec.addBox = function (x, y, w, h) {
+          const name = rec.cur;
+          if (!name || name.charAt(0) === '_') return;
+          let b = rec.boxes[name];
+          if (!b) b = rec.boxes[name] = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 };
+          if (x < b.x0) b.x0 = x;
+          if (y < b.y0) b.y0 = y;
+          if (x + w > b.x1) b.x1 = x + w;
+          if (y + h > b.y1) b.y1 = y + h;
+        };
+        rec.addRect = function (x, y, w, h) {
+          const p0 = stElXform(rec.m, x, y);
+          const p1 = stElXform(rec.m, x + w, y);
+          const p2 = stElXform(rec.m, x, y + h);
+          const p3 = stElXform(rec.m, x + w, y + h);
+          const xs = [p0[0], p1[0], p2[0], p3[0]];
+          const ys = [p0[1], p1[1], p2[1], p3[1]];
+          const x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs);
+          const y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+          rec.addBox(x0, y0, x1 - x0, y1 - y0);
+        };
+        rec.addText = function (target, text, x, y, maxW) {
+          const str = String(text == null ? '' : text);
+          if (!str.trim()) return;
+          let w = 0;
+          try { w = target.measureText(str).width; } catch (e) { w = 0; }
+          if (maxW && Number.isFinite(maxW) && maxW > 0 && maxW < w) w = maxW;
+          if (!w) return;
+          const k = stKFor(str) || 1;
+          const fs = Math.max(6, rec.fontPx * k);
+          const h = fs * 1.25;
+          let left = x;
+          const al = rec.align;
+          if (al === 'center') left = x - w / 2;
+          else if (al === 'right' || al === 'end') left = x - w;
+          else if (al === 'start') left = (rec.dir === 'rtl') ? x - w : x;
+          let top = y - h / 2;
+          if (rec.base === 'top' || rec.base === 'hanging') top = y;
+          else if (rec.base !== 'middle') top = y - h * 0.82;
+          rec.addRect(left, top, w, h);
+        };
+        rec.addPath = function () {
+          if (!rec.path || !rec.path.length) return;
+          let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+          rec.path.forEach((p) => {
+            const q = stElXform(rec.m, p[0], p[1]);
+            if (q[0] < x0) x0 = q[0];
+            if (q[1] < y0) y0 = q[1];
+            if (q[0] > x1) x1 = q[0];
+            if (q[1] > y1) y1 = q[1];
+          });
+          rec.addBox(x0, y0, x1 - x0, y1 - y0);
+        };
+        rec.addImage = function (img, a) {
+          let x, y, w, h;
+          if (a.length >= 8) { x = a[6]; y = a[7]; w = a[8]; h = a[9]; }
+          else if (a.length >= 4) { x = a[0]; y = a[1]; w = a[2]; h = a[3]; }
+          else { x = a[0]; y = a[1]; w = (img && img.width) || 0; h = (img && img.height) || 0; }
+          if (!w || !h) return;
+          rec.addRect(x, y, w, h);
+        };
+        return rec;
+      }
 
-        ctx.save();
-        if (scaleX !== 1 || scaleY !== 1) ctx.scale(scaleX, scaleY);
-        ctx.direction = 'rtl';
-        ctx.textBaseline = 'middle';
+      function stElMakeProxy(target, rec) {
+        rec = rec || stElCreateRecorder();
+        const H = {
+          save: function () { rec.ms.push(rec.m); rec.m = rec.m.slice(); },
+          restore: function () { rec.m = rec.ms.pop() || stElMat(); },
+          translate: function (x, y) { rec.m = stElMul(rec.m, [1, 0, 0, 1, x, y]); },
+          scale: function (x, y) { rec.m = stElMul(rec.m, [x, 0, 0, y, 0, 0]); },
+          rotate: function (a) { const c = Math.cos(a), s = Math.sin(a); rec.m = stElMul(rec.m, [c, s, -s, c, 0, 0]); },
+          transform: function (a, b, c, d, e, f) { rec.m = stElMul(rec.m, [a, b, c, d, e, f]); },
+          setTransform: function (a, b, c, d, e, f) { rec.m = [a, b, c, d, e, f]; },
+          resetTransform: function () { rec.m = stElMat(); },
+          fillText: function (t, x, y, mw) { rec.addText(target, t, x, y, mw); return target.fillText(t, x, y, mw); },
+          strokeText: function (t, x, y, mw) { rec.addText(target, t, x, y, mw); return target.strokeText(t, x, y, mw); },
+          fillRect: function (x, y, w, h) { rec.addRect(x, y, w, h); return target.fillRect(x, y, w, h); },
+          strokeRect: function (x, y, w, h) { rec.addRect(x, y, w, h); return target.strokeRect(x, y, w, h); },
+          clearRect: function () {},
+          beginPath: function () { rec.path = null; return target.beginPath(); },
+          closePath: function () { return target.closePath(); },
+          moveTo: function (x, y) { rec.path = rec.path || []; rec.path.push([x, y]); return target.moveTo(x, y); },
+          lineTo: function (x, y) { rec.path = rec.path || []; rec.path.push([x, y]); return target.lineTo(x, y); },
+          quadraticCurveTo: function (cx, cy, x, y) { rec.path = rec.path || []; rec.path.push([x, y]); return target.quadraticCurveTo(cx, cy, x, y); },
+          bezierCurveTo: function (c1x, c1y, c2x, c2y, x, y) { rec.path = rec.path || []; rec.path.push([x, y]); return target.bezierCurveTo(c1x, c1y, c2x, c2y, x, y); },
+          arc: function (x, y, r) { rec.path = rec.path || []; rec.path.push([x - r, y - r]); rec.path.push([x + r, y + r]); return target.arc(x, y, r, arguments[3], arguments[4], arguments[5]); },
+          arcTo: function (x1, y1, x2, y2) { rec.path = rec.path || []; rec.path.push([x1, y1]); rec.path.push([x2, y2]); return target.arcTo(x1, y1, x2, y2, arguments[4]); },
+          ellipse: function (x, y, rx, ry) { rec.path = rec.path || []; rec.path.push([x - rx, y - ry]); rec.path.push([x + rx, y + ry]); return target.ellipse(x, y, rx, ry, arguments[4], arguments[5], arguments[6], arguments[7]); },
+          rect: function (x, y, w, h) { rec.path = rec.path || []; rec.path.push([x, y]); rec.path.push([x + w, y + h]); return target.rect(x, y, w, h); },
+          roundRect: function (x, y, w, h) { rec.path = rec.path || []; rec.path.push([x, y]); rec.path.push([x + w, y + h]); return (target.roundRect ? target.roundRect(x, y, w, h, arguments[4]) : target.rect(x, y, w, h)); },
+          fill: function () { rec.addPath(); return target.fill(); },
+          stroke: function () { rec.addPath(); return target.stroke(); },
+          drawImage: function (img) {
+            const a = Array.prototype.slice.call(arguments, 1);
+            rec.addImage(img, a);
+            return target.drawImage.apply(target, [img].concat(a));
+          }
+        };
+        const handler = {
+          get: function (t, prop) {
+            if (prop === '__stRec') return rec;
+            if (Object.prototype.hasOwnProperty.call(H, prop)) return H[prop];
+            const v = t[prop];
+            if (typeof v === 'function') return v.bind(t);
+            return v;
+          },
+          set: function (t, prop, value) {
+            if (prop === 'font') {
+              const mm = /(\d+(?:\.\d+)?)px/.exec(String(value));
+              if (mm) rec.fontPx = parseFloat(mm[1]);
+            } else if (prop === 'textAlign') rec.align = value;
+            else if (prop === 'direction') rec.dir = value;
+            else if (prop === 'textBaseline') rec.base = value;
+            t[prop] = value;
+            return true;
+          }
+        };
+        return { ctx: new Proxy(target, handler), rec: rec };
+      }
 
-        // ---- پس‌زمینه ----
-        const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-        bgGrad.addColorStop(0, th.bg1);
-        bgGrad.addColorStop(1, th.bg2);
-        ctx.fillStyle = bgGrad;
-        ctx.fillRect(0, 0, W, H);
+      // کلید محتوا — اگر عوض نشده باشد، اندازه‌گیری تکرار نمی‌شود
+      function stElContentKey() {
+        const c = storyCard || {};
+        const v = (id) => { const el = $(id); return el ? el.value : ''; };
+        const chk = (id) => { const el = $(id); return el && el.checked ? 1 : 0; };
+        const scale = prefs.storyFieldScale || {};
+        return [
+          getStoryLayout(), prefs.storyTheme, prefs.storyFont, prefs.storyAnim,
+          v('stBadge'), v('stTitle'), v('stAddress'), v('stPriceMain'), v('stPriceSub'),
+          v('stHighlights'), v('stDesc'), v('stHeaderSub'), v('stDealLabel'),
+          v('stAgentName'), v('stAgentPhone'), v('stInsta'), v('stSite'), v('stYoutube'),
+          chk('stShowCode'), chk('stShowSpecs'),
+          storyPhotos.length, c.code, c.address, c.type, c.area, c.rooms, c.deal,
+          Object.keys(scale).sort().map((k) => k + ':' + scale[k]).join(',')
+        ].join('|');
+      }
 
-        if (!th.isLight) {
-          const o1 = ctx.createRadialGradient(W * 0.16, H * 0.14, 10, W * 0.16, H * 0.14, W * 0.72);
-          o1.addColorStop(0, th.orb1 || 'rgba(255,255,255,0.10)');
-          o1.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = o1; ctx.fillRect(0, 0, W, H);
-          const o2 = ctx.createRadialGradient(W * 0.86, H * 0.82, 10, W * 0.86, H * 0.82, W * 0.68);
-          o2.addColorStop(0, th.orb2 || 'rgba(255,255,255,0.08)');
-          o2.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = o2; ctx.fillRect(0, 0, W, H);
+      function stElMeasure() {
+        const key = stElContentKey();
+        if (storyElNatKey === key && storyElNat) return storyElNat;
+        const cv = document.createElement('canvas');
+        cv.width = ST_EL_W; cv.height = ST_EL_H;
+        const tctx = cv.getContext('2d');
+        if (!tctx) return storyElNat;
+        const savedField = stFieldCtx;
+        const savedMode = stElMode, savedStack = stElStack, savedRec = stElRec, savedCtx = storyElCtx;
+        let undo = () => {};
+        const rec = stElCreateRecorder();
+        try {
+          stFieldCtx = stBuildFieldMap(storyCard);
+          undo = stInstallFieldScale(tctx);
+          const pr = stElMakeProxy(tctx, rec);
+          stElMode = 'measure'; stElStack = []; stElRec = pr.rec; storyElCtx = null;
+          renderStoryCanvasInner(undefined, pr.ctx, ST_EL_W, ST_EL_H);
+        } catch (e) {
+          console.warn('story element measure failed', e);
+        } finally {
+          try { undo(); } catch (e) {}
+          stFieldCtx = savedField;
+          stElMode = savedMode; stElStack = savedStack; stElRec = savedRec; storyElCtx = savedCtx;
         }
+        const nat = {};
+        Object.keys(rec.boxes || {}).forEach((k) => {
+          const b = rec.boxes[k];
+          const x = Math.round(b.x0), y = Math.round(b.y0);
+          const w = Math.round(b.x1 - b.x0), h = Math.round(b.y1 - b.y0);
+          if (w > 4 && h > 4) nat[k] = { x: x, y: y, w: w, h: h };
+        });
+        storyElNat = nat;
+        storyElNatKey = key;
+        return nat;
+      }
 
-        // ---- المان‌ها ----
-        const all = getStoryElements(getStoryLayout()).filter((e) => e.visible !== false);
-        const sorted = all.slice().sort((a, b) => (a.z || 0) - (b.z || 0));
-        sorted.forEach((el, i) => {
-          const seg = animSeg(anim, 0.10 + i * 0.07, 0.55, 'minimal');
-          withSlide(ctx, seg, 0, 26, undefined, undefined, undefined, () => {
-            drawStoryElement(ctx, el, env);
-            // اگر عکس تمام‌صفحه بود، یک لایه تیره برای خوانایی متن‌ها
-            if (el.type === 'photo' && el.x <= 2 && el.y <= 2 && el.w >= W - 4 && el.h >= H - 4) {
-              const sc = ctx.createLinearGradient(0, 0, 0, H);
-              if (th.isLight) {
-                sc.addColorStop(0, 'rgba(255,255,255,0.62)');
-                sc.addColorStop(0.45, 'rgba(255,255,255,0.34)');
-                sc.addColorStop(1, 'rgba(255,255,255,0.72)');
-              } else {
-                sc.addColorStop(0, 'rgba(0,0,0,0.55)');
-                sc.addColorStop(0.45, 'rgba(0,0,0,0.22)');
-                sc.addColorStop(1, 'rgba(0,0,0,0.78)');
-              }
-              ctx.fillStyle = sc;
-              ctx.fillRect(0, 0, W, H);
+      // =====================================================================
+      //  نشانه‌گذاری محدودهٔ المان‌ها در رندر
+      // =====================================================================
+      function stElRecCur(rec) {
+        let cur = null;
+        for (let i = stElStack.length - 1; i >= 0; i--) {
+          const n = stElStack[i];
+          if (n.charAt(0) !== '_') { cur = n; break; }
+        }
+        rec.cur = cur;
+      }
+
+      function stElClipAway(ctx) {
+        ctx.beginPath();
+        ctx.rect(-30000, -30000, 2, 2);
+        ctx.clip();
+      }
+
+      function stElEnter(name) {
+        stElStack.push(name);
+        if (stElMode === 'measure') { if (stElRec) stElRecCur(stElRec); return; }
+        const ctx = storyElCtx;
+        if (!ctx) return;
+        const full = stElFullBleed();
+        if (name.charAt(0) === '_') {
+          if (name === '__bg' && full) { ctx.save(); stElClipAway(ctx); stElUndo.push(true); }
+          else stElUndo.push(false);
+          return;
+        }
+        const ov = elOvr(name);
+        if (ov && ov.hidden) { ctx.save(); stElClipAway(ctx); stElUndo.push(true); return; }
+        if (name === 'photo' && full) { ctx.save(); stElClipAway(ctx); stElUndo.push(true); return; }
+        const nat = storyElNat[name];
+        if (!nat || nat.w < 6 || nat.h < 6) { stElUndo.push(false); return; }
+        const eff = elEffective(name, nat);
+        ctx.save();
+        const sx = eff.w / nat.w, sy = eff.h / nat.h;
+        ctx.translate(eff.x, eff.y);
+        ctx.scale(sx, sy);
+        ctx.translate(-nat.x, -nat.y);
+        const undoFont = stElFontScope(name, ctx);
+        const undoAlign = stElAlignScope(name, nat, ctx);
+        stElUndo.push({ undoFont: undoFont, undoAlign: undoAlign });
+      }
+
+      function stElExit() {
+        stElStack.pop();
+        if (stElMode === 'measure') { if (stElRec) stElRecCur(stElRec); return; }
+        const u = stElUndo.pop();
+        if (!u) return;
+        if (u === true) { storyElCtx.restore(); return; }
+        if (u.undoFont) u.undoFont();
+        if (u.undoAlign) u.undoAlign();
+        storyElCtx.restore();
+      }
+
+      // فونت و اندازهٔ اختصاصیِ یک المان (مستقل برای هر قالب)
+      function stElFontScope(name, ctx) {
+        const ov = elOvr(name);
+        const fid = ov && ov.font;
+        const fs = ov && Number(ov.fs);
+        const hasFs = Number.isFinite(fs) && fs > 0.2 && Math.abs(fs - 1) > 0.001;
+        const fmeta = fid ? (STORY_FONTS[fid] || null) : null;
+        if (!hasFs && !fmeta) return null;
+        let proto = null, pd = null;
+        try {
+          proto = Object.getPrototypeOf(ctx);
+          pd = Object.getOwnPropertyDescriptor(proto, 'font');
+          if (!pd || !pd.set) return null;
+        } catch (e) { return null; }
+        let cur = '';
+        try {
+          Object.defineProperty(ctx, 'font', {
+            configurable: true,
+            get: function () { return cur; },
+            set: function (v) {
+              let s = String(v);
+              if (fmeta) s = s.replace(/'[^']*'/, "'" + fmeta.family + "'");
+              if (hasFs) s = s.replace(/(\d+(?:\.\d+)?)px/, (m, n) => Math.max(8, parseFloat(n) * fs).toFixed(2) + 'px');
+              cur = s;
+              pd.set.call(this, s);
             }
           });
-        });
+        } catch (e) { return null; }
+        return () => { try { delete ctx.font; } catch (e) {} };
+      }
 
+      // چینش دلخواهِ متنِ یک المان
+      function stElAlignScope(name, nat, ctx) {
+        const ov = elOvr(name);
+        const meta = STORY_EL_META[name];
+        if (!ov || !ov.align || !meta || !meta.align) return null;
+        const want = ov.align;
+        const prevFill = ctx.fillText;
+        const prevMeasure = ctx.measureText;
+        const wrap = function (text, ...rest) {
+          const x = rest[0];
+          if (typeof x !== 'number' || !text) return prevFill.apply(this, [text].concat(rest));
+          let w = 0;
+          try { w = prevMeasure.call(this, text).width; } catch (e) { w = 0; }
+          if (!w) return prevFill.apply(this, [text].concat(rest));
+          const ta = this.textAlign;
+          let left;
+          if (ta === 'center') left = x - w / 2;
+          else if (ta === 'right' || ta === 'end') left = x - w;
+          else if (ta === 'start') left = (this.direction === 'rtl') ? x - w : x;
+          else left = x;
+          let dLeft;
+          if (want === 'right') dLeft = nat.x + nat.w - w;
+          else if (want === 'left') dLeft = nat.x;
+          else dLeft = nat.x + (nat.w - w) / 2;
+          const delta = dLeft - left;
+          return prevFill.apply(this, [text, x + delta].concat(rest.slice(1)));
+        };
+        try { ctx.fillText = wrap; } catch (e) { return null; }
+        return () => { try { ctx.fillText = prevFill; } catch (e) {} };
+      }
+
+      // عکس تمام‌صفحه: کل بوم ۱۰۸۰×۱۹۲۰ را پر می‌کند
+      function stElDrawFullBleed(ctx, W, H, th, anim) {
+        if (!stElFullBleed()) return false;
+        const p = storyPhotos[0];
+        if (!p || !p.img) return false;
+        const pr = anim ? clamp01(anim.t / anim.dur) : 0;
+        const z = anim ? 1 + 0.07 * pr : 1;
+        ctx.save();
+        drawCoverImage(ctx, p.img, 0, 0, W, H, 0, z, Math.sin(pr * Math.PI) * 0.3, 0);
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        if (th && th.isLight) {
+          g.addColorStop(0, 'rgba(255,255,255,0.52)');
+          g.addColorStop(0.45, 'rgba(255,255,255,0.24)');
+          g.addColorStop(1, 'rgba(255,255,255,0.70)');
+        } else {
+          g.addColorStop(0, 'rgba(0,0,0,0.58)');
+          g.addColorStop(0.45, 'rgba(0,0,0,0.26)');
+          g.addColorStop(1, 'rgba(0,0,0,0.80)');
+        }
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
         ctx.restore();
+        return true;
       }
 
       // =====================================================================
-      //  لایهٔ روی بوم: کشیدن، تغییر اندازه و پاپ‌آپ ویرایش المان
+      //  لایهٔ روی بوم: انتخاب، کشیدن، تغییر اندازه و پاپ‌آپ تنظیم
       // =====================================================================
+      function stElCollectRects() {
+        storyElRects = {};
+        storyElOrder = [];
+        const full = stElFullBleed();
+        ST_EL_ORDER.forEach((name) => {
+          // در حالت تمام‌صفحه، عکس پس‌زمینه است و دستگیرهٔ جداگانه نمی‌گیرد
+          if (full && name === 'photo') return;
+          const nat = storyElNat[name];
+          if (!nat) return;
+          storyElRects[name] = elEffective(name, nat);
+          storyElOrder.push(name);
+        });
+        if (typeof window !== 'undefined') {
+        }
+      }
+
       function syncStoryOverlay() {
         const ov = $('stOverlay');
         if (!ov) return;
-        const on = !!prefs.storyEditMode;
-        ov.classList.toggle('hidden', !on);
+        const showGuides = prefs.storyGuides !== false;
+        ov.classList.toggle('hidden', !showGuides);
         const bar = $('stEditBar');
-        if (bar) bar.classList.toggle('st-on', on);
-        if (!on) {
+        if (bar) bar.classList.toggle('st-on', showGuides);
+        const fullBtn = $('stElFullPhotoBtn');
+        if (fullBtn) fullBtn.textContent = stElFullBleed() ? '🖼 خروج از تمام‌صفحه' : '🖼 عکس تمام‌صفحه';
+        if (!showGuides) {
           ov.innerHTML = '';
           storyElNodes = {};
-          storySelElId = null;
           closeStoryElPop();
           return;
         }
-        const els = getStoryElements(getStoryLayout());
         const seen = new Set();
-        els.forEach((el) => {
-          seen.add(el.id);
-          let node = storyElNodes[el.id];
+        storyElOrder.forEach((name, idx) => {
+          const r = storyElRects[name];
+          if (!r || r.w < 8 || r.h < 8) return;
+          seen.add(name);
+          let node = storyElNodes[name];
           if (!node) {
             node = document.createElement('div');
             node.className = 'st-el';
-            node.dataset.el = el.id;
+            node.dataset.el = name;
             const tag = document.createElement('span');
             tag.className = 'st-el-tag';
             const rz = document.createElement('span');
@@ -10587,16 +10832,17 @@
             node.appendChild(tag);
             node.appendChild(rz);
             ov.appendChild(node);
-            storyElNodes[el.id] = node;
+            storyElNodes[name] = node;
           }
-          const info = storyElInfo(el.type);
-          node.querySelector('.st-el-tag').textContent = info.label + (el.text != null && String(el.text).trim() ? ' ✎' : '');
-          node.style.left = (el.x / ST_EL_W * 100) + '%';
-          node.style.top = (el.y / ST_EL_H * 100) + '%';
-          node.style.width = (el.w / ST_EL_W * 100) + '%';
-          node.style.height = (el.h / ST_EL_H * 100) + '%';
-          node.style.display = el.visible === false ? 'none' : '';
-          node.classList.toggle('sel', el.id === storySelElId);
+          const meta = STORY_EL_META[name] || { label: name };
+          node.querySelector('.st-el-tag').textContent = meta.label;
+          node.style.left = (r.x / ST_EL_W * 100) + '%';
+          node.style.top = (r.y / ST_EL_H * 100) + '%';
+          node.style.width = (r.w / ST_EL_W * 100) + '%';
+          node.style.height = (r.h / ST_EL_H * 100) + '%';
+          node.style.zIndex = String(idx + 1);
+          node.classList.toggle('sel', name === storySelElName);
+          node.classList.toggle('hid', elHidden(name));
         });
         Object.keys(storyElNodes).forEach((id) => {
           if (!seen.has(id)) {
@@ -10605,17 +10851,10 @@
             delete storyElNodes[id];
           }
         });
-        // ترتیب لایه‌ها در DOM همان ترتیب z روی بوم است تا گرفتن المان
-        // با چیدمان واقعی استوری هم‌خوانی داشته باشد
-        const ordered = els.slice().sort((a, b) => (a.z || 0) - (b.z || 0));
-        ordered.forEach((el) => {
-          const n = storyElNodes[el.id];
-          if (n && n.parentNode === ov) ov.appendChild(n);
-        });
       }
 
-      function selectStoryElement(id) {
-        storySelElId = id;
+      function selectStoryElement(name) {
+        storySelElName = name;
         syncStoryOverlay();
       }
 
@@ -10625,6 +10864,11 @@
         pop = document.createElement('div');
         pop.id = 'stElPop';
         pop.className = 'st-elpop';
+        let fontOpts = '';
+        try {
+          fontOpts = Object.keys(STORY_FONTS).map((k) =>
+            '<option value="' + k + '">' + STORY_FONTS[k].label + '</option>').join('');
+        } catch (e) { fontOpts = ''; }
         pop.innerHTML =
           '<div class="st-elpop-head"><span id="stElPopTitle">المان</span><button type="button" id="stElPopClose" title="بستن">✕</button></div>' +
           '<div class="st-elpop-pad">' +
@@ -10636,15 +10880,16 @@
           '</div>' +
           '<div class="st-elpop-row"><span>پله</span>' +
             '<select id="stElStep" title="اندازه جابه‌جایی">' +
-              '<option value="2">۲ پیکسل</option><option value="8" selected>۸ پیکسل</option>' +
-              '<option value="20">۲۰ پیکسل</option><option value="40">۴۰ پیکسل</option><option value="80">۸۰ پیکسل</option>' +
+              '<option value="4">۴ پیکسل</option><option value="8" selected>۸ پیکسل</option>' +
+              '<option value="20">۲۰ پیکسل</option><option value="40">۴۰ پیکسل</option>' +
+              '<option value="80">۸۰ پیکسل</option>' +
             '</select>' +
           '</div>' +
-          '<div class="st-elpop-row" id="stElFsRow"><span>اندازه</span>' +
-            '<button type="button" data-fs="-1">−</button><b id="stElFsVal">۳۰</b><button type="button" data-fs="1">+</button>' +
+          '<div class="st-elpop-row" id="stElFsRow"><span>اندازهٔ فونت</span>' +
+            '<button type="button" data-fs="-1">−</button><b id="stElFsVal">۱۰۰٪</b><button type="button" data-fs="1">+</button>' +
           '</div>' +
           '<div class="st-elpop-row" id="stElFontRow"><span>فونت</span>' +
-            '<select id="stElFontSel" title="فونت این المان"></select>' +
+            '<select id="stElFontSel">' + fontOpts + '</select>' +
           '</div>' +
           '<div class="st-elpop-row" id="stElAlignRow"><span>چینش</span>' +
             '<button type="button" data-align="right">راست</button>' +
@@ -10656,11 +10901,8 @@
           '</div>' +
           '<div class="st-elpop-btns">' +
             '<button type="button" id="stElFullBtn" title="عکس تمام‌صفحه">🖼 تمام‌صفحه</button>' +
-            '<button type="button" id="stElVisBtn" title="نمایش / پنهان">👁 نمایش</button>' +
+            '<button type="button" id="stElHideBtn" title="پنهان کردن این المان">🚫 پنهان</button>' +
             '<button type="button" id="stElResetBtn" title="بازنشانی این المان">↺ بازنشانی</button>' +
-            '<button type="button" id="stElUpBtn" title="یک لایه جلوتر">⬆ جلو</button>' +
-            '<button type="button" id="stElDownBtn" title="یک لایه عقب‌تر">⬇ عقب</button>' +
-            '<button type="button" id="stElDelBtn" title="حذف این المان">🗑 حذف</button>' +
           '</div>';
         document.body.appendChild(pop);
         bindStoryElPop(pop);
@@ -10672,57 +10914,46 @@
         if (pop) pop.classList.remove('open');
       }
 
-      function openStoryElPop(id) {
+      function openStoryElPop(name) {
         const pop = ensureStoryElPop();
-        const el = getStoryElementById(id);
-        if (!el) return;
-        storySelElId = id;
-        const info = storyElInfo(el.type);
-        $('stElPopTitle').textContent = info.label;
-        const fsRow = $('stElFsRow');
-        const fontRow = $('stElFontRow');
-        const alignRow = $('stElAlignRow');
-        const textRow = $('stElTextRow');
-        const fullBtn = $('stElFullBtn');
-        fsRow.style.display = info.fs ? '' : 'none';
-        fontRow.style.display = info.fs ? '' : 'none';
-        alignRow.style.display = info.txt ? '' : 'none';
-        textRow.style.display = info.txt ? '' : 'none';
-        fullBtn.style.display = el.type === 'photo' ? '' : 'none';
-        if (info.fs) $('stElFsVal').textContent = toFaDigits(Math.round(Number(el.fs) || 30));
-        if (info.txt) $('stElText').value = el.text != null ? el.text : '';
-        const fsel = $('stElFontSel');
-        if (fsel && !fsel.options.length) {
-          const cur = getStoryFontId();
-          Object.keys(STORY_FONTS).forEach((fid) => {
-            const o = document.createElement('option');
-            o.value = fid;
-            o.textContent = STORY_FONTS[fid].label;
-            if (fid === cur) o.selected = true;
-            fsel.appendChild(o);
-          });
+        const meta = STORY_EL_META[name];
+        const rect = storyElRects[name];
+        if (!meta || !rect) return;
+        storySelElName = name;
+        const ov = elOvr(name) || {};
+        $('stElPopTitle').textContent = meta.label;
+        $('stElFsRow').style.display = '';
+        $('stElFontRow').style.display = '';
+        $('stElAlignRow').style.display = meta.align ? '' : 'none';
+        $('stElTextRow').style.display = meta.field ? '' : 'none';
+        $('stElFullBtn').style.display = meta.full ? '' : 'none';
+        $('stElFsVal').textContent = toFaDigits(Math.round(elFs(name) * 100)) + '٪';
+        try { $('stElFontSel').value = ov.font || (getStoryFontId && getStoryFontId()) || ''; } catch (e) {}
+        if (meta.field) {
+          const inp = $(meta.field);
+          $('stElText').value = inp ? inp.value : '';
         }
-        if (fsel) fsel.value = el.fontId || getStoryFontId();
-        alignRow.querySelectorAll('[data-align]').forEach((b) => {
-          b.classList.toggle('active', b.dataset.align === (el.align || 'center'));
+        pop.querySelectorAll('[data-align]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.align === elAlign(name, 'center'));
         });
-        $('stElVisBtn').style.opacity = el.visible === false ? '0.35' : '1';
+        $('stElHideBtn').textContent = ov.hidden ? '👁 نمایش' : '🚫 پنهان';
+        $('stElFullBtn').textContent = elFull('photo') ? '🖼 خروج از تمام‌صفحه' : '🖼 تمام‌صفحه';
         pop.classList.add('open');
         syncStoryOverlay();
-        positionStoryElPop(pop, id);
+        positionStoryElPop(pop, name);
       }
 
-      function positionStoryElPop(pop, id) {
-        const el = getStoryElementById(id);
+      function positionStoryElPop(pop, name) {
+        const r = storyElRects[name];
         const wrap = $('stCanvasWrap');
-        if (!el || !wrap) { pop.style.left = '12px'; pop.style.top = '12px'; return; }
+        if (!r || !wrap) { pop.style.left = '12px'; pop.style.top = '12px'; return; }
         const wr = wrap.getBoundingClientRect();
-        const l = wr.left + (el.x / ST_EL_W) * wr.width;
-        const t = wr.top + (el.y / ST_EL_H) * wr.height;
-        const pw = pop.offsetWidth || 252;
-        const ph = pop.offsetHeight || 220;
+        const l = wr.left + (r.x / ST_EL_W) * wr.width;
+        const t = wr.top + (r.y / ST_EL_H) * wr.height;
+        const pw = pop.offsetWidth || 256;
+        const ph = pop.offsetHeight || 240;
         let left = l - pw - 12;
-        if (left < 8) left = Math.min(l + (el.w / ST_EL_W) * wr.width + 12, window.innerWidth - pw - 8);
+        if (left < 8) left = Math.min(l + (r.w / ST_EL_W) * wr.width + 12, window.innerWidth - pw - 8);
         let top = t;
         if (top + ph > window.innerHeight - 8) top = Math.max(8, window.innerHeight - ph - 8);
         pop.style.left = Math.max(8, Math.min(left, window.innerWidth - pw - 8)) + 'px';
@@ -10733,184 +10964,114 @@
         $('stElPopClose').addEventListener('click', () => { closeStoryElPop(); });
         pop.querySelectorAll('[data-dir]').forEach((b) => {
           b.addEventListener('click', () => {
-            const el = getStoryElementById(storySelElId);
-            if (!el) return;
+            const name = storySelElName;
+            const r = storyElRects[name];
+            if (!r) return;
             const step = Number($('stElStep').value) || 8;
-            const d = b.dataset.dir;
-            if (d === 'up') el.y -= step;
-            if (d === 'down') el.y += step;
-            if (d === 'left') el.x -= step;
-            if (d === 'right') el.x += step;
-            el.x = Math.round(stClamp(el.x, -el.w + 40, ST_EL_W - 40));
-            el.y = Math.round(stClamp(el.y, -el.h + 40, ST_EL_H - 40));
-            saveAllData(); renderStoryCanvas(); syncStoryOverlay();
-            positionStoryElPop(pop, el.id);
+            let x = r.x, y = r.y;
+            if (b.dataset.dir === 'up') y -= step;
+            if (b.dataset.dir === 'down') y += step;
+            if (b.dataset.dir === 'left') x -= step;
+            if (b.dataset.dir === 'right') x += step;
+            elOverrideWrite(name, {
+              x: Math.round(stClamp(x, -r.w + 40, ST_EL_W - 40)),
+              y: Math.round(stClamp(y, -r.h + 40, ST_EL_H - 40)),
+              w: r.w, h: r.h
+            });
+            renderStoryCanvas();
+            syncStoryOverlay();
+            positionStoryElPop(pop, name);
           });
         });
         pop.querySelectorAll('[data-fs]').forEach((b) => {
           b.addEventListener('click', () => {
-            const el = getStoryElementById(storySelElId);
-            if (!el) return;
-            const d = Number(b.dataset.fs);
-            el.fs = Math.round(stClamp((Number(el.fs) || 30) + d * 2, 10, 160));
-            $('stElFsVal').textContent = toFaDigits(el.fs);
-            saveAllData(); renderStoryCanvas();
+            const name = storySelElName;
+            if (!name) return;
+            const v = elBumpFs(name, Number(b.dataset.fs));
+            $('stElFsVal').textContent = toFaDigits(Math.round(v * 100)) + '٪';
+            renderStoryCanvas();
+            syncStoryOverlay();
           });
         });
+        const fontSel = $('stElFontSel');
+        if (fontSel) {
+          fontSel.addEventListener('change', () => {
+            const name = storySelElName;
+            if (!name) return;
+            elOverrideWrite(name, { font: fontSel.value });
+            renderStoryCanvas();
+            syncStoryOverlay();
+          });
+        }
         pop.querySelectorAll('[data-align]').forEach((b) => {
           b.addEventListener('click', () => {
-            const el = getStoryElementById(storySelElId);
-            if (!el) return;
-            el.align = b.dataset.align;
+            const name = storySelElName;
+            if (!name) return;
+            elOverrideWrite(name, { align: b.dataset.align });
             pop.querySelectorAll('[data-align]').forEach((x) => x.classList.toggle('active', x === b));
-            saveAllData(); renderStoryCanvas();
+            renderStoryCanvas();
+            syncStoryOverlay();
           });
-        });
-        const fsel = $('stElFontSel');
-        if (fsel) fsel.addEventListener('change', () => {
-          const el = getStoryElementById(storySelElId);
-          if (!el) return;
-          el.fontId = fsel.value;
-          saveAllData(); renderStoryCanvas();
         });
         const ta = $('stElText');
         ta.addEventListener('input', () => {
-          const el = getStoryElementById(storySelElId);
-          if (!el) return;
-          el.text = ta.value;
-          saveAllData(); renderStoryCanvas(); syncStoryOverlay();
+          const meta = STORY_EL_META[storySelElName];
+          if (!meta || !meta.field) return;
+          const inp = $(meta.field);
+          if (!inp) return;
+          inp.value = ta.value;
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
         });
         $('stElFullBtn').addEventListener('click', () => {
-          const el = getStoryElementById(storySelElId);
-          if (!el || el.type !== 'photo') return;
-          const isFull = el.x <= 2 && el.y <= 2 && el.w >= ST_EL_W - 4 && el.h >= ST_EL_H - 4;
-          if (isFull) {
-            el.x = 64; el.y = 184; el.w = 952; el.h = 474; el.r = 34;
-          } else {
-            el.x = 0; el.y = 0; el.w = ST_EL_W; el.h = ST_EL_H; el.r = 0;
-          }
-          saveAllData(); renderStoryCanvas(); syncStoryOverlay();
-          positionStoryElPop(pop, el.id);
+          const name = storySelElName;
+          if (name !== 'photo') return;
+          const isFull = elFull('photo');
+          elOverrideWrite('photo', isFull ? { full: false } : { full: true });
+          renderStoryCanvas();
+          syncStoryOverlay();
+          openStoryElPop(name);
         });
-        $('stElVisBtn').addEventListener('click', () => {
-          const el = getStoryElementById(storySelElId);
-          if (!el) return;
-          el.visible = el.visible === false;
-          $('stElVisBtn').style.opacity = el.visible === false ? '0.35' : '1';
-          saveAllData(); renderStoryCanvas(); syncStoryOverlay();
-        });
-        $('stElUpBtn').addEventListener('click', () => {
-          const els = getStoryElements(getStoryLayout());
-          const el = getStoryElementById(storySelElId);
-          if (!el) return;
-          const others = els.filter((e) => e !== el);
-          const above = others.filter((e) => (e.z || 0) > (el.z || 0));
-          if (!above.length) return;
-          const minZ = Math.min.apply(null, above.map((e) => e.z || 0));
-          el.z = minZ;
-          saveAllData(); renderStoryCanvas(); syncStoryOverlay();
-        });
-        $('stElDownBtn').addEventListener('click', () => {
-          const els = getStoryElements(getStoryLayout());
-          const el = getStoryElementById(storySelElId);
-          if (!el) return;
-          const others = els.filter((e) => e !== el);
-          const below = others.filter((e) => (e.z || 0) < (el.z || 0));
-          if (!below.length) return;
-          const maxZ = Math.max.apply(null, below.map((e) => e.z || 0));
-          el.z = maxZ;
-          saveAllData(); renderStoryCanvas(); syncStoryOverlay();
+        $('stElHideBtn').addEventListener('click', () => {
+          const name = storySelElName;
+          if (!name) return;
+          const ov = elOvr(name) || {};
+          elOverrideWrite(name, { hidden: !ov.hidden });
+          renderStoryCanvas();
+          syncStoryOverlay();
+          openStoryElPop(name);
         });
         $('stElResetBtn').addEventListener('click', () => {
-          const el = getStoryElementById(storySelElId);
-          if (!el) return;
-          const defs = storyElDefaults(getStoryLayout()).filter((d) => d.type === el.type);
-          const d = defs[0];
-          if (!d) return;
-          el.x = d.x; el.y = d.y; el.w = d.w; el.h = d.h;
-          el.fs = d.fs; el.align = d.align; el.r = d.r; el.cols = d.cols; el.text = null; el.fontId = '';
-          saveAllData(); renderStoryCanvas(); syncStoryOverlay();
-          openStoryElPop(el.id);
+          const name = storySelElName;
+          if (!name) return;
+          const store = storyElStoreFor(getStoryLayout());
+          delete store[name];
+          saveAllData();
+          renderStoryCanvas();
+          syncStoryOverlay();
+          openStoryElPop(name);
         });
-        $('stElDelBtn').addEventListener('click', () => {
-          const els = getStoryElements(getStoryLayout());
-          const idx = els.findIndex((e) => e.id === storySelElId);
-          if (idx < 0) return;
-          els.splice(idx, 1);
-          storySelElId = null;
-          closeStoryElPop();
-          saveAllData(); renderStoryCanvas(); syncStoryOverlay();
-        });
-      }
-
-      function addStoryElement(type) {
-        const els = getStoryElements(getStoryLayout());
-        let maxZ = 0;
-        els.forEach((e) => { maxZ = Math.max(maxZ, e.z || 0); });
-        const defs = {
-          text:     { w: 700, h: 150, fs: 40, txt: 'متن شما' },
-          box:      { w: 520, h: 320, r: 24 },
-          photo:    { w: 700, h: 500, r: 24, src: 0 },
-          badge:    { w: 320, h: 60, fs: 26 },
-          price:    { w: 820, h: 172, fs: 56 },
-          specs:    { w: 900, h: 300, fs: 26, cols: 2 },
-          highlight:{ w: 720, h: 56, fs: 24 },
-          desc:     { w: 820, h: 200, fs: 24 },
-          address:  { w: 720, h: 50, fs: 28 },
-          contact:  { w: 1080, h: 220, fs: 26 }
-        };
-        const d = defs[type] || { w: 400, h: 120 };
-        const used = els.filter((e) => e.type === 'photo').map((e) => Number(e.src) || 0);
-        let src = 0;
-        while (used.indexOf(src) >= 0) src++;
-        const el = Object.assign({
-          id: 'el' + Date.now().toString(36) + '_' + type,
-          type: type,
-          x: Math.round((ST_EL_W - d.w) / 2),
-          y: Math.round((ST_EL_H - d.h) / 2),
-          w: d.w, h: d.h,
-          fs: 30, align: 'center', visible: true, z: maxZ + 1, r: 24,
-          text: null, cols: 2, src: src, style: ''
-        }, d);
-        if (type === 'photo') el.src = src;
-        els.push(el);
-        saveAllData();
-        renderStoryCanvas();
-        syncStoryOverlay();
-        openStoryElPop(el.id);
-        showToast('المان جدید اضافه شد — آن را بکشید و جابه‌جا کنید');
       }
 
       function resetStoryElementLayout() {
         const lay = getStoryLayout();
-        storyElStore()[lay] = storyElDefaults(lay);
-        storySelElId = null;
+        prefs.storyElements = prefs.storyElements || {};
+        delete prefs.storyElements[lay];
+        storySelElName = null;
         closeStoryElPop();
         saveAllData();
         renderStoryCanvas();
         syncStoryOverlay();
-        showToast('چیدمان المان‌ها به حالت اولیه برگشت');
+        showToast('چیدمان المان‌های این قالب به حالت اولیه برگشت');
       }
 
       function makeStoryPhotoFullscreen() {
-        const els = getStoryElements(getStoryLayout());
-        let photo = els.find((e) => e.type === 'photo');
-        if (!photo) {
-          photo = Object.assign({
-            id: 'el' + Date.now().toString(36) + '_photo',
-            type: 'photo', x: 0, y: 0, w: ST_EL_W, h: ST_EL_H, fs: 30,
-            align: 'center', visible: true, z: 0, r: 0, text: null, cols: 2, src: 0, style: ''
-          });
-          els.unshift(photo);
-        }
-        photo.x = 0; photo.y = 0; photo.w = ST_EL_W; photo.h = ST_EL_H; photo.r = 0;
-        const others = els.filter((e) => e !== photo);
-        const minZ = others.length ? Math.min.apply(null, others.map((e) => e.z || 0)) : 0;
-        photo.z = minZ - 1;
-        saveAllData();
+        const wasFull = stElFullBleed();
+        elOverrideWrite('photo', { full: !wasFull });
         renderStoryCanvas();
         syncStoryOverlay();
-        showToast('عکس تمام‌صفحه شد — حالا المان‌ها را روی آن بچینید');
+        const btn = $('stElFullPhotoBtn');
+        if (btn) btn.textContent = (!wasFull) ? '🖼 خروج از تمام‌صفحه' : '🖼 عکس تمام‌صفحه';
+        showToast(!wasFull ? 'عکس تمام‌صفحه شد — بقیهٔ المان‌ها روی آن می‌مانند' : 'عکس به حالت عادی برگشت');
       }
 
       // ---- رویدادهای لایهٔ روی بوم ----
@@ -10921,20 +11082,21 @@
         ov.addEventListener('pointerdown', (e) => {
           const handle = e.target.closest('.st-el');
           if (!handle) { closeStoryElPop(); return; }
-          const el = getStoryElementById(handle.dataset.el);
-          if (!el) return;
-          selectStoryElement(el.id);
+          const name = handle.dataset.el;
+          const r = storyElRects[name];
+          if (!r) return;
+          selectStoryElement(name);
           const rect = ov.getBoundingClientRect();
           if (!rect.width || !rect.height) return;
           storyElDrag = {
-            id: el.id, el,
+            name: name,
             isRz: !!e.target.closest('[data-rz]'),
             startX: e.clientX, startY: e.clientY,
-            ox: el.x, oy: el.y, ow: el.w, oh: el.h,
-            rect, moved: false
+            ox: r.x, oy: r.y, ow: r.w, oh: r.h,
+            rect: rect, moved: false
           };
           handle.classList.add('dragging');
-          try { ov.setPointerCapture(e.pointerId); } catch {}
+          try { ov.setPointerCapture(e.pointerId); } catch (err) {}
           e.preventDefault();
           e.stopPropagation();
         });
@@ -10945,18 +11107,26 @@
           const dx = (e.clientX - d.startX) / d.rect.width * ST_EL_W;
           const dy = (e.clientY - d.startY) / d.rect.height * ST_EL_H;
           if (Math.abs(dx) > 2 || Math.abs(dy) > 2) d.moved = true;
+          const r = storyElRects[d.name];
+          if (!r) return;
+          const nat = storyElNat[d.name] || r;
+          let x = d.ox, y = d.oy, w = d.ow, h = d.oh;
           if (d.isRz) {
-            d.el.w = Math.round(stClamp(d.ow + dx, 60, ST_EL_W));
-            d.el.h = Math.round(stClamp(d.oh + dy, 40, ST_EL_H));
+            const sx = nat.w > 0 ? (d.ow + dx) / nat.w : 1;
+            const sy = nat.h > 0 ? (d.oh + dy) / nat.h : 1;
+            const s = stClamp(Math.max(sx, sy), 0.2, 3);
+            w = Math.round(nat.w * s);
+            h = Math.round(nat.h * s);
           } else {
-            d.el.x = Math.round(stClamp(d.ox + dx, -d.el.w + 40, ST_EL_W - 40));
-            d.el.y = Math.round(stClamp(d.oy + dy, -d.el.h + 40, ST_EL_H - 40));
+            x = Math.round(stClamp(d.ox + dx, -d.ow + 40, ST_EL_W - 40));
+            y = Math.round(stClamp(d.oy + dy, -d.oh + 40, ST_EL_H - 40));
           }
+          elOverrideWrite(d.name, { x: x, y: y, w: w, h: h });
           if (!storyElRaf) {
             storyElRaf = requestAnimationFrame(() => {
               storyElRaf = 0;
-              syncStoryOverlay();
               renderStoryCanvas();
+              syncStoryOverlay();
             });
           }
           e.preventDefault();
@@ -10966,38 +11136,22 @@
           const d = storyElDrag;
           storyElDrag = null;
           if (!d) return;
-          const node = storyElNodes[d.id];
+          const node = storyElNodes[d.name];
           if (node) node.classList.remove('dragging');
-          if (d.moved) { saveAllData(); renderStoryCanvas(); }
-          else { openStoryElPop(d.id); }
-          try { ov.releasePointerCapture(e.pointerId); } catch {}
+          if (d.moved) { saveAllData(); renderStoryCanvas(); syncStoryOverlay(); }
+          else { openStoryElPop(d.name); }
+          try { ov.releasePointerCapture(e.pointerId); } catch (err) {}
         };
         ov.addEventListener('pointerup', endDrag);
         ov.addEventListener('pointercancel', endDrag);
 
-        // نوار ابزار
-        const modeChk = $('stEditModeCheck');
-        if (modeChk) {
-          modeChk.checked = !!prefs.storyEditMode;
-          modeChk.addEventListener('change', () => {
-            prefs.storyEditMode = modeChk.checked;
-            if (prefs.storyEditMode) getStoryElements(getStoryLayout());
+        const guidesBtn = $('stGuidesBtn');
+        if (guidesBtn) {
+          guidesBtn.addEventListener('click', () => {
+            prefs.storyGuides = prefs.storyGuides === false;
+            guidesBtn.textContent = prefs.storyGuides === false ? '👁 نمایش راهنما' : '🙈 پنهان کردن راهنما';
             saveAllData();
-            renderStoryCanvas();
             syncStoryOverlay();
-          });
-        }
-        const addBtn = $('stElAddBtn');
-        const addMenu = $('stElAddMenu');
-        if (addBtn && addMenu) {
-          addBtn.addEventListener('click', () => addMenu.classList.toggle('hidden'));
-        }
-        if (addMenu) {
-          addMenu.querySelectorAll('[data-addtype]').forEach((b) => {
-            b.addEventListener('click', () => {
-              addMenu.classList.add('hidden');
-              addStoryElement(b.dataset.addtype);
-            });
           });
         }
         const fullBtn = $('stElFullPhotoBtn');

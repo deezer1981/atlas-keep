@@ -1,0 +1,822 @@
+      // =====================================================================
+      //  موتور المان‌های استوری — ویرایش مستقیمِ المان‌های واقعیِ قالب
+      //  -------------------------------------------------------------------
+      //  • هر بخشِ واقعیِ قالب (هدر، عکس، برچسب، تیتر، آدرس، قیمت، مشخصات،
+      //    نکتهٔ ویژه، توضیحات، تماس) یک «المان» است.
+      //  • در هر رندر، محدودهٔ المان‌ها با stElEnter / stElExit علامت‌گذاری
+      //    می‌شود. یک مرحلهٔ اندازه‌گیری (measure) مستطیل طبیعیِ آن‌ها را
+      //    روی همان بومِ واقعی حساب می‌کند.
+      //  • جابه‌جایی / تغییر اندازه / پنهان‌سازیِ کاربر دقیقاً روی همان بوم
+      //    اعمال می‌شود؛ بنابراین پیش‌نمایش، خروجی PNG و ویدیو همگی یک
+      //    چیدمانِ واحد دارند (هیچ مسیرِ خروجیِ جداگانه‌ای وجود ندارد).
+      // =====================================================================
+      const ST_EL_W = 1080, ST_EL_H = 1920;
+
+      const STORY_EL_META = {
+        header:    { label: '🔝 هدر',        field: 'stHeaderSub',  scale: 'hdrSub',    align: true },
+        photo:     { label: '🖼 عکس',        field: null,           scale: null,       align: false, full: true },
+        badge:     { label: '⭐ برچسب',      field: 'stBadge',      scale: 'badge',     align: true },
+        title:     { label: '🏷 تیتر',       field: 'stTitle',      scale: 'title',     align: true },
+        address:   { label: '📍 آدرس',       field: 'stAddress',    scale: 'addr',      align: true },
+        price:     { label: '💰 قیمت',       field: 'stPriceMain',  scale: 'priceMain', align: true },
+        specs:     { label: '📐 مشخصات',     field: null,           scale: 'specVal',   align: false },
+        highlight: { label: '✨ نکته ویژه',   field: 'stHighlights', scale: 'hl',        align: true },
+        desc:      { label: '📝 توضیحات',     field: 'stDesc',       scale: 'desc',      align: true },
+        footer:    { label: '📞 تماس',       field: 'stAgentName',  scale: 'agent',     align: false }
+      };
+      const ST_EL_ORDER = ['header', 'photo', 'badge', 'title', 'address', 'price', 'specs', 'highlight', 'desc', 'footer'];
+
+      let storyElCtx = null;    // بومِ فعال هنگام رندر
+      let storyElRects = {};    // نام المان → مستطیل نهایی (پس از ویرایش)
+      let storyElOrder = [];    // ترتیب المان‌ها
+      let storyElOv = null;     // ذخیرهٔ چیدمانِ قالبِ جاری
+      let storyElNat = {};      // مستطیل طبیعیِ اندازه‌گیری‌شده
+      let storyElNatKey = '';   // کلید محتوا برای کشِ اندازه‌گیری
+      let storySelElName = null;
+      let storyElDrag = null;
+      let storyElNodes = {};
+      let storyElRaf = 0;
+
+      let stElMode = 'draw';    // 'draw' | 'measure'
+      let stElStack = [];       // پشتهٔ المان‌های باز
+      let stElUndo = [];        // بازگردانیِ transform / clip
+      let stElRec = null;       // ضبط‌کنندهٔ اندازه‌گیری
+
+      const stClamp = (v, a, b) => (v < a ? a : (v > b ? b : v));
+
+      // ---------------------------------------------------------------------
+      //  ذخیرهٔ چیدمان (به‌ازای هر قالب جدا)
+      // ---------------------------------------------------------------------
+      function storyElStoreFor(layout) {
+        if (!prefs.storyElements || typeof prefs.storyElements !== 'object') prefs.storyElements = {};
+        if (!prefs.storyElements[layout] || typeof prefs.storyElements[layout] !== 'object') prefs.storyElements[layout] = {};
+        return prefs.storyElements[layout];
+      }
+      function stElBegin(layout) {
+        storyElRects = {};
+        storyElOrder = [];
+        storyElOv = (prefs.storyElements && prefs.storyElements[layout]) || null;
+      }
+      function elOvr(name) { return (storyElOv && storyElOv[name]) || null; }
+      function elFull(name) { const o = elOvr(name); return !!(o && o.full); }
+      function elHidden(name) { const o = elOvr(name); return !!(o && o.hidden); }
+      function elAlign(name, def) { const o = elOvr(name); return (o && o.align) ? o.align : (def || 'center'); }
+      function elFs(name) {
+        const o = elOvr(name);
+        const v = o && Number(o.fs);
+        return (Number.isFinite(v) && v > 0.2) ? v : 1;
+      }
+      function elBumpFs(name, delta) {
+        const next = stClamp(elFs(name) + delta * 0.1, 0.4, 2.5);
+        elOverrideWrite(name, { fs: Math.round(next * 100) / 100 });
+        return Math.round(next * 100) / 100;
+      }
+      function elOverrideWrite(name, patch) {
+        const store = storyElStoreFor(getStoryLayout());
+        const cur = store[name] || {};
+        const next = Object.assign({}, cur, patch);
+        Object.keys(next).forEach((k) => { if (next[k] === undefined) delete next[k]; });
+        store[name] = next;
+        saveAllData();
+      }
+      // مستطیل نهایی المان = مستطیل طبیعی + جابه‌جایی/تغییر اندازهٔ کاربر
+      function elEffective(name, nat) {
+        const ov = elOvr(name);
+        const N = { x: Math.round(nat.x), y: Math.round(nat.y), w: Math.round(nat.w), h: Math.round(nat.h) };
+        if (!ov) return { x: N.x, y: N.y, w: N.w, h: N.h, nat: N };
+        const x = Number.isFinite(ov.x) ? Math.round(ov.x) : N.x;
+        const y = Number.isFinite(ov.y) ? Math.round(ov.y) : N.y;
+        const w = (Number.isFinite(ov.w) && ov.w > 20) ? Math.round(ov.w) : N.w;
+        const h = (Number.isFinite(ov.h) && ov.h > 20) ? Math.round(ov.h) : N.h;
+        return { x, y, w, h, nat: N };
+      }
+      function stElFullBleed() {
+        return elFull('photo') && storyPhotos.length > 0;
+      }
+
+      // =====================================================================
+      //  مرحلهٔ اندازه‌گیری: لایهٔ ضبط روی بوم
+      //  مستطیل طبیعیِ هر المان را مستقیماً از روی همان رندر واقعی
+      //  به دست می‌آورد (بدون تخمین دستی).
+      // =====================================================================
+      function stElMat() { return [1, 0, 0, 1, 0, 0]; }
+      function stElMul(m, n) {
+        return [
+          m[0] * n[0] + m[2] * n[1],
+          m[1] * n[0] + m[3] * n[1],
+          m[0] * n[2] + m[2] * n[3],
+          m[1] * n[2] + m[3] * n[3],
+          m[0] * n[4] + m[2] * n[5] + m[4],
+          m[1] * n[4] + m[3] * n[5] + m[5]
+        ];
+      }
+      function stElXform(m, x, y) { return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]; }
+
+      function stElCreateRecorder() {
+        const rec = {
+          boxes: {},
+          m: stElMat(),
+          ms: [],
+          path: null,
+          fontPx: 16,
+          align: 'start',
+          dir: 'ltr',
+          base: 'alphabetic',
+          cur: null
+        };
+        rec.addBox = function (x, y, w, h) {
+          const name = rec.cur;
+          if (!name || name.charAt(0) === '_') return;
+          let b = rec.boxes[name];
+          if (!b) b = rec.boxes[name] = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 };
+          if (x < b.x0) b.x0 = x;
+          if (y < b.y0) b.y0 = y;
+          if (x + w > b.x1) b.x1 = x + w;
+          if (y + h > b.y1) b.y1 = y + h;
+        };
+        rec.addRect = function (x, y, w, h) {
+          const p0 = stElXform(rec.m, x, y);
+          const p1 = stElXform(rec.m, x + w, y);
+          const p2 = stElXform(rec.m, x, y + h);
+          const p3 = stElXform(rec.m, x + w, y + h);
+          const xs = [p0[0], p1[0], p2[0], p3[0]];
+          const ys = [p0[1], p1[1], p2[1], p3[1]];
+          const x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs);
+          const y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+          rec.addBox(x0, y0, x1 - x0, y1 - y0);
+        };
+        rec.addText = function (target, text, x, y, maxW) {
+          const str = String(text == null ? '' : text);
+          if (!str.trim()) return;
+          let w = 0;
+          try { w = target.measureText(str).width; } catch (e) { w = 0; }
+          if (maxW && Number.isFinite(maxW) && maxW > 0 && maxW < w) w = maxW;
+          if (!w) return;
+          const k = stKFor(str) || 1;
+          const fs = Math.max(6, rec.fontPx * k);
+          const h = fs * 1.25;
+          let left = x;
+          const al = rec.align;
+          if (al === 'center') left = x - w / 2;
+          else if (al === 'right' || al === 'end') left = x - w;
+          else if (al === 'start') left = (rec.dir === 'rtl') ? x - w : x;
+          let top = y - h / 2;
+          if (rec.base === 'top' || rec.base === 'hanging') top = y;
+          else if (rec.base !== 'middle') top = y - h * 0.82;
+          rec.addRect(left, top, w, h);
+        };
+        rec.addPath = function () {
+          if (!rec.path || !rec.path.length) return;
+          let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+          rec.path.forEach((p) => {
+            const q = stElXform(rec.m, p[0], p[1]);
+            if (q[0] < x0) x0 = q[0];
+            if (q[1] < y0) y0 = q[1];
+            if (q[0] > x1) x1 = q[0];
+            if (q[1] > y1) y1 = q[1];
+          });
+          rec.addBox(x0, y0, x1 - x0, y1 - y0);
+        };
+        rec.addImage = function (img, a) {
+          let x, y, w, h;
+          if (a.length >= 8) { x = a[6]; y = a[7]; w = a[8]; h = a[9]; }
+          else if (a.length >= 4) { x = a[0]; y = a[1]; w = a[2]; h = a[3]; }
+          else { x = a[0]; y = a[1]; w = (img && img.width) || 0; h = (img && img.height) || 0; }
+          if (!w || !h) return;
+          rec.addRect(x, y, w, h);
+        };
+        return rec;
+      }
+
+      function stElMakeProxy(target, rec) {
+        rec = rec || stElCreateRecorder();
+        const H = {
+          save: function () { rec.ms.push(rec.m); rec.m = rec.m.slice(); },
+          restore: function () { rec.m = rec.ms.pop() || stElMat(); },
+          translate: function (x, y) { rec.m = stElMul(rec.m, [1, 0, 0, 1, x, y]); },
+          scale: function (x, y) { rec.m = stElMul(rec.m, [x, 0, 0, y, 0, 0]); },
+          rotate: function (a) { const c = Math.cos(a), s = Math.sin(a); rec.m = stElMul(rec.m, [c, s, -s, c, 0, 0]); },
+          transform: function (a, b, c, d, e, f) { rec.m = stElMul(rec.m, [a, b, c, d, e, f]); },
+          setTransform: function (a, b, c, d, e, f) { rec.m = [a, b, c, d, e, f]; },
+          resetTransform: function () { rec.m = stElMat(); },
+          fillText: function (t, x, y, mw) { rec.addText(target, t, x, y, mw); return target.fillText(t, x, y, mw); },
+          strokeText: function (t, x, y, mw) { rec.addText(target, t, x, y, mw); return target.strokeText(t, x, y, mw); },
+          fillRect: function (x, y, w, h) { rec.addRect(x, y, w, h); return target.fillRect(x, y, w, h); },
+          strokeRect: function (x, y, w, h) { rec.addRect(x, y, w, h); return target.strokeRect(x, y, w, h); },
+          clearRect: function () {},
+          beginPath: function () { rec.path = null; return target.beginPath(); },
+          closePath: function () { return target.closePath(); },
+          moveTo: function (x, y) { rec.path = rec.path || []; rec.path.push([x, y]); return target.moveTo(x, y); },
+          lineTo: function (x, y) { rec.path = rec.path || []; rec.path.push([x, y]); return target.lineTo(x, y); },
+          quadraticCurveTo: function (cx, cy, x, y) { rec.path = rec.path || []; rec.path.push([x, y]); return target.quadraticCurveTo(cx, cy, x, y); },
+          bezierCurveTo: function (c1x, c1y, c2x, c2y, x, y) { rec.path = rec.path || []; rec.path.push([x, y]); return target.bezierCurveTo(c1x, c1y, c2x, c2y, x, y); },
+          arc: function (x, y, r) { rec.path = rec.path || []; rec.path.push([x - r, y - r]); rec.path.push([x + r, y + r]); return target.arc(x, y, r, arguments[3], arguments[4], arguments[5]); },
+          arcTo: function (x1, y1, x2, y2) { rec.path = rec.path || []; rec.path.push([x1, y1]); rec.path.push([x2, y2]); return target.arcTo(x1, y1, x2, y2, arguments[4]); },
+          ellipse: function (x, y, rx, ry) { rec.path = rec.path || []; rec.path.push([x - rx, y - ry]); rec.path.push([x + rx, y + ry]); return target.ellipse(x, y, rx, ry, arguments[4], arguments[5], arguments[6], arguments[7]); },
+          rect: function (x, y, w, h) { rec.path = rec.path || []; rec.path.push([x, y]); rec.path.push([x + w, y + h]); return target.rect(x, y, w, h); },
+          roundRect: function (x, y, w, h) { rec.path = rec.path || []; rec.path.push([x, y]); rec.path.push([x + w, y + h]); return (target.roundRect ? target.roundRect(x, y, w, h, arguments[4]) : target.rect(x, y, w, h)); },
+          fill: function () { rec.addPath(); return target.fill(); },
+          stroke: function () { rec.addPath(); return target.stroke(); },
+          drawImage: function (img) {
+            const a = Array.prototype.slice.call(arguments, 1);
+            rec.addImage(img, a);
+            return target.drawImage.apply(target, [img].concat(a));
+          }
+        };
+        const handler = {
+          get: function (t, prop) {
+            if (prop === '__stRec') return rec;
+            if (Object.prototype.hasOwnProperty.call(H, prop)) return H[prop];
+            const v = t[prop];
+            if (typeof v === 'function') return v.bind(t);
+            return v;
+          },
+          set: function (t, prop, value) {
+            if (prop === 'font') {
+              const mm = /(\d+(?:\.\d+)?)px/.exec(String(value));
+              if (mm) rec.fontPx = parseFloat(mm[1]);
+            } else if (prop === 'textAlign') rec.align = value;
+            else if (prop === 'direction') rec.dir = value;
+            else if (prop === 'textBaseline') rec.base = value;
+            t[prop] = value;
+            return true;
+          }
+        };
+        return { ctx: new Proxy(target, handler), rec: rec };
+      }
+
+      // کلید محتوا — اگر عوض نشده باشد، اندازه‌گیری تکرار نمی‌شود
+      function stElContentKey() {
+        const c = storyCard || {};
+        const v = (id) => { const el = $(id); return el ? el.value : ''; };
+        const chk = (id) => { const el = $(id); return el && el.checked ? 1 : 0; };
+        const scale = prefs.storyFieldScale || {};
+        return [
+          getStoryLayout(), prefs.storyTheme, prefs.storyFont, prefs.storyAnim,
+          v('stBadge'), v('stTitle'), v('stAddress'), v('stPriceMain'), v('stPriceSub'),
+          v('stHighlights'), v('stDesc'), v('stHeaderSub'), v('stDealLabel'),
+          v('stAgentName'), v('stAgentPhone'), v('stInsta'), v('stSite'), v('stYoutube'),
+          chk('stShowCode'), chk('stShowSpecs'),
+          storyPhotos.length, c.code, c.address, c.type, c.area, c.rooms, c.deal,
+          Object.keys(scale).sort().map((k) => k + ':' + scale[k]).join(',')
+        ].join('|');
+      }
+
+      function stElMeasure() {
+        const key = stElContentKey();
+        if (storyElNatKey === key && storyElNat) return storyElNat;
+        const cv = document.createElement('canvas');
+        cv.width = ST_EL_W; cv.height = ST_EL_H;
+        const tctx = cv.getContext('2d');
+        if (!tctx) return storyElNat;
+        const savedField = stFieldCtx;
+        const savedMode = stElMode, savedStack = stElStack, savedRec = stElRec, savedCtx = storyElCtx;
+        let undo = () => {};
+        const rec = stElCreateRecorder();
+        try {
+          stFieldCtx = stBuildFieldMap(storyCard);
+          undo = stInstallFieldScale(tctx);
+          const pr = stElMakeProxy(tctx, rec);
+          stElMode = 'measure'; stElStack = []; stElRec = pr.rec; storyElCtx = null;
+          renderStoryCanvasInner(undefined, pr.ctx, ST_EL_W, ST_EL_H);
+        } catch (e) {
+          console.warn('story element measure failed', e);
+        } finally {
+          try { undo(); } catch (e) {}
+          stFieldCtx = savedField;
+          stElMode = savedMode; stElStack = savedStack; stElRec = savedRec; storyElCtx = savedCtx;
+        }
+        const nat = {};
+        Object.keys(rec.boxes || {}).forEach((k) => {
+          const b = rec.boxes[k];
+          const x = Math.round(b.x0), y = Math.round(b.y0);
+          const w = Math.round(b.x1 - b.x0), h = Math.round(b.y1 - b.y0);
+          if (w > 4 && h > 4) nat[k] = { x: x, y: y, w: w, h: h };
+        });
+        storyElNat = nat;
+        storyElNatKey = key;
+        return nat;
+      }
+
+      // =====================================================================
+      //  نشانه‌گذاری محدودهٔ المان‌ها در رندر
+      // =====================================================================
+      function stElRecCur(rec) {
+        let cur = null;
+        for (let i = stElStack.length - 1; i >= 0; i--) {
+          const n = stElStack[i];
+          if (n.charAt(0) !== '_') { cur = n; break; }
+        }
+        rec.cur = cur;
+      }
+
+      function stElClipAway(ctx) {
+        ctx.beginPath();
+        ctx.rect(-30000, -30000, 2, 2);
+        ctx.clip();
+      }
+
+      function stElEnter(name) {
+        stElStack.push(name);
+        if (stElMode === 'measure') { if (stElRec) stElRecCur(stElRec); return; }
+        const ctx = storyElCtx;
+        if (!ctx) return;
+        const full = stElFullBleed();
+        if (name.charAt(0) === '_') {
+          if (name === '__bg' && full) { ctx.save(); stElClipAway(ctx); stElUndo.push(true); }
+          else stElUndo.push(false);
+          return;
+        }
+        const ov = elOvr(name);
+        if (ov && ov.hidden) { ctx.save(); stElClipAway(ctx); stElUndo.push(true); return; }
+        if (name === 'photo' && full) { ctx.save(); stElClipAway(ctx); stElUndo.push(true); return; }
+        const nat = storyElNat[name];
+        if (!nat || nat.w < 6 || nat.h < 6) { stElUndo.push(false); return; }
+        const eff = elEffective(name, nat);
+        ctx.save();
+        const sx = eff.w / nat.w, sy = eff.h / nat.h;
+        ctx.translate(eff.x, eff.y);
+        ctx.scale(sx, sy);
+        ctx.translate(-nat.x, -nat.y);
+        const undoFont = stElFontScope(name, ctx);
+        const undoAlign = stElAlignScope(name, nat, ctx);
+        stElUndo.push({ undoFont: undoFont, undoAlign: undoAlign });
+      }
+
+      function stElExit() {
+        stElStack.pop();
+        if (stElMode === 'measure') { if (stElRec) stElRecCur(stElRec); return; }
+        const u = stElUndo.pop();
+        if (!u) return;
+        if (u === true) { storyElCtx.restore(); return; }
+        if (u.undoFont) u.undoFont();
+        if (u.undoAlign) u.undoAlign();
+        storyElCtx.restore();
+      }
+
+      // فونت و اندازهٔ اختصاصیِ یک المان (مستقل برای هر قالب)
+      function stElFontScope(name, ctx) {
+        const ov = elOvr(name);
+        const fid = ov && ov.font;
+        const fs = ov && Number(ov.fs);
+        const hasFs = Number.isFinite(fs) && fs > 0.2 && Math.abs(fs - 1) > 0.001;
+        const fmeta = fid ? (STORY_FONTS[fid] || null) : null;
+        if (!hasFs && !fmeta) return null;
+        let proto = null, pd = null;
+        try {
+          proto = Object.getPrototypeOf(ctx);
+          pd = Object.getOwnPropertyDescriptor(proto, 'font');
+          if (!pd || !pd.set) return null;
+        } catch (e) { return null; }
+        let cur = '';
+        try {
+          Object.defineProperty(ctx, 'font', {
+            configurable: true,
+            get: function () { return cur; },
+            set: function (v) {
+              let s = String(v);
+              if (fmeta) s = s.replace(/'[^']*'/, "'" + fmeta.family + "'");
+              if (hasFs) s = s.replace(/(\d+(?:\.\d+)?)px/, (m, n) => Math.max(8, parseFloat(n) * fs).toFixed(2) + 'px');
+              cur = s;
+              pd.set.call(this, s);
+            }
+          });
+        } catch (e) { return null; }
+        return () => { try { delete ctx.font; } catch (e) {} };
+      }
+
+      // چینش دلخواهِ متنِ یک المان
+      function stElAlignScope(name, nat, ctx) {
+        const ov = elOvr(name);
+        const meta = STORY_EL_META[name];
+        if (!ov || !ov.align || !meta || !meta.align) return null;
+        const want = ov.align;
+        const prevFill = ctx.fillText;
+        const prevMeasure = ctx.measureText;
+        const wrap = function (text, ...rest) {
+          const x = rest[0];
+          if (typeof x !== 'number' || !text) return prevFill.apply(this, [text].concat(rest));
+          let w = 0;
+          try { w = prevMeasure.call(this, text).width; } catch (e) { w = 0; }
+          if (!w) return prevFill.apply(this, [text].concat(rest));
+          const ta = this.textAlign;
+          let left;
+          if (ta === 'center') left = x - w / 2;
+          else if (ta === 'right' || ta === 'end') left = x - w;
+          else if (ta === 'start') left = (this.direction === 'rtl') ? x - w : x;
+          else left = x;
+          let dLeft;
+          if (want === 'right') dLeft = nat.x + nat.w - w;
+          else if (want === 'left') dLeft = nat.x;
+          else dLeft = nat.x + (nat.w - w) / 2;
+          const delta = dLeft - left;
+          return prevFill.apply(this, [text, x + delta].concat(rest.slice(1)));
+        };
+        try { ctx.fillText = wrap; } catch (e) { return null; }
+        return () => { try { ctx.fillText = prevFill; } catch (e) {} };
+      }
+
+      // عکس تمام‌صفحه: کل بوم ۱۰۸۰×۱۹۲۰ را پر می‌کند
+      function stElDrawFullBleed(ctx, W, H, th, anim) {
+        if (!stElFullBleed()) return false;
+        const p = storyPhotos[0];
+        if (!p || !p.img) return false;
+        const pr = anim ? clamp01(anim.t / anim.dur) : 0;
+        const z = anim ? 1 + 0.07 * pr : 1;
+        ctx.save();
+        drawCoverImage(ctx, p.img, 0, 0, W, H, 0, z, Math.sin(pr * Math.PI) * 0.3, 0);
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        if (th && th.isLight) {
+          g.addColorStop(0, 'rgba(255,255,255,0.52)');
+          g.addColorStop(0.45, 'rgba(255,255,255,0.24)');
+          g.addColorStop(1, 'rgba(255,255,255,0.70)');
+        } else {
+          g.addColorStop(0, 'rgba(0,0,0,0.58)');
+          g.addColorStop(0.45, 'rgba(0,0,0,0.26)');
+          g.addColorStop(1, 'rgba(0,0,0,0.80)');
+        }
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+        return true;
+      }
+
+      // =====================================================================
+      //  لایهٔ روی بوم: انتخاب، کشیدن، تغییر اندازه و پاپ‌آپ تنظیم
+      // =====================================================================
+      function stElCollectRects() {
+        storyElRects = {};
+        storyElOrder = [];
+        const full = stElFullBleed();
+        ST_EL_ORDER.forEach((name) => {
+          // در حالت تمام‌صفحه، عکس پس‌زمینه است و دستگیرهٔ جداگانه نمی‌گیرد
+          if (full && name === 'photo') return;
+          const nat = storyElNat[name];
+          if (!nat) return;
+          storyElRects[name] = elEffective(name, nat);
+          storyElOrder.push(name);
+        });
+        if (typeof window !== 'undefined') {
+        }
+      }
+
+      function syncStoryOverlay() {
+        const ov = $('stOverlay');
+        if (!ov) return;
+        const showGuides = prefs.storyGuides !== false;
+        ov.classList.toggle('hidden', !showGuides);
+        const bar = $('stEditBar');
+        if (bar) bar.classList.toggle('st-on', showGuides);
+        const fullBtn = $('stElFullPhotoBtn');
+        if (fullBtn) fullBtn.textContent = stElFullBleed() ? '🖼 خروج از تمام‌صفحه' : '🖼 عکس تمام‌صفحه';
+        if (!showGuides) {
+          ov.innerHTML = '';
+          storyElNodes = {};
+          closeStoryElPop();
+          return;
+        }
+        const seen = new Set();
+        storyElOrder.forEach((name, idx) => {
+          const r = storyElRects[name];
+          if (!r || r.w < 8 || r.h < 8) return;
+          seen.add(name);
+          let node = storyElNodes[name];
+          if (!node) {
+            node = document.createElement('div');
+            node.className = 'st-el';
+            node.dataset.el = name;
+            const tag = document.createElement('span');
+            tag.className = 'st-el-tag';
+            const rz = document.createElement('span');
+            rz.className = 'st-el-rz';
+            rz.dataset.rz = '1';
+            node.appendChild(tag);
+            node.appendChild(rz);
+            ov.appendChild(node);
+            storyElNodes[name] = node;
+          }
+          const meta = STORY_EL_META[name] || { label: name };
+          node.querySelector('.st-el-tag').textContent = meta.label;
+          node.style.left = (r.x / ST_EL_W * 100) + '%';
+          node.style.top = (r.y / ST_EL_H * 100) + '%';
+          node.style.width = (r.w / ST_EL_W * 100) + '%';
+          node.style.height = (r.h / ST_EL_H * 100) + '%';
+          node.style.zIndex = String(idx + 1);
+          node.classList.toggle('sel', name === storySelElName);
+          node.classList.toggle('hid', elHidden(name));
+        });
+        Object.keys(storyElNodes).forEach((id) => {
+          if (!seen.has(id)) {
+            const n = storyElNodes[id];
+            if (n && n.parentNode) n.parentNode.removeChild(n);
+            delete storyElNodes[id];
+          }
+        });
+      }
+
+      function selectStoryElement(name) {
+        storySelElName = name;
+        syncStoryOverlay();
+      }
+
+      function ensureStoryElPop() {
+        let pop = $('stElPop');
+        if (pop) return pop;
+        pop = document.createElement('div');
+        pop.id = 'stElPop';
+        pop.className = 'st-elpop';
+        let fontOpts = '';
+        try {
+          fontOpts = Object.keys(STORY_FONTS).map((k) =>
+            '<option value="' + k + '">' + STORY_FONTS[k].label + '</option>').join('');
+        } catch (e) { fontOpts = ''; }
+        pop.innerHTML =
+          '<div class="st-elpop-head"><span id="stElPopTitle">المان</span><button type="button" id="stElPopClose" title="بستن">✕</button></div>' +
+          '<div class="st-elpop-pad">' +
+            '<button type="button" class="st-pad-up" data-dir="up" title="بالا">▲</button>' +
+            '<button type="button" class="st-pad-l" data-dir="left" title="چپ">◀</button>' +
+            '<span class="st-pad-mid">جابه‌جایی</span>' +
+            '<button type="button" class="st-pad-r" data-dir="right" title="راست">▶</button>' +
+            '<button type="button" class="st-pad-dn" data-dir="down" title="پایین">▼</button>' +
+          '</div>' +
+          '<div class="st-elpop-row"><span>پله</span>' +
+            '<select id="stElStep" title="اندازه جابه‌جایی">' +
+              '<option value="4">۴ پیکسل</option><option value="8" selected>۸ پیکسل</option>' +
+              '<option value="20">۲۰ پیکسل</option><option value="40">۴۰ پیکسل</option>' +
+              '<option value="80">۸۰ پیکسل</option>' +
+            '</select>' +
+          '</div>' +
+          '<div class="st-elpop-row" id="stElFsRow"><span>اندازهٔ فونت</span>' +
+            '<button type="button" data-fs="-1">−</button><b id="stElFsVal">۱۰۰٪</b><button type="button" data-fs="1">+</button>' +
+          '</div>' +
+          '<div class="st-elpop-row" id="stElFontRow"><span>فونت</span>' +
+            '<select id="stElFontSel">' + fontOpts + '</select>' +
+          '</div>' +
+          '<div class="st-elpop-row" id="stElAlignRow"><span>چینش</span>' +
+            '<button type="button" data-align="right">راست</button>' +
+            '<button type="button" data-align="center">وسط</button>' +
+            '<button type="button" data-align="left">چپ</button>' +
+          '</div>' +
+          '<div class="st-elpop-row st-elpop-col" id="stElTextRow">' +
+            '<textarea id="stElText" rows="2" placeholder="متن این المان"></textarea>' +
+          '</div>' +
+          '<div class="st-elpop-btns">' +
+            '<button type="button" id="stElFullBtn" title="عکس تمام‌صفحه">🖼 تمام‌صفحه</button>' +
+            '<button type="button" id="stElHideBtn" title="پنهان کردن این المان">🚫 پنهان</button>' +
+            '<button type="button" id="stElResetBtn" title="بازنشانی این المان">↺ بازنشانی</button>' +
+          '</div>';
+        document.body.appendChild(pop);
+        bindStoryElPop(pop);
+        return pop;
+      }
+
+      function closeStoryElPop() {
+        const pop = $('stElPop');
+        if (pop) pop.classList.remove('open');
+      }
+
+      function openStoryElPop(name) {
+        const pop = ensureStoryElPop();
+        const meta = STORY_EL_META[name];
+        const rect = storyElRects[name];
+        if (!meta || !rect) return;
+        storySelElName = name;
+        const ov = elOvr(name) || {};
+        $('stElPopTitle').textContent = meta.label;
+        $('stElFsRow').style.display = '';
+        $('stElFontRow').style.display = '';
+        $('stElAlignRow').style.display = meta.align ? '' : 'none';
+        $('stElTextRow').style.display = meta.field ? '' : 'none';
+        $('stElFullBtn').style.display = meta.full ? '' : 'none';
+        $('stElFsVal').textContent = toFaDigits(Math.round(elFs(name) * 100)) + '٪';
+        try { $('stElFontSel').value = ov.font || (getStoryFontId && getStoryFontId()) || ''; } catch (e) {}
+        if (meta.field) {
+          const inp = $(meta.field);
+          $('stElText').value = inp ? inp.value : '';
+        }
+        pop.querySelectorAll('[data-align]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.align === elAlign(name, 'center'));
+        });
+        $('stElHideBtn').textContent = ov.hidden ? '👁 نمایش' : '🚫 پنهان';
+        $('stElFullBtn').textContent = elFull('photo') ? '🖼 خروج از تمام‌صفحه' : '🖼 تمام‌صفحه';
+        pop.classList.add('open');
+        syncStoryOverlay();
+        positionStoryElPop(pop, name);
+      }
+
+      function positionStoryElPop(pop, name) {
+        const r = storyElRects[name];
+        const wrap = $('stCanvasWrap');
+        if (!r || !wrap) { pop.style.left = '12px'; pop.style.top = '12px'; return; }
+        const wr = wrap.getBoundingClientRect();
+        const l = wr.left + (r.x / ST_EL_W) * wr.width;
+        const t = wr.top + (r.y / ST_EL_H) * wr.height;
+        const pw = pop.offsetWidth || 256;
+        const ph = pop.offsetHeight || 240;
+        let left = l - pw - 12;
+        if (left < 8) left = Math.min(l + (r.w / ST_EL_W) * wr.width + 12, window.innerWidth - pw - 8);
+        let top = t;
+        if (top + ph > window.innerHeight - 8) top = Math.max(8, window.innerHeight - ph - 8);
+        pop.style.left = Math.max(8, Math.min(left, window.innerWidth - pw - 8)) + 'px';
+        pop.style.top = Math.max(8, top) + 'px';
+      }
+
+      function bindStoryElPop(pop) {
+        $('stElPopClose').addEventListener('click', () => { closeStoryElPop(); });
+        pop.querySelectorAll('[data-dir]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const name = storySelElName;
+            const r = storyElRects[name];
+            if (!r) return;
+            const step = Number($('stElStep').value) || 8;
+            let x = r.x, y = r.y;
+            if (b.dataset.dir === 'up') y -= step;
+            if (b.dataset.dir === 'down') y += step;
+            if (b.dataset.dir === 'left') x -= step;
+            if (b.dataset.dir === 'right') x += step;
+            elOverrideWrite(name, {
+              x: Math.round(stClamp(x, -r.w + 40, ST_EL_W - 40)),
+              y: Math.round(stClamp(y, -r.h + 40, ST_EL_H - 40)),
+              w: r.w, h: r.h
+            });
+            renderStoryCanvas();
+            syncStoryOverlay();
+            positionStoryElPop(pop, name);
+          });
+        });
+        pop.querySelectorAll('[data-fs]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const name = storySelElName;
+            if (!name) return;
+            const v = elBumpFs(name, Number(b.dataset.fs));
+            $('stElFsVal').textContent = toFaDigits(Math.round(v * 100)) + '٪';
+            renderStoryCanvas();
+            syncStoryOverlay();
+          });
+        });
+        const fontSel = $('stElFontSel');
+        if (fontSel) {
+          fontSel.addEventListener('change', () => {
+            const name = storySelElName;
+            if (!name) return;
+            elOverrideWrite(name, { font: fontSel.value });
+            renderStoryCanvas();
+            syncStoryOverlay();
+          });
+        }
+        pop.querySelectorAll('[data-align]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const name = storySelElName;
+            if (!name) return;
+            elOverrideWrite(name, { align: b.dataset.align });
+            pop.querySelectorAll('[data-align]').forEach((x) => x.classList.toggle('active', x === b));
+            renderStoryCanvas();
+            syncStoryOverlay();
+          });
+        });
+        const ta = $('stElText');
+        ta.addEventListener('input', () => {
+          const meta = STORY_EL_META[storySelElName];
+          if (!meta || !meta.field) return;
+          const inp = $(meta.field);
+          if (!inp) return;
+          inp.value = ta.value;
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        $('stElFullBtn').addEventListener('click', () => {
+          const name = storySelElName;
+          if (name !== 'photo') return;
+          const isFull = elFull('photo');
+          elOverrideWrite('photo', isFull ? { full: false } : { full: true });
+          renderStoryCanvas();
+          syncStoryOverlay();
+          openStoryElPop(name);
+        });
+        $('stElHideBtn').addEventListener('click', () => {
+          const name = storySelElName;
+          if (!name) return;
+          const ov = elOvr(name) || {};
+          elOverrideWrite(name, { hidden: !ov.hidden });
+          renderStoryCanvas();
+          syncStoryOverlay();
+          openStoryElPop(name);
+        });
+        $('stElResetBtn').addEventListener('click', () => {
+          const name = storySelElName;
+          if (!name) return;
+          const store = storyElStoreFor(getStoryLayout());
+          delete store[name];
+          saveAllData();
+          renderStoryCanvas();
+          syncStoryOverlay();
+          openStoryElPop(name);
+        });
+      }
+
+      function resetStoryElementLayout() {
+        const lay = getStoryLayout();
+        prefs.storyElements = prefs.storyElements || {};
+        delete prefs.storyElements[lay];
+        storySelElName = null;
+        closeStoryElPop();
+        saveAllData();
+        renderStoryCanvas();
+        syncStoryOverlay();
+        showToast('چیدمان المان‌های این قالب به حالت اولیه برگشت');
+      }
+
+      function makeStoryPhotoFullscreen() {
+        const wasFull = stElFullBleed();
+        elOverrideWrite('photo', { full: !wasFull });
+        renderStoryCanvas();
+        syncStoryOverlay();
+        const btn = $('stElFullPhotoBtn');
+        if (btn) btn.textContent = (!wasFull) ? '🖼 خروج از تمام‌صفحه' : '🖼 عکس تمام‌صفحه';
+        showToast(!wasFull ? 'عکس تمام‌صفحه شد — بقیهٔ المان‌ها روی آن می‌مانند' : 'عکس به حالت عادی برگشت');
+      }
+
+      // ---- رویدادهای لایهٔ روی بوم ----
+      function bindStoryElementUI() {
+        const ov = $('stOverlay');
+        if (!ov) return;
+
+        ov.addEventListener('pointerdown', (e) => {
+          const handle = e.target.closest('.st-el');
+          if (!handle) { closeStoryElPop(); return; }
+          const name = handle.dataset.el;
+          const r = storyElRects[name];
+          if (!r) return;
+          selectStoryElement(name);
+          const rect = ov.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          storyElDrag = {
+            name: name,
+            isRz: !!e.target.closest('[data-rz]'),
+            startX: e.clientX, startY: e.clientY,
+            ox: r.x, oy: r.y, ow: r.w, oh: r.h,
+            rect: rect, moved: false
+          };
+          handle.classList.add('dragging');
+          try { ov.setPointerCapture(e.pointerId); } catch (err) {}
+          e.preventDefault();
+          e.stopPropagation();
+        });
+
+        ov.addEventListener('pointermove', (e) => {
+          const d = storyElDrag;
+          if (!d) return;
+          const dx = (e.clientX - d.startX) / d.rect.width * ST_EL_W;
+          const dy = (e.clientY - d.startY) / d.rect.height * ST_EL_H;
+          if (Math.abs(dx) > 2 || Math.abs(dy) > 2) d.moved = true;
+          const r = storyElRects[d.name];
+          if (!r) return;
+          const nat = storyElNat[d.name] || r;
+          let x = d.ox, y = d.oy, w = d.ow, h = d.oh;
+          if (d.isRz) {
+            const sx = nat.w > 0 ? (d.ow + dx) / nat.w : 1;
+            const sy = nat.h > 0 ? (d.oh + dy) / nat.h : 1;
+            const s = stClamp(Math.max(sx, sy), 0.2, 3);
+            w = Math.round(nat.w * s);
+            h = Math.round(nat.h * s);
+          } else {
+            x = Math.round(stClamp(d.ox + dx, -d.ow + 40, ST_EL_W - 40));
+            y = Math.round(stClamp(d.oy + dy, -d.oh + 40, ST_EL_H - 40));
+          }
+          elOverrideWrite(d.name, { x: x, y: y, w: w, h: h });
+          if (!storyElRaf) {
+            storyElRaf = requestAnimationFrame(() => {
+              storyElRaf = 0;
+              renderStoryCanvas();
+              syncStoryOverlay();
+            });
+          }
+          e.preventDefault();
+        });
+
+        const endDrag = (e) => {
+          const d = storyElDrag;
+          storyElDrag = null;
+          if (!d) return;
+          const node = storyElNodes[d.name];
+          if (node) node.classList.remove('dragging');
+          if (d.moved) { saveAllData(); renderStoryCanvas(); syncStoryOverlay(); }
+          else { openStoryElPop(d.name); }
+          try { ov.releasePointerCapture(e.pointerId); } catch (err) {}
+        };
+        ov.addEventListener('pointerup', endDrag);
+        ov.addEventListener('pointercancel', endDrag);
+
+        const guidesBtn = $('stGuidesBtn');
+        if (guidesBtn) {
+          guidesBtn.addEventListener('click', () => {
+            prefs.storyGuides = prefs.storyGuides === false;
+            guidesBtn.textContent = prefs.storyGuides === false ? '👁 نمایش راهنما' : '🙈 پنهان کردن راهنما';
+            saveAllData();
+            syncStoryOverlay();
+          });
+        }
+        const fullBtn = $('stElFullPhotoBtn');
+        if (fullBtn) fullBtn.addEventListener('click', makeStoryPhotoFullscreen);
+        const resetBtn = $('stElResetLayoutBtn');
+        if (resetBtn) resetBtn.addEventListener('click', resetStoryElementLayout);
+      }
