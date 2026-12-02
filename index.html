@@ -2042,6 +2042,31 @@
     (() => {
       'use strict';
 
+      // ---- Android app bridge (inactive in a normal browser) ----
+      // Blob downloads cannot be handled natively, so blobs are read here and
+      // handed to the app as base64 via AtlasNative.saveFile().
+      const NATIVE = typeof window.AtlasNative !== 'undefined' ? window.AtlasNative : null;
+      if (NATIVE) {
+        const blobs = new Map();
+        const origCreate = URL.createObjectURL.bind(URL);
+        URL.createObjectURL = (obj) => { const u = origCreate(obj); try { blobs.set(u, obj); } catch {} return u; };
+        const origClick = HTMLAnchorElement.prototype.click;
+        HTMLAnchorElement.prototype.click = function () {
+          const href = this.href || '';
+          if (this.hasAttribute('download') && href.startsWith('blob:') && blobs.has(href)) {
+            const blob = blobs.get(href);
+            const name = this.getAttribute('download') || 'file';
+            const fr = new FileReader();
+            fr.onload = () => {
+              try { NATIVE.saveFile(name, blob.type || 'application/octet-stream', String(fr.result).split(',')[1] || ''); } catch {}
+            };
+            fr.readAsDataURL(blob);
+            return;
+          }
+          return origClick.apply(this, arguments);
+        };
+      }
+
       const STORAGE_KEY = 'atlas_keep_cards_v1';
       const CUST_KEY = 'atlas_keep_customers_v1';
       const PREF_KEY = 'atlas_keep_prefs_v1';
@@ -2400,7 +2425,40 @@
             tx.objectStore(STORE_NAME).put(cfg, 'sheetConfig');
           });
         } catch {}
+        atlasPushStats();
       }
+
+      // numbers for the Android home-screen widget / reminder notification
+      function atlasPushStats() {
+        if (!NATIVE || typeof NATIVE.updateStats !== 'function') return;
+        try {
+          const active = customers.filter((c) => !['معامله شد', 'منصرف شد'].includes(c.status));
+          NATIVE.updateStats(JSON.stringify({
+            files: cards.length,
+            sale: cards.filter((c) => c.deal === 'فروش').length,
+            rent: cards.filter((c) => c.deal === 'رهن و اجاره').length,
+            customers: customers.length,
+            followup: active.filter((c) => c.status === CUST_STATUSES[0]).length,
+            active: active.length
+          }));
+        } catch {}
+      }
+
+      // Android back button: close the top-most layer; true = handled
+      window.__atlasBack = function () {
+        try {
+          if ($('matchSheet').classList.contains('open')) { closeMatch(); return true; }
+          if ($('previewSheet').classList.contains('open')) { pvCloseSheet(); return true; }
+          if ($('custModal').classList.contains('open')) { closeCustModal(); return true; }
+          const m = document.querySelector('.modal-backdrop.open');
+          if (m) {
+            document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+            if (m.classList.contains('open')) m.classList.remove('open');
+            return true;
+          }
+        } catch {}
+        return false;
+      };
 
       async function loadAllData() {
         try {
@@ -3139,9 +3197,87 @@
             if (p != null) push({ type: 'cust', ref: cu }, p);
           });
         }
-        out.s1.sort((a, b) => a.diff - b.diff);
-        out.s2.sort((a, b) => a.diff - b.diff);
+        if (side === 'card') {
+          // customers: newest registration first, undated ones last, then closest budget
+          const byNew = (a, b) => {
+            const x = custTime(a.ref), y = custTime(b.ref);
+            if (x == null && y == null) return a.diff - b.diff;
+            if (x == null) return 1;
+            if (y == null) return -1;
+            return y - x || a.diff - b.diff;
+          };
+          out.s1.sort(byNew);
+          out.s2.sort(byNew);
+        } else {
+          out.s1.sort((a, b) => a.diff - b.diff);
+          out.s2.sort((a, b) => a.diff - b.diff);
+        }
         return out;
+      }
+
+      // ---- match helpers: registration date + short SMS ----
+      const SMS_SIGN = 'مشاور کریمی';
+
+      function jalaliOfMs(ms) {
+        const now = new Date(ms);
+        const gy = now.getFullYear();
+        const gm = now.getMonth() + 1;
+        const gd = now.getDate();
+        const gdm = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+        const gy2 = gm > 2 ? gy + 1 : gy;
+        let days = 355666 + 365 * gy + Math.floor((gy2 + 3) / 4) - Math.floor((gy2 + 99) / 100) + Math.floor((gy2 + 399) / 400) + gd + gdm[gm - 1];
+        let jy = -1595 + 33 * Math.floor(days / 12053);
+        days %= 12053;
+        jy += 4 * Math.floor(days / 1461);
+        days %= 1461;
+        if (days > 365) { jy += Math.floor((days - 1) / 365); days = (days - 1) % 365; }
+        const jm = days < 186 ? 1 + Math.floor(days / 31) : 7 + Math.floor((days - 186) / 30);
+        const jd = 1 + (days < 186 ? days % 31 : (days - 186) % 30);
+        return `${jy}/${String(jm).padStart(2, '0')}/${String(jd).padStart(2, '0')}`;
+      }
+
+      // customer signup date as a Jalali string, '' when unknown
+      function custRegDate(cu) {
+        const m = toAsciiDigits(cleanText(cu && cu.registeredRaw)).match(/(\d{4})\s*\/\s*(\d{1,2})\s*\/\s*(\d{1,2})/);
+        if (m) return `${m[1]}/${m[2].padStart(2, '0')}/${m[3].padStart(2, '0')}`;
+        const t = custTime(cu);
+        return t == null ? '' : jalaliOfMs(t);
+      }
+
+      // address cut at «لاله چندم»; other areas fall back to the safe short address
+      function smsAddress(addr) {
+        const raw = cleanText(addr).replace(/[\u0654]/g, '');
+        if (!raw) return '';
+        const norm = toAsciiDigits(raw).replace(/لاله[\u200c\s]+/g, 'لاله ').replace(/\s+/g, ' ');
+        const m = norm.match(/لاله\s+(?:یکم|\d+(?:\s*و\s*\d+)?)(?:\s*(?:اصلی|غربی|شرقی))?/);
+        if (m) return toFaDigits(m[0].trim());
+        return shortenAddressForStory(addr);
+      }
+
+      // «خانه ویلایی · ۱۲۵ متر · ۲ خواب · ۱۶.۵۰۰ میلیارد ، لاله ۶ اصلی · کد ۱۰۹۹» + signature
+      function matchSmsText(c) {
+        const parts = [];
+        if (cleanText(c.type)) parts.push(cleanText(c.type));
+        if (cleanText(c.area)) parts.push(`${cleanText(c.area)} متر`);
+        const rooms = cleanText(c.rooms);
+        if (rooms && rooms !== '0') parts.push(`${rooms} خواب`);
+        if (c.deal === 'رهن و اجاره') {
+          if (cleanText(c.priceMain)) parts.push(`رهن ${cleanText(c.priceMain)}`);
+          const sub = cleanText(c.priceSub);
+          if (sub && sub !== '0' && sub !== '0 میلیون') parts.push(`اجاره ${sub}`);
+        } else if (cleanText(c.priceMain)) {
+          parts.push(cleanText(c.priceMain));
+        }
+        let line = parts.join(' · ');
+        const addr = smsAddress(c.address);
+        if (addr) line += (line ? ' ، ' : '') + addr;
+        if (cleanText(c.code)) line += ` · کد ${cleanText(c.code)}`;
+        return toFaDigits(line) + '\n' + SMS_SIGN;
+      }
+
+      function smsHref(phone, text) {
+        const num = normFaDigits(cleanText(phone)).replace(/[^\d+]/g, '');
+        return num ? `sms:${num}?body=${encodeURIComponent(text)}` : '';
       }
 
       function matchItemHtml(it, base) {
@@ -3150,22 +3286,30 @@
         const priceHtml = `<div class="mt-price"><b>${escHtml(fmtMillions(it.price))}</b><small>${escHtml(rel)}</small></div>`;
         if (it.type === 'card') {
           const c = it.ref;
-          const linked = matchState.side === 'cust' && (customers.find((x) => x.id === matchState.id) || {}).cardId === c.id;
+          const ownerCu = matchState.side === 'cust' ? customers.find((x) => x.id === matchState.id) : null;
+          const linked = !!ownerCu && ownerCu.cardId === c.id;
+          const href = ownerCu ? smsHref(ownerCu.phone, matchSmsText(c)) : '';
+          const sms = href ? `<a class="mt-btn" href="${escHtml(href)}">✉️ پیامک</a>` : '';
           return `<div class="mt-item" data-mopen="card" data-id="${escHtml(c.id)}">
             <div class="mt-main"><div class="mt-t">${c.code ? '#' + toFaDigits(cleanText(c.code)) + ' · ' : ''}${escHtml(cleanText(c.type) || 'ملک')}</div>
             <div class="mt-s">${escHtml(toFaDigits(custLinkedLabel(c)))}</div></div>
             ${priceHtml}
-            <div class="mt-act"><button type="button" class="mt-btn${linked ? ' done' : ''}" data-mlink="${escHtml(matchState.id)}|${escHtml(c.id)}">${linked ? '✓ پیوند شد' : '🔗 پیوند'}</button></div>
+            <div class="mt-act">${sms}<button type="button" class="mt-btn${linked ? ' done' : ''}" data-mlink="${escHtml(matchState.id)}|${escHtml(c.id)}">${linked ? '✓ پیوند شد' : '🔗 پیوند'}</button></div>
           </div>`;
         }
         const cu = it.ref;
         const linked = (cu.cardId || '') === matchState.id;
         const tel = cleanText(cu.phone) ? `<a class="mt-btn" href="tel:${escHtml(normFaDigits(cleanText(cu.phone)))}">📞 تماس</a>` : '';
+        const thisCard = matchState.side === 'card' ? cards.find((x) => x.id === matchState.id) : null;
+        const smsHrefV = thisCard ? smsHref(cu.phone, matchSmsText(thisCard)) : '';
+        const smsBtn = smsHrefV ? `<a class="mt-btn" href="${escHtml(smsHrefV)}">✉️ پیامک</a>` : '';
+        const reg = custRegDate(cu);
         return `<div class="mt-item" data-mopen="cust" data-id="${escHtml(cu.id)}">
           <div class="mt-main"><div class="mt-t">${escHtml(cleanText(cu.name) || 'مشتری بدون نام')}</div>
-          <div class="mt-s">${escHtml(cleanText(cu.kind))}${cu.area ? ' · ' + escHtml(cu.area) : ''}</div></div>
+          <div class="mt-s">${escHtml(cleanText(cu.kind))}${cu.area ? ' · ' + escHtml(cu.area) : ''}</div>
+          <div class="mt-s">${reg ? 'ثبت: ' + escHtml(toFaDigits(reg)) : 'تاریخ ثبت ندارد'}</div></div>
           ${priceHtml}
-          <div class="mt-act">${tel}<button type="button" class="mt-btn${linked ? ' done' : ''}" data-mlink="${escHtml(cu.id)}|${escHtml(matchState.id)}">${linked ? '✓ پیوند شد' : '🔗 پیوند'}</button></div>
+          <div class="mt-act">${tel}${smsBtn}<button type="button" class="mt-btn${linked ? ' done' : ''}" data-mlink="${escHtml(cu.id)}|${escHtml(matchState.id)}">${linked ? '✓ پیوند شد' : '🔗 پیوند'}</button></div>
         </div>`;
       }
 
@@ -9697,7 +9841,10 @@
         registerSW();
 
         const qs = new URLSearchParams(window.location.search);
+        atlasPushStats();
         if (qs.get('new') === '1') openCardModal(null);
+        else if (qs.get('newcust') === '1') openCustModal(null);
+        else if (qs.get('search') === '1') { try { $('searchInput').focus(); } catch {} }
         else if (qs.get('import') === '1') openImportModal();
 
         if (prefs.sheetSyncUrl && prefs.sheetAutoPull !== false && navigator.onLine) {
