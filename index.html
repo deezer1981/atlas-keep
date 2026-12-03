@@ -1317,6 +1317,9 @@
     #stEditBar.st-on { border-color: var(--accent); }
 
     .st-acc.open > .st-acc-body { display: flex; flex-direction: column; gap: 7px; }
+    /* v59: همهٔ جعبه‌های بخشِ استودیو = منوی کشویی (در هر لحظه فقط یک منو باز است) */
+    .st-section-box.st-acc > .st-acc-head { white-space: normal; flex-wrap: wrap; row-gap: 4px; }
+    .st-section-box.st-acc > .st-acc-head:hover { border-color: var(--accent); }
     .st-spec-pill {
       padding: 5px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
       border: 1.5px solid var(--border); background: var(--surface); color: var(--text-2);
@@ -2133,6 +2136,11 @@
         <!-- میان‌برِ دسترسی به منوهای کشویی -->
         <div class="st-panel-nav" id="stAccNav">
           <span class="st-row-label">منوی کشویی:</span>
+          <button type="button" class="st-mini-pill" data-acc-jump="elements">✋ المان‌ها</button>
+          <button type="button" class="st-mini-pill" data-acc-jump="style">🎨 قالب و فونت</button>
+          <button type="button" class="st-mini-pill" data-acc-jump="video">🎬 ویدیو</button>
+          <button type="button" class="st-mini-pill" data-acc-jump="photos">🖼 عکس‌ها</button>
+          <button type="button" class="st-mini-pill" data-acc-jump="music">🎵 موزیک</button>
           <button type="button" class="st-mini-pill" data-acc-jump="texts">📝 متن</button>
           <button type="button" class="st-mini-pill" data-acc-jump="price">💰 قیمت</button>
           <button type="button" class="st-mini-pill" data-acc-jump="specs">📐 مشخصات</button>
@@ -2141,10 +2149,12 @@
         </div>
 
         <!-- Element Editor (drag & drop on every block of the template) -->
-        <div class="st-section-box" id="stEditBar">
-          <div class="st-section-head">
+        <div class="st-section-box st-acc" id="stEditBar">
+          <div class="st-section-head st-acc-head" data-acc="elements">
             <span>✋ جابه‌جایی المان‌های استوری</span>
+            <span class="st-acc-chev">◀</span>
           </div>
+          <div class="st-acc-body">
           <div class="st-hscroll">
             <button type="button" id="stGuidesBtn" class="st-mini-pill">🙈 پنهان کردن راهنما</button>
             <button type="button" id="stElFullPhotoBtn" class="st-mini-pill">🖼 عکس تمام‌صفحه</button>
@@ -2161,17 +2171,20 @@
             <br>المان‌های تزئینیِ پس‌زمینه (دایره‌ها، هاله و کادرها) هم از فهرستِ بالا قابلِ انتخاب و جابه‌جایی هستند.
             <br>میان‌برها: کلیدهای جهت = جابه‌جاییِ المانِ انتخاب‌شده · Ctrl+Z = بازگشت · Ctrl+Shift+Z = بازگشتِ به‌جلو · Esc = لغوِ انتخاب.
           </div>
+          </div>
         </div>
 
         <!-- Compact Swipeable Template, Palette & Font Controls -->
-        <div class="st-section-box">
-          <div class="st-section-head">
+        <div class="st-section-box st-acc">
+          <div class="st-section-head st-acc-head" data-acc="style">
             <span>🎨 قالب، تم و فونت استوری</span>
             <label style="display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;cursor:pointer;color:var(--text-2);">
               <input id="stApplyAppFontCheck" type="checkbox" style="width:14px;height:14px;accent-color:var(--accent);" />
               <span>فونت روی برنامه هم اعمال شود</span>
             </label>
+            <span class="st-acc-chev">◀</span>
           </div>
+          <div class="st-acc-body">
           <div class="st-hscroll">
             <span class="st-row-label">قالب:</span>
             <button type="button" class="slayout-btn" data-slayout="luxury">🏛 کلاسیک لوکس</button>
@@ -2218,14 +2231,17 @@
             <button type="button" class="st-mini-pill" data-sfont="rubik" style="font-family:'Rubik','Vazirmatn',sans-serif;font-size:12.5px;">روبیک <span style="opacity:0.65;font-size:10px;">(هندسی)</span></button>
             <button type="button" class="st-mini-pill" data-sfont="amiri" style="font-family:'Amiri','Vazirmatn',sans-serif;font-size:13px;">امیری <span style="opacity:0.65;font-size:10px;">(نسخ)</span></button>
           </div>
+          </div>
         </div>
 
         <!-- Animation Controls (8-18s Video Story or Static Card+Music) -->
-        <div class="st-section-box">
-          <div class="st-section-head">
+        <div class="st-section-box st-acc">
+          <div class="st-section-head st-acc-head" data-acc="video">
             <span>🎬 حالت و مدت استوری ویدیویی</span>
             <button type="button" id="stPlayBtn" class="btn btn-sm" style="padding:4px 10px;font-size:11.5px;">▶️ پخش پیش‌نمایش</button>
+            <span class="st-acc-chev">◀</span>
           </div>
+          <div class="st-acc-body">
           <div class="st-hscroll">
             <span class="st-row-label">حالت:</span>
             <button type="button" class="st-mini-pill" data-sanim="cinematic">🎞 سینمایی نرم</button>
@@ -2240,25 +2256,31 @@
             <button type="button" class="st-mini-pill" data-sdur="15">۱۵ ثانیه</button>
             <button type="button" class="st-mini-pill" data-sdur="18">۱۸ ثانیه</button>
           </div>
+          </div>
         </div>
 
         <!-- Photos Box (up to 3) -->
-        <div class="st-section-box">
-          <div class="st-section-head">
+        <div class="st-section-box st-acc">
+          <div class="st-section-head st-acc-head" data-acc="photos">
             <span>🖼 عکس‌های استوری (۱ تا ۳ عکس)</span>
             <label class="btn btn-sm" for="stPhotoInput" style="padding:4px 10px;font-size:11.5px;">➕ افزودن عکس</label>
             <input id="stPhotoInput" type="file" accept="image/*" multiple class="hidden" />
+            <span class="st-acc-chev">◀</span>
           </div>
-          <div id="stThumbsRow" class="st-thumbs hidden"></div>
+          <div class="st-acc-body">
+            <div id="stThumbsRow" class="st-thumbs hidden"></div>
+          </div>
         </div>
 
         <!-- Music Picker & Trim Box -->
-        <div class="st-section-box">
-          <div class="st-section-head">
+        <div class="st-section-box st-acc">
+          <div class="st-section-head st-acc-head" data-acc="music">
             <span>🎵 موزیک پس‌زمینه (از گوشی)</span>
             <label class="btn btn-sm" for="stAudioInput" style="padding:4px 10px;font-size:11.5px;">🎧 انتخاب آهنگ</label>
             <input id="stAudioInput" type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac" class="hidden" />
+            <span class="st-acc-chev">◀</span>
           </div>
+          <div class="st-acc-body">
           <div id="stAudioEmptyHint" style="font-size:11.5px;color:var(--text-2);line-height:1.55;">
             آهنگ دلخواه (MP3، M4A، WAV...) را از گوشی انتخاب کنید تا روی استوری ثابت یا ویدیویی قرار بگیرد.
           </div>
@@ -2288,6 +2310,7 @@
                 <span>محو نرم شروع/پایان</span>
               </label>
             </div>
+          </div>
           </div>
         </div>
 
@@ -6994,7 +7017,9 @@
           });
         };
         document.querySelectorAll('#storyModal .st-acc-head').forEach((head) => {
-          head.addEventListener('click', () => {
+          head.addEventListener('click', (e) => {
+            // v59: کلیک روی دکمه/لیبل/ورودیِ داخلِ سربرگ، منو را باز و بسته نمی‌کند
+            if (e && e.target && e.target.closest && e.target.closest('button, label, input, a, select, textarea')) return;
             const box = head.parentElement;
             const willOpen = !box.classList.contains('open');
             document.querySelectorAll('#storyModal .st-acc').forEach((b) => b.classList.remove('open'));
