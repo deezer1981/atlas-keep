@@ -2167,12 +2167,6 @@
             <button type="button" id="stSafeAreaBtn" class="st-mini-pill">📐 ناحیهٔ امن</button>
           </div>
           <div class="st-hscroll" id="stDecoRow"></div>
-          <div style="font-size:11px;color:var(--text-3);margin-top:6px;line-height:1.7;">
-            روی هر بخشِ استوری (عکس، تیتر، آدرس، قیمت، مشخصات، نکته، توضیحات، تماس…) بگیرید و بکشید.
-            با یک ضربه روی آن، پاپ‌آپ تنظیم (چهار جهت، اندازهٔ فونت، متن و چینش) باز می‌شود.
-            <br>المان‌های تزئینیِ پس‌زمینه (دایره‌ها، هاله و کادرها) هم از فهرستِ بالا قابلِ انتخاب و جابه‌جایی هستند.
-            <br>میان‌برها: کلیدهای جهت = جابه‌جاییِ المانِ انتخاب‌شده · Ctrl+Z = بازگشت · Ctrl+Shift+Z = بازگشتِ به‌جلو · Esc = لغوِ انتخاب.
-          </div>
           </div>
         </div>
 
@@ -2277,20 +2271,22 @@
         <!-- Photo Effect Box (v60) -->
         <div class="st-section-box st-acc" id="stPhotoFxBox">
           <div class="st-section-head st-acc-head" data-acc="photofx">
-            <span>✨ افکت عکس (پنهان‌سازی جزئیات)</span>
+            <span>✨ افکت عکس</span>
           </div>
           <div class="st-acc-body">
             <div class="st-hscroll" id="stPhotoFxRow">
               <span class="st-row-label">افکت:</span>
               <button type="button" class="st-mini-pill" data-sphoto-fx="none">🚫 بدون</button>
-              <button type="button" class="st-mini-pill" data-sphoto-fx="blur-light">🌫 تار سبک</button>
-              <button type="button" class="st-mini-pill" data-sphoto-fx="blur-med">🌁 تار متوسط</button>
-              <button type="button" class="st-mini-pill" data-sphoto-fx="blur-heavy">⬛ تار سنگین</button>
+              <button type="button" class="st-mini-pill" data-sphoto-fx="blur">🌫 تار</button>
               <button type="button" class="st-mini-pill" data-sphoto-fx="pixel">🔲 پیکسلی</button>
+              <button type="button" class="st-mini-pill" data-sphoto-fx="noise">📺 نویز</button>
+              <button type="button" class="st-mini-pill" data-sphoto-fx="dim">🌑 تیره</button>
+              <button type="button" class="st-mini-pill" data-sphoto-fx="gray">⚫ سیاه‌وسفید</button>
             </div>
-            <div style="font-size:11px;color:var(--text-3);line-height:1.7;">
-              افکت روی عکس‌های استوری اعمال می‌شود تا فایل از روی عکس لو نرود (برج، تابلو، منظره یا شمارهٔ فایل دیده نشود).
-              پیش‌نمایش، خروجی PNG و ویدیو همه یکسان افکت می‌گیرند؛ بندانگشتی‌های بالا شارپ می‌مانند.
+            <div style="display:flex;align-items:center;gap:8px;padding:0 2px;">
+              <span class="st-row-label" style="white-space:nowrap;">درجه:</span>
+              <input id="stPhotoFxRange" type="range" class="st-range" min="1" max="10" step="1" value="5" style="flex:1;min-width:110px;" />
+              <span id="stPhotoFxLevelVal" class="ltr-num" style="font-weight:800;min-width:22px;text-align:center;font-size:12px;">۵</span>
             </div>
           </div>
         </div>
@@ -2304,9 +2300,7 @@
             <span class="st-acc-chev">◀</span>
           </div>
           <div class="st-acc-body">
-          <div id="stAudioEmptyHint" style="font-size:11.5px;color:var(--text-2);line-height:1.55;">
-            آهنگ دلخواه (MP3، M4A، WAV...) را از گوشی انتخاب کنید تا روی استوری ثابت یا ویدیویی قرار بگیرد.
-          </div>
+          <div id="stAudioEmptyHint" style="font-size:11.5px;color:var(--text-2);line-height:1.55;"></div>
           <div id="stAudioControls" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
             <div class="st-audio-track">
               <span id="stAudioName" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;"></span>
@@ -2585,6 +2579,7 @@
         storyLayout: 'luxury',
         storyTheme: 'gold',
         storyPhotoFx: 'none',
+        storyPhotoFxLevel: 5,
         storyFont: 'vazirmatn',
         applyFontToApp: false,
         storyAnim: 'cinematic',
@@ -7008,6 +7003,19 @@
             reprocessStoryPhotos();
           });
         });
+        // v61: اسلایدرِ «درجه» — با debounce معقول دوباره پخته می‌شود
+        const stFxRange = $('stPhotoFxRange');
+        if (stFxRange) {
+          let stFxTimer = null;
+          stFxRange.addEventListener('input', () => {
+            prefs.storyPhotoFxLevel = Number(stFxRange.value) || 5;
+            const fxVal = $('stPhotoFxLevelVal');
+            if (fxVal) fxVal.textContent = toFaDigits(stFxRange.value);
+            clearTimeout(stFxTimer);
+            stFxTimer = setTimeout(() => { reprocessStoryPhotos(); }, 90);
+          });
+          stFxRange.addEventListener('change', () => { saveAllData(); });
+        }
         document.querySelectorAll('[data-sfont]').forEach((btn) => {
           btn.addEventListener('click', async () => {
             prefs.storyFont = btn.dataset.sfont;
@@ -8136,9 +8144,18 @@
         document.querySelectorAll('[data-sfont]').forEach((b) => {
           b.classList.toggle('active', b.dataset.sfont === curFont);
         });
+        const fxSt = storyPhotoFxState();
         document.querySelectorAll('[data-sphoto-fx]').forEach((b) => {
-          b.classList.toggle('active', b.dataset.sphotoFx === storyPhotoFxId());
+          b.classList.toggle('active', b.dataset.sphotoFx === fxSt.id);
         });
+        const fxRange = $('stPhotoFxRange');
+        if (fxRange) {
+          fxRange.value = String(fxSt.level);
+          fxRange.disabled = fxSt.id === 'none';
+          fxRange.style.opacity = fxSt.id === 'none' ? '0.45' : '1';
+          const fxVal = $('stPhotoFxLevelVal');
+          if (fxVal) fxVal.textContent = toFaDigits(fxSt.level);
+        }
         const appFontChk = $('stApplyAppFontCheck');
         if (appFontChk) appFontChk.checked = !!prefs.applyFontToApp;
         document.querySelectorAll('[data-sanim]').forEach((b) => {
@@ -8203,30 +8220,36 @@
             <img src="${escHtml(p.url)}" alt="" />
             <button type="button" class="st-thumb-del" data-del-photo="${i}" title="حذف">×</button>
           </div>
-        `).join('') + (storyPhotos.length > 1 ? '<span style="font-size:10.5px;color:var(--text-3);">برای تغییر عکس اصلی روی عکس بزنید</span>' : '');
+        `).join('');
       }
 
-      // ---- v60: افکتِ عکس استوری (تار/پیکسلی) تا فایل از روی عکس لو نرود ----
+      // ---- v61: افکتِ عکس استوری با «درجه» (۱ تا ۱۰) تا فایل از روی عکس لو نرود ----
       // افکت روی خودِ بومِ عکس پخته می‌شود؛ بنابراین پیش‌نمایش، PNG و ویدیو
-      // (که همه از یک مسیر رندر می‌آیند) یکسانِ یکسان افکت می‌گیرند.
-      const STORY_PHOTO_FX = {
-        'none': null,
-        'blur-light': { type: 'blur', r: 5 },
-        'blur-med': { type: 'blur', r: 12 },
-        'blur-heavy': { type: 'blur', r: 24 },
-        'pixel': { type: 'pixel', blocks: 30 }
-      };
+      // (که همه از یک مسیر رندر می‌آیند) یکسان افکت می‌گیرند.
+      const STORY_PHOTO_FX_IDS = { none: 1, blur: 1, pixel: 1, noise: 1, dim: 1, gray: 1 };
 
-      function storyPhotoFxId() {
-        const id = prefs.storyPhotoFx;
-        return (typeof id === 'string' && Object.prototype.hasOwnProperty.call(STORY_PHOTO_FX, id)) ? id : 'none';
+      function storyPhotoFxState() {
+        let id = prefs.storyPhotoFx;
+        let lvl = Math.round(Number(prefs.storyPhotoFxLevel));
+        if (!Number.isFinite(lvl)) lvl = 5;
+        lvl = Math.min(10, Math.max(1, lvl));
+        // سازگاری با کلیدهای قدیمی v60
+        if (id === 'blur-light') { id = 'blur'; lvl = 3; }
+        else if (id === 'blur-med') { id = 'blur'; lvl = 6; }
+        else if (id === 'blur-heavy') { id = 'blur'; lvl = 9; }
+        if (!STORY_PHOTO_FX_IDS[id]) id = 'none';
+        if (id !== prefs.storyPhotoFx || lvl !== Number(prefs.storyPhotoFxLevel)) {
+          prefs.storyPhotoFx = id;
+          prefs.storyPhotoFxLevel = lvl;
+        }
+        return { id: id, level: lvl };
       }
 
       function processStoryPhoto(p) {
         if (!p) return;
         const orig = p.orig || p.img;
         p.orig = orig;
-        const fx = STORY_PHOTO_FX[storyPhotoFxId()];
+        const st = storyPhotoFxState();
         const natW = orig.naturalWidth || orig.width || 0;
         const natH = orig.naturalHeight || orig.height || 0;
         if (!natW || !natH) return;
@@ -8237,19 +8260,19 @@
         cv.width = w; cv.height = h;
         const cx = cv.getContext('2d');
         if (!cx) return;
-        if (!fx) { cx.drawImage(orig, 0, 0, w, h); p.img = cv; return; }
-        if (fx.type === 'blur') {
+        if (st.id === 'blur') {
+          const r = 1.5 + st.level * 2.2;
           let supported = false;
           try { cx.filter = 'blur(1px)'; supported = (cx.filter === 'blur(1px)'); cx.filter = 'none'; } catch (e) { supported = false; }
           if (supported) {
             // کشیدن با سرریز (pad) تا لبه‌های تار شده شفاف/کم‌رنگ نشوند
-            const pad = Math.ceil(fx.r * 2.5);
-            cx.filter = 'blur(' + fx.r + 'px)';
+            const pad = Math.ceil(r * 2.5);
+            cx.filter = 'blur(' + r.toFixed(1) + 'px)';
             cx.drawImage(orig, -pad, -pad, w + pad * 2, h + pad * 2);
             cx.filter = 'none';
           } else {
             // fallback مرورگرهای بدون ctx.filter: کوچک‌کردن و بزرگ‌کردن (تاری نرم)
-            const div = Math.max(2, Math.round(fx.r / 2 + 2));
+            const div = Math.max(2, Math.round(r / 2 + 2));
             const fw = Math.max(2, Math.round(w / div));
             const fh = Math.max(2, Math.round(h / div));
             const tmp = document.createElement('canvas');
@@ -8257,9 +8280,10 @@
             tmp.getContext('2d').drawImage(orig, 0, 0, fw, fh);
             cx.drawImage(tmp, 0, 0, fw, fh, 0, 0, w, h);
           }
-        } else if (fx.type === 'pixel') {
-          const sw = Math.max(2, Math.round(w / fx.blocks));
-          const sh = Math.max(2, Math.round(h / fx.blocks));
+        } else if (st.id === 'pixel') {
+          const n = 4 + st.level * 4; // تعداد بلوک در امتداد عرض
+          const sw = Math.max(2, Math.round(w / n));
+          const sh = Math.max(2, Math.round(sw * h / w));
           const tmp = document.createElement('canvas');
           tmp.width = sw; tmp.height = sh;
           const tcx = tmp.getContext('2d');
@@ -8268,6 +8292,42 @@
           cx.imageSmoothingEnabled = false;
           cx.drawImage(tmp, 0, 0, sw, sh, 0, 0, w, h);
           cx.imageSmoothingEnabled = true;
+        } else {
+          cx.drawImage(orig, 0, 0, w, h);
+          if (st.id === 'noise') {
+            const tile = document.createElement('canvas');
+            tile.width = 256; tile.height = 256;
+            const tctx = tile.getContext('2d');
+            const idata = tctx.createImageData(256, 256);
+            for (let k = 0; k < idata.data.length; k += 4) {
+              const v = (Math.random() * 255) | 0;
+              idata.data[k] = v; idata.data[k + 1] = v; idata.data[k + 2] = v; idata.data[k + 3] = 255;
+            }
+            tctx.putImageData(idata, 0, 0);
+            const pat = cx.createPattern(tile, 'repeat');
+            if (pat) {
+              cx.globalAlpha = 0.15 + st.level * 0.055;
+              cx.fillStyle = pat;
+              cx.fillRect(0, 0, w, h);
+              cx.globalAlpha = 1;
+            }
+          } else if (st.id === 'dim') {
+            cx.fillStyle = 'rgba(0,0,0,' + (0.08 + st.level * 0.067).toFixed(3) + ')';
+            cx.fillRect(0, 0, w, h);
+          } else if (st.id === 'gray') {
+            const t = st.level / 10;
+            try {
+              const idata = cx.getImageData(0, 0, w, h);
+              const d = idata.data;
+              for (let k = 0; k < d.length; k += 4) {
+                const lum = 0.299 * d[k] + 0.587 * d[k + 1] + 0.114 * d[k + 2];
+                d[k] += (lum - d[k]) * t;
+                d[k + 1] += (lum - d[k + 1]) * t;
+                d[k + 2] += (lum - d[k + 2]) * t;
+              }
+              cx.putImageData(idata, 0, 0);
+            } catch (e) { /* عکس آلوده (tainted)؛ عکس بدون تغییر می‌ماند */ }
+          }
         }
         p.img = cv;
       }
