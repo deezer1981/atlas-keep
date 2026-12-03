@@ -1,0 +1,22 @@
+    /* --- ردیف‌های افقی: کشیدن با ماوس روی دسکتاپ + محوِ لبه‌ها --- */
+    @media (hover: hover) and (pointer: fine) {
+      .st-hscroll.hscroll-over, .chip-row.hscroll-over { cursor: grab; }
+      .st-hscroll.hdrag, .chip-row.hdrag { cursor: grabbing; user-select: none; }
+    }
+    .st-hscroll.hscroll-more-right, .chip-row.hscroll-more-right {
+      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
+      mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
+    }
+    .st-hscroll.hscroll-more-left, .chip-row.hscroll-more-left {
+      -webkit-mask-image: linear-gradient(to right, transparent 0, #000 28px);
+      mask-image: linear-gradient(to right, transparent 0, #000 28px);
+    }
+    .st-hscroll.hscroll-more-left.hscroll-more-right, .chip-row.hscroll-more-left.hscroll-more-right {
+      -webkit-mask-image: linear-gradient(to right, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
+      mask-image: linear-gradient(to right, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
+    }
+    /* روی صفحه‌های لمسی نوارِ اسکرولِ باریک مزاحم نیست */
+    @media (hover: none) and (pointer: coarse) {
+      .st-hscroll, .chip-row { scrollbar-width: none; }
+      .st-hscroll::-webkit-scrollbar, .chip-row::-webkit-scrollbar { display: none; }
+    }
