@@ -1398,6 +1398,158 @@
         }
         ensureStoryFsBtn();
         bindStoryFsAuto();
+        bindStoryStudioLayout();
+      }
+
+      // ---------------------------------------------------------------------
+      //  چیدمانِ استودیو روی دسکتاپ
+      //  • ستونِ «پیش‌نمایشِ بزرگ» کنارِ ستونِ «منو و تغییرات»
+      //  • جداکنندهٔ کشیدنی برای تغییرِ عرضِ منو (کشیدن به کنار)
+      //  • دکمهٔ پنهان/نمایان کردنِ منو + دوبار کلیک روی جداکننده
+      //  • نوارِ میان‌بر برای دسترسیِ سریع به منوهای کشویی
+      // ---------------------------------------------------------------------
+      const ST_PANEL_MIN = 340;
+      const ST_PANEL_MAX = 1000;
+      function stStudioDesktop() {
+        return !!(window.matchMedia && window.matchMedia('(min-width: 1024px)').matches);
+      }
+      function stPanelWidth() {
+        const w = Number(prefs.storyPanelW);
+        return (Number.isFinite(w) && w >= ST_PANEL_MIN && w <= ST_PANEL_MAX) ? Math.round(w) : 520;
+      }
+      function stPanelSetWidth(px, persist) {
+        const body = $('stModalBody');
+        if (!body) return;
+        const w = Math.max(ST_PANEL_MIN, Math.min(ST_PANEL_MAX, Math.round(px || 0)));
+        body.style.setProperty('--st-panel-w', w + 'px');
+        if (persist) { prefs.storyPanelW = w; saveAllData(); }
+      }
+      function stPanelIsHidden() {
+        const body = $('stModalBody');
+        return !!(body && body.classList.contains('panel-hidden'));
+      }
+      // اندازهٔ پیش‌نمایش را دقیقاً با فضایِ واقعیِ ستون هماهنگ می‌کند
+      // (به‌جای حدسِ ثابت با vh) تا هیچ‌چیز بریده نشود.
+      function stStudioFitCanvas() {
+        const card = document.querySelector('#storyModal .modal-card');
+        const body = $('stModalBody');
+        const wrap = $('stPreviewWrap');
+        if (!card || !body || !wrap) return;
+        const zoomed = wrap.classList.contains('zoomed');
+        const head = card.querySelector('.modal-head');
+        const foot = card.querySelector('.modal-foot');
+        const tip = wrap.querySelector('.st-preview-tip');
+        const bcs = getComputedStyle(body);
+        let avail = card.getBoundingClientRect().height
+          - (head ? head.getBoundingClientRect().height : 0)
+          - (foot ? foot.getBoundingClientRect().height : 0)
+          - (parseFloat(bcs.paddingTop) || 0) - (parseFloat(bcs.paddingBottom) || 0);
+        if (!stStudioDesktop()) {
+          body.style.removeProperty('--st-canvas-max');
+          return;
+        }
+        // پدینگِ ستونِ پیش‌نمایش + راهنمای زیرِ بوم + فاصله
+        avail -= 24 + (zoomed ? 0 : ((tip ? tip.getBoundingClientRect().height : 0) + 6));
+        const px = Math.max(240, Math.floor(avail));
+        body.style.setProperty('--st-canvas-max', px + 'px');
+      }
+      function stPanelApplyState() {
+        const body = $('stModalBody');
+        if (!body) return;
+        const hidden = !!prefs.storyPanelHidden;
+        body.classList.toggle('panel-hidden', hidden);
+        const btn = $('stPanelToggleBtn');
+        if (btn) btn.textContent = hidden ? 'نمایش منو' : 'پنهان کردن منو';
+      }
+      function stPanelToggle(force) {
+        const body = $('stModalBody');
+        if (!body) return;
+        const hidden = (force === undefined) ? !stPanelIsHidden() : !!force;
+        body.classList.toggle('panel-hidden', hidden);
+        prefs.storyPanelHidden = hidden;
+        saveAllData();
+        const btn = $('stPanelToggleBtn');
+        if (btn) btn.textContent = hidden ? 'نمایش منو' : 'پنهان کردن منو';
+        // دستگیره‌های روی بوم باید دوباره جا بیفتند
+        setTimeout(() => { stStudioFitCanvas(); syncStoryOverlay(); }, 40);
+      }
+      function bindStoryStudioLayout() {
+        const body = $('stModalBody'), sp = $('stSplitter'), panel = $('stPanel');
+        if (!body || !sp || !panel) return;
+        // عرضِ ذخیره‌شده را برگردان
+        stPanelSetWidth(stPanelWidth(), false);
+        stPanelApplyState();
+
+        let dragging = false, startX = 0, startW = 0, sign = 1;
+        sp.addEventListener('pointerdown', (e) => {
+          if (!stStudioDesktop()) return;
+          const pr = panel.getBoundingClientRect();
+          const br = body.getBoundingClientRect();
+          if (!pr.width) return;
+          dragging = true;
+          startX = e.clientX;
+          startW = pr.width;
+          // اگر منو در سمتِ چپ باشد، کشیدن به راست آن را پهن‌تر می‌کند
+          sign = (pr.left < br.left + br.width / 2) ? 1 : -1;
+          sp.classList.add('active');
+          document.body.classList.add('st-splitting');
+          try { sp.setPointerCapture(e.pointerId); } catch (err) {}
+          e.preventDefault();
+        });
+        sp.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          stPanelSetWidth(startW + sign * (e.clientX - startX), false);
+        });
+        const stop = (e) => {
+          if (!dragging) return;
+          dragging = false;
+          sp.classList.remove('active');
+          document.body.classList.remove('st-splitting');
+          try { sp.releasePointerCapture(e.pointerId); } catch (err) {}
+          const w = Math.round(panel.getBoundingClientRect().width);
+          if (w > 0) stPanelSetWidth(w, true);
+          stStudioFitCanvas();
+          syncStoryOverlay();
+        };
+        sp.addEventListener('pointerup', stop);
+        sp.addEventListener('pointercancel', stop);
+        sp.addEventListener('dblclick', () => stPanelToggle());
+        const tog = $('stPanelToggleBtn');
+        if (tog) tog.addEventListener('click', () => stPanelToggle());
+        // میان‌برِ دسترسی به منوهای کشویی
+        document.querySelectorAll('#storyModal [data-acc-jump]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const name = b.dataset.accJump;
+            const head = document.querySelector('#storyModal .st-acc-head[data-acc="' + name + '"]');
+            if (!head) return;
+            const box = head.parentElement;
+            document.querySelectorAll('#storyModal .st-acc').forEach((x) => x.classList.remove('open'));
+            box.classList.add('open');
+            try { head.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+            catch (err) { head.scrollIntoView(); }
+          });
+        });
+        // اگر پنجره کوچک شد، منو به حالتِ تک‌ستونی برگردد (عرضِ ذخیره‌شده حفظ می‌شود)
+        try {
+          const mq = window.matchMedia('(min-width: 1024px)');
+          const onChange = () => {
+            if (stStudioDesktop()) { stPanelSetWidth(stPanelWidth(), false); }
+            stStudioFitCanvas();
+            syncStoryOverlay();
+          };
+          if (mq.addEventListener) mq.addEventListener('change', onChange);
+          else if (mq.addListener) mq.addListener(onChange);
+        } catch (err) {}
+        // اندازهٔ پیش‌نمایش همیشه با فضایِ واقعی هماهنگ بماند
+        try {
+          const stage = $('stStage');
+          if (stage && window.ResizeObserver) {
+            const ro = new ResizeObserver(() => stStudioFitCanvas());
+            ro.observe(stage);
+          }
+        } catch (err) {}
+        window.addEventListener('resize', () => { stStudioFitCanvas(); syncStoryOverlay(); });
+        stStudioFitCanvas();
       }
 
       // ---------------------------------------------------------------------

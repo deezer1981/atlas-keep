@@ -1125,6 +1125,92 @@
       background: rgba(139,92,246,0.07); box-shadow: 0 0 0 2px rgba(139,92,246,0.28);
     }
     .st-el.deco.sel .st-el-tag { background: var(--accent); color: #111827; }
+
+    /* ============ استودیوی استوری: چیدمانِ دسکتاپ (پیش‌نمایشِ بزرگ کنارِ منو) ============ */
+    .st-body { --st-panel-w: 520px; }
+    .st-stage {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 6px; min-width: 0;
+    }
+    .st-panel {
+      display: flex; flex-direction: column; gap: 11px; min-width: 0;
+    }
+    .st-splitter { display: none; }
+    .st-preview-tip { font-size: 10.5px; color: var(--text-3); text-align: center; }
+    .st-panel-nav {
+      display: flex; align-items: center; gap: 6px;
+      overflow-x: auto; overflow-y: hidden; flex-wrap: nowrap;
+      scrollbar-width: none; -webkit-overflow-scrolling: touch; padding: 2px 1px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 13px; padding: 7px 9px;
+    }
+    .st-panel-nav::-webkit-scrollbar { display: none; }
+    .st-panel-nav > * { flex-shrink: 0; }
+    .st-head-btn {
+      border: 1.5px solid var(--border); background: var(--surface); color: var(--text-2);
+      font-size: 11.5px; font-weight: 700; cursor: pointer;
+      border-radius: 999px; padding: 5px 11px; white-space: nowrap;
+      display: none;
+    }
+    .st-head-btn:hover { border-color: var(--accent); color: var(--accent); }
+    body.st-splitting { cursor: col-resize; user-select: none; }
+    body.st-splitting * { cursor: col-resize !important; }
+
+    @media (min-width: 1024px) {
+      #storyModal .modal-card {
+        max-width: min(1600px, 97vw);
+        height: 92vh;
+      }
+      #storyModal .modal-body.st-body {
+        flex-direction: row;
+        align-items: stretch;
+        gap: 0;
+        overflow: hidden;
+        padding: 0;
+      }
+      #storyModal .st-stage {
+        flex: 1 1 auto;
+        min-width: 0;
+        padding: 12px 14px;
+        background: var(--surface-2);
+        border-inline-start: 1px solid var(--border);
+      }
+      #storyModal .st-panel {
+        flex: 0 0 var(--st-panel-w);
+        width: var(--st-panel-w);
+        max-width: 70vw;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 12px;
+        gap: 10px;
+      }
+      #storyModal .st-splitter {
+        display: block;
+        flex: 0 0 9px;
+        position: relative;
+        cursor: col-resize;
+        touch-action: none;
+        background: transparent;
+      }
+      #storyModal .st-splitter::after {
+        content: ''; position: absolute; top: 0; bottom: 0; inset-inline-start: 4px;
+        width: 2px; background: var(--border); transition: background .15s;
+      }
+      #storyModal .st-splitter:hover::after,
+      #storyModal .st-splitter.active::after { background: var(--accent); width: 3px; }
+      #storyModal .story-preview-wrap {
+        background: transparent; border: none; padding: 0;
+        width: 100%; height: 100%; gap: 4px;
+      }
+      #storyModal .story-canvas { max-height: var(--st-canvas-max, calc(92vh - 162px)); }
+      #storyModal .story-preview-wrap.zoomed .st-preview-tip { display: none; }
+      .st-head-btn { display: inline-flex; align-items: center; }
+      /* منوی پنهان‌شده: کلِ عرض به پیش‌نمایش می‌رسد */
+      #storyModal .st-body.panel-hidden .st-panel {
+        flex-basis: 0; width: 0; padding: 0; overflow: hidden;
+      }
+      #storyModal .st-body.panel-hidden .st-splitter::after { background: var(--accent); }
+    }
     .st-el.sel { border-style: solid; border-color: var(--accent); background: rgba(245,158,11,0.14); box-shadow: 0 0 0 2px rgba(245,158,11,0.30); }
     .st-el.dragging { cursor: grabbing; }
     .st-el-tag {
@@ -1986,17 +2072,39 @@
     <div class="modal-card">
       <div class="modal-head">
         <span class="modal-title">استودیو ساخت استوری (بدون اطلاعات مالک)</span>
-        <button id="stCloseBtn" class="icon-btn" title="بستن">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>
-        </button>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button type="button" id="stPanelToggleBtn" class="st-head-btn" title="پنهان/نمایان کردنِ ستونِ منو (در دسکتاپ)">پنهان کردن منو</button>
+          <button id="stCloseBtn" class="icon-btn" title="بستن">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
       </div>
-      <div class="modal-body">
-        <div class="story-preview-wrap" id="stPreviewWrap" title="برای بزرگ‌نمایی کلیک کنید">
-          <div class="st-canvas-wrap" id="stCanvasWrap">
-            <canvas id="storyCanvas" class="story-canvas" width="1080" height="1920"></canvas>
-            <div id="stOverlay" class="st-overlay hidden"></div>
+      <div class="modal-body st-body" id="stModalBody">
+        <!-- پیش‌نمایشِ بزرگِ استوری (در دسکتاپ کنارِ منو قرار می‌گیرد) -->
+        <div class="st-stage" id="stStage">
+          <div class="story-preview-wrap" id="stPreviewWrap" title="برای بزرگ‌نمایی کلیک کنید">
+            <div class="st-canvas-wrap" id="stCanvasWrap">
+              <canvas id="storyCanvas" class="story-canvas" width="1080" height="1920"></canvas>
+              <div id="stOverlay" class="st-overlay hidden"></div>
+            </div>
+            <span class="st-preview-tip">برای بزرگ‌نمایی / کوچک‌نمایی روی پیش‌نمایش بزنید</span>
           </div>
-          <span style="font-size:10.5px;color:var(--text-3);">برای بزرگ‌نمایی / کوچک‌نمایی روی پیش‌نمایش بزنید</span>
+        </div>
+
+        <!-- جداکنندهٔ کشیدنیِ دو ستون (فقط در دسکتاپ) -->
+        <div class="st-splitter" id="stSplitter" role="separator" aria-orientation="vertical"
+             title="برای تغییرِ عرضِ منو بکشید · دوبار کلیک = پنهان/نمایان کردن"></div>
+
+        <!-- ستونِ منو و تغییرات -->
+        <div class="st-panel" id="stPanel">
+        <!-- میان‌برِ دسترسی به منوهای کشویی -->
+        <div class="st-panel-nav" id="stAccNav">
+          <span class="st-row-label">منوی کشویی:</span>
+          <button type="button" class="st-mini-pill" data-acc-jump="texts">📝 متن</button>
+          <button type="button" class="st-mini-pill" data-acc-jump="price">💰 قیمت</button>
+          <button type="button" class="st-mini-pill" data-acc-jump="specs">📐 مشخصات</button>
+          <button type="button" class="st-mini-pill" data-acc-jump="extra">✨ امکانات</button>
+          <button type="button" class="st-mini-pill" data-acc-jump="contact">📞 تماس</button>
         </div>
 
         <!-- Element Editor (drag & drop on every block of the template) -->
@@ -2300,6 +2408,7 @@
             </label>
           </div>
         </div>
+        </div><!-- /st-panel -->
       </div>
       <div class="modal-foot">
         <div id="stProgWrap" class="st-prog-wrap hidden">
@@ -2408,6 +2517,8 @@
         storyYoutube: '',
         storyFieldScale: {},
         storyGuides: true,       // نمایش راهنمای جابه‌جایی المان‌ها روی بوم
+        storyPanelW: 520,        // عرضِ ستونِ منو در چیدمانِ دسکتاپ
+        storyPanelHidden: false, // آیا ستونِ منو پنهان است؟
         storyElements: {},       // چیدمان المان‌ها به تفکیک قالب
         sheetDocUrl: '',
         cardSort: 'new',
@@ -6787,6 +6898,8 @@
         $('stPreviewWrap').addEventListener('click', (e) => {
           if (e.target.closest('#stOverlay')) return;
           $('stPreviewWrap').classList.toggle('zoomed');
+          stStudioFitCanvas();
+          syncStoryOverlay();
         });
         document.querySelectorAll('[data-slayout]').forEach((btn) => {
           btn.addEventListener('click', () => {
@@ -8043,6 +8156,8 @@
         storyCard = card;
         clearStoryPhotos();
         clearStoryAudio();
+        // پیش‌نمایشِ بزرگِ دسکتاپ باید با فضایِ واقعی هماهنگ شود
+        setTimeout(() => { stStudioFitCanvas(); syncStoryOverlay(); }, 60);
         $('stPhotoInput').value = '';
         $('stPreviewWrap').classList.remove('zoomed');
 
@@ -11916,6 +12031,158 @@
         }
         ensureStoryFsBtn();
         bindStoryFsAuto();
+        bindStoryStudioLayout();
+      }
+
+      // ---------------------------------------------------------------------
+      //  چیدمانِ استودیو روی دسکتاپ
+      //  • ستونِ «پیش‌نمایشِ بزرگ» کنارِ ستونِ «منو و تغییرات»
+      //  • جداکنندهٔ کشیدنی برای تغییرِ عرضِ منو (کشیدن به کنار)
+      //  • دکمهٔ پنهان/نمایان کردنِ منو + دوبار کلیک روی جداکننده
+      //  • نوارِ میان‌بر برای دسترسیِ سریع به منوهای کشویی
+      // ---------------------------------------------------------------------
+      const ST_PANEL_MIN = 340;
+      const ST_PANEL_MAX = 1000;
+      function stStudioDesktop() {
+        return !!(window.matchMedia && window.matchMedia('(min-width: 1024px)').matches);
+      }
+      function stPanelWidth() {
+        const w = Number(prefs.storyPanelW);
+        return (Number.isFinite(w) && w >= ST_PANEL_MIN && w <= ST_PANEL_MAX) ? Math.round(w) : 520;
+      }
+      function stPanelSetWidth(px, persist) {
+        const body = $('stModalBody');
+        if (!body) return;
+        const w = Math.max(ST_PANEL_MIN, Math.min(ST_PANEL_MAX, Math.round(px || 0)));
+        body.style.setProperty('--st-panel-w', w + 'px');
+        if (persist) { prefs.storyPanelW = w; saveAllData(); }
+      }
+      function stPanelIsHidden() {
+        const body = $('stModalBody');
+        return !!(body && body.classList.contains('panel-hidden'));
+      }
+      // اندازهٔ پیش‌نمایش را دقیقاً با فضایِ واقعیِ ستون هماهنگ می‌کند
+      // (به‌جای حدسِ ثابت با vh) تا هیچ‌چیز بریده نشود.
+      function stStudioFitCanvas() {
+        const card = document.querySelector('#storyModal .modal-card');
+        const body = $('stModalBody');
+        const wrap = $('stPreviewWrap');
+        if (!card || !body || !wrap) return;
+        const zoomed = wrap.classList.contains('zoomed');
+        const head = card.querySelector('.modal-head');
+        const foot = card.querySelector('.modal-foot');
+        const tip = wrap.querySelector('.st-preview-tip');
+        const bcs = getComputedStyle(body);
+        let avail = card.getBoundingClientRect().height
+          - (head ? head.getBoundingClientRect().height : 0)
+          - (foot ? foot.getBoundingClientRect().height : 0)
+          - (parseFloat(bcs.paddingTop) || 0) - (parseFloat(bcs.paddingBottom) || 0);
+        if (!stStudioDesktop()) {
+          body.style.removeProperty('--st-canvas-max');
+          return;
+        }
+        // پدینگِ ستونِ پیش‌نمایش + راهنمای زیرِ بوم + فاصله
+        avail -= 24 + (zoomed ? 0 : ((tip ? tip.getBoundingClientRect().height : 0) + 6));
+        const px = Math.max(240, Math.floor(avail));
+        body.style.setProperty('--st-canvas-max', px + 'px');
+      }
+      function stPanelApplyState() {
+        const body = $('stModalBody');
+        if (!body) return;
+        const hidden = !!prefs.storyPanelHidden;
+        body.classList.toggle('panel-hidden', hidden);
+        const btn = $('stPanelToggleBtn');
+        if (btn) btn.textContent = hidden ? 'نمایش منو' : 'پنهان کردن منو';
+      }
+      function stPanelToggle(force) {
+        const body = $('stModalBody');
+        if (!body) return;
+        const hidden = (force === undefined) ? !stPanelIsHidden() : !!force;
+        body.classList.toggle('panel-hidden', hidden);
+        prefs.storyPanelHidden = hidden;
+        saveAllData();
+        const btn = $('stPanelToggleBtn');
+        if (btn) btn.textContent = hidden ? 'نمایش منو' : 'پنهان کردن منو';
+        // دستگیره‌های روی بوم باید دوباره جا بیفتند
+        setTimeout(() => { stStudioFitCanvas(); syncStoryOverlay(); }, 40);
+      }
+      function bindStoryStudioLayout() {
+        const body = $('stModalBody'), sp = $('stSplitter'), panel = $('stPanel');
+        if (!body || !sp || !panel) return;
+        // عرضِ ذخیره‌شده را برگردان
+        stPanelSetWidth(stPanelWidth(), false);
+        stPanelApplyState();
+
+        let dragging = false, startX = 0, startW = 0, sign = 1;
+        sp.addEventListener('pointerdown', (e) => {
+          if (!stStudioDesktop()) return;
+          const pr = panel.getBoundingClientRect();
+          const br = body.getBoundingClientRect();
+          if (!pr.width) return;
+          dragging = true;
+          startX = e.clientX;
+          startW = pr.width;
+          // اگر منو در سمتِ چپ باشد، کشیدن به راست آن را پهن‌تر می‌کند
+          sign = (pr.left < br.left + br.width / 2) ? 1 : -1;
+          sp.classList.add('active');
+          document.body.classList.add('st-splitting');
+          try { sp.setPointerCapture(e.pointerId); } catch (err) {}
+          e.preventDefault();
+        });
+        sp.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          stPanelSetWidth(startW + sign * (e.clientX - startX), false);
+        });
+        const stop = (e) => {
+          if (!dragging) return;
+          dragging = false;
+          sp.classList.remove('active');
+          document.body.classList.remove('st-splitting');
+          try { sp.releasePointerCapture(e.pointerId); } catch (err) {}
+          const w = Math.round(panel.getBoundingClientRect().width);
+          if (w > 0) stPanelSetWidth(w, true);
+          stStudioFitCanvas();
+          syncStoryOverlay();
+        };
+        sp.addEventListener('pointerup', stop);
+        sp.addEventListener('pointercancel', stop);
+        sp.addEventListener('dblclick', () => stPanelToggle());
+        const tog = $('stPanelToggleBtn');
+        if (tog) tog.addEventListener('click', () => stPanelToggle());
+        // میان‌برِ دسترسی به منوهای کشویی
+        document.querySelectorAll('#storyModal [data-acc-jump]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const name = b.dataset.accJump;
+            const head = document.querySelector('#storyModal .st-acc-head[data-acc="' + name + '"]');
+            if (!head) return;
+            const box = head.parentElement;
+            document.querySelectorAll('#storyModal .st-acc').forEach((x) => x.classList.remove('open'));
+            box.classList.add('open');
+            try { head.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+            catch (err) { head.scrollIntoView(); }
+          });
+        });
+        // اگر پنجره کوچک شد، منو به حالتِ تک‌ستونی برگردد (عرضِ ذخیره‌شده حفظ می‌شود)
+        try {
+          const mq = window.matchMedia('(min-width: 1024px)');
+          const onChange = () => {
+            if (stStudioDesktop()) { stPanelSetWidth(stPanelWidth(), false); }
+            stStudioFitCanvas();
+            syncStoryOverlay();
+          };
+          if (mq.addEventListener) mq.addEventListener('change', onChange);
+          else if (mq.addListener) mq.addListener(onChange);
+        } catch (err) {}
+        // اندازهٔ پیش‌نمایش همیشه با فضایِ واقعی هماهنگ بماند
+        try {
+          const stage = $('stStage');
+          if (stage && window.ResizeObserver) {
+            const ro = new ResizeObserver(() => stStudioFitCanvas());
+            ro.observe(stage);
+          }
+        } catch (err) {}
+        window.addEventListener('resize', () => { stStudioFitCanvas(); syncStoryOverlay(); });
+        stStudioFitCanvas();
       }
 
       // ---------------------------------------------------------------------
