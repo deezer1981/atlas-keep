@@ -1109,6 +1109,22 @@
       box-sizing: border-box;
     }
     .st-el:hover { border-color: var(--accent); background: rgba(245,158,11,0.12); }
+    /* المان‌های تزئینی: کادرِ راهنما از کلیز رد می‌شود تا بقیهٔ المان‌ها گرفته‌شدنی بمانند؛
+       گرفتنِ آن‌ها از برچسبِ نامِ المان انجام می‌شود و کادر فقط هنگامِ انتخاب دیده می‌شود. */
+    .st-el.deco {
+      border-style: dotted; border-color: transparent; background: transparent;
+      pointer-events: none;
+    }
+    .st-el.deco .st-el-tag {
+      background: #7c3aed; color: #fff; pointer-events: auto; cursor: grab;
+      top: 2px; right: auto; left: 2px;
+    }
+    .st-el.deco .st-el-rz { pointer-events: auto; top: auto; bottom: 2px; left: 2px; right: auto; }
+    .st-el.deco.sel {
+      border-style: dotted; border-color: rgba(167,139,250,0.95);
+      background: rgba(139,92,246,0.07); box-shadow: 0 0 0 2px rgba(139,92,246,0.28);
+    }
+    .st-el.deco.sel .st-el-tag { background: var(--accent); color: #111827; }
     .st-el.sel { border-style: solid; border-color: var(--accent); background: rgba(245,158,11,0.14); box-shadow: 0 0 0 2px rgba(245,158,11,0.30); }
     .st-el.dragging { cursor: grabbing; }
     .st-el-tag {
@@ -1981,9 +1997,11 @@
             <button type="button" id="stElFullPhotoBtn" class="st-mini-pill">🖼 عکس تمام‌صفحه</button>
             <button type="button" id="stElResetLayoutBtn" class="st-mini-pill">↺ بازنشانی چیدمان</button>
           </div>
+          <div class="st-hscroll" id="stDecoRow"></div>
           <div style="font-size:11px;color:var(--text-3);margin-top:6px;line-height:1.7;">
             روی هر بخشِ استوری (عکس، تیتر، آدرس، قیمت، مشخصات، نکته، توضیحات، تماس…) بگیرید و بکشید.
             با یک ضربه روی آن، پاپ‌آپ تنظیم (چهار جهت، اندازهٔ فونت، متن و چینش) باز می‌شود.
+            <br>المان‌های تزئینیِ پس‌زمینه (دایره‌ها، هاله و کادرها) هم از فهرستِ بالا قابلِ انتخاب و جابه‌جایی هستند.
           </div>
         </div>
 
@@ -8943,9 +8961,11 @@
             v2In(ctx, anim, 0.15, 0.75, 0, 30, () => {
               ctx.fillStyle = th.isLight ? '#ffffff' : th.cardBg;
               ctx.fillRect(padX, y, innerW, heroH);
+              stElEnter('deco_frame');
               ctx.strokeStyle = th.cardBd; ctx.lineWidth = 1.5;
               ctx.strokeRect(padX + 0.75, y + 0.75, innerW - 1.5, heroH - 1.5);
               ctx.strokeRect(padX + 22.75, y + 22.75, innerW - 45.5, heroH - 45.5);
+              stElExit();
               drawStoryIcon(ctx, 'pin', W / 2, y + heroH / 2 - 14, Math.min(190, heroH * 0.46), th.accent);
               if (badgeText) { ctx.fillStyle = th.accent; ctx.font = storyFont('bold', 28); ctx.textAlign = 'center'; ctx.fillText(`★ ${badgeText}`, W / 2, y + heroH - 56); }
             });
@@ -8965,8 +8985,10 @@
               ctx.fillStyle = th.isLight ? '#ffffff' : th.cardBg;
               ctx.fillRect(padX, y, innerW, photoH + mat * 2);
               ctx.restore();
+              stElEnter('deco_frame');
               ctx.strokeStyle = th.cardBd; ctx.lineWidth = 1.5;
               ctx.strokeRect(padX + 0.75, y + 0.75, innerW - 1.5, photoH + mat * 2 - 1.5);
+              stElExit();
               const ix = padX + mat, iw = innerW - mat * 2, iy = y + mat;
               const z = v2KB(anim, 0.07), pan = anim ? Math.sin(clamp01(anim.t / anim.dur) * Math.PI) * 0.4 : 0;
               drawCoverImage(ctx, storyPhotos[0].img, ix, iy, iw, mainH, 0, z, pan, 0);
@@ -9094,6 +9116,7 @@
           ctx.font = storyFont('bold', 78);
           const tl0 = wrapRtlMultiLines(ctx, titleTxt, innerW, 2);
           const blockH = tl0.length > 1 ? 880 : 1000;   // 2-line titles need more room below the photo
+          stElEnter('deco_accent');
           ctx.fillStyle = th.accent; ctx.fillRect(0, 0, W, blockH);
           // subtle tonal stripes on the colour field
           ctx.save();
@@ -9101,6 +9124,7 @@
           const sh = anim ? Math.sin(anim.t * 0.5) * 8 : 0;
           for (let i = 0; i < 5; i++) ctx.fillRect(0, 150 + i * 190 + sh, W, 3);
           ctx.restore();
+          stElExit();
           stElExit();
           stElEnter('__fb'); stElDrawFullBleed(ctx, W, H, th, anim); stElExit();
 
@@ -9312,12 +9336,19 @@
             const dl = v2DealLabel(env);
             ctx.textAlign = 'left';
             if (dl) {
-              ctx.fillStyle = th.accent; ctx.beginPath(); ctx.arc(padX + 8, 98, 8, 0, Math.PI * 2); ctx.fill();
               ctx.fillStyle = WHITE; ctx.font = storyFont('bold', 28); ctx.fillText(dl, padX + 28, 98);
             }
             if (showCode && c.code) { ctx.fillStyle = SOFT; ctx.font = storyFont('600', 22); ctx.fillText(`کد ${toFaDigits(c.code)}`, padX + 28, 134); }
           });
           stElExit();
+          // نقطهٔ رنگیِ کنارِ برچسب — دایره‌ای تزئینی و مستقل (قابلِ جابه‌جایی)
+          if (v2DealLabel(env)) {
+            stElEnter('deco_accent');
+            v2In(ctx, anim, 0, 0.55, 0, -16, () => {
+              ctx.fillStyle = th.accent; ctx.beginPath(); ctx.arc(padX + 8, 98, 8, 0, Math.PI * 2); ctx.fill();
+            });
+            stElExit();
+          }
 
           // ---- stack built bottom-up above the contact line ----
           let bottom = footerTop - 34;
@@ -9461,7 +9492,11 @@
             const heroH = Math.max(260, Math.min(760, availPhoto));
             v2In(ctx, anim, 0.12, 0.7, 0, 30, () => {
               roundRectPath(ctx, padX, y, innerW, heroH, 36);
-              ctx.fillStyle = tile; ctx.fill(); ctx.strokeStyle = tileBd; ctx.lineWidth = 1.5; ctx.stroke();
+              ctx.fillStyle = tile; ctx.fill();
+              stElEnter('deco_frame');
+              roundRectPath(ctx, padX, y, innerW, heroH, 36);
+              ctx.strokeStyle = tileBd; ctx.lineWidth = 1.5; ctx.stroke();
+              stElExit();
               drawStoryIcon(ctx, 'pin', W / 2, y + heroH / 2 - (badgeText ? 22 : 0), Math.min(180, heroH * 0.46), th.accent);
               if (badgeText) { ctx.fillStyle = th.accent; ctx.font = storyFont('bold', 28); ctx.textAlign = 'center'; ctx.fillText(`★ ${badgeText}`, W / 2, y + heroH - 52); }
             });
@@ -9844,12 +9879,17 @@
           const orbPulse1 = anim ? Math.sin(anim.t * 0.42) * 26 : 0;
           const orbPulse2 = anim ? Math.cos(anim.t * 0.36) * 30 : 0;
 
+          stElEnter('deco_orb_top');
           ctx.fillStyle = th.orb1;
           ctx.beginPath(); ctx.arc(920 + orbDx, 210 + orbDy, 380 + orbPulse1, 0, Math.PI * 2); ctx.fill();
+          stElExit();
+          stElEnter('deco_orb_bottom');
           ctx.fillStyle = th.orb2;
           ctx.beginPath(); ctx.arc(150 - orbDx, 1520 - orbDy, 440 + orbPulse2, 0, Math.PI * 2); ctx.fill();
+          stElExit();
 
           // Gentle mid-canvas ambient glow
+          stElEnter('deco_glow');
           ctx.save();
           ctx.globalAlpha = 0.32;
           ctx.fillStyle = th.orb1;
@@ -9857,6 +9897,7 @@
           const midY = 920 + (anim ? Math.sin(anim.t * 0.24) * 45 : 0);
           ctx.beginPath(); ctx.arc(midX, midY, 270 + orbPulse1 * 0.6, 0, Math.PI * 2); ctx.fill();
           ctx.restore();
+          stElExit();
 
           // Subtle architectural grid lines with calm continuous drift
           ctx.save();
@@ -9898,10 +9939,12 @@
 
         // ---- Magazine Outer Frame ----
         if (layout === 'magazine') {
+          stElEnter('deco_frame');
           roundRectPath(ctx, 32, 32, W - 64, H - 64, 34);
           ctx.strokeStyle = th.cardBd;
           ctx.lineWidth = 2;
           ctx.stroke();
+          stElExit();
         }
 
         // ---- Header ----
@@ -10005,7 +10048,10 @@
           withSlide(ctx, animSeg(anim, 0.45, 0.65), 0, 28, undefined, undefined, undefined, () => {
             roundRectPath(ctx, padX, cardY, innerW, cardH, 34);
             ctx.fillStyle = th.cardBg; ctx.fill();
+            stElEnter('deco_frame');
+            roundRectPath(ctx, padX, cardY, innerW, cardH, 34);
             ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2.5; ctx.stroke();
+            stElExit();
           });
 
           let iy = cardY + 36;
@@ -10124,8 +10170,10 @@
               const tx = padX + idx * (tw + tg);
               withSlide(ctx, animSeg(anim, 0.35 + idx * 0.18, 0.55), 0, 18, tx + tw / 2, 180 + thH / 2, 0.94, () => {
                 drawCoverImage(ctx, p.img, tx, 180, tw, thH, 20, anim ? 1 + 0.05 * clamp01(anim.t / anim.dur) : 1);
+                stElEnter('deco_frame');
                 roundRectPath(ctx, tx, 180, tw, thH, 20);
                 ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 3; ctx.stroke();
+                stElExit();
               });
             });
             stElExit();
@@ -10465,9 +10513,17 @@
         specs:     { label: '📐 مشخصات',     field: null,           scale: 'specVal',   align: false },
         highlight: { label: '✨ نکته ویژه',   field: 'stHighlights', scale: 'hl',        align: true },
         desc:      { label: '📝 توضیحات',     field: 'stDesc',       scale: 'desc',      align: true },
-        footer:    { label: '📞 تماس',       field: 'stAgentName',  scale: 'agent',     align: false }
+        footer:    { label: '📞 تماس',       field: 'stAgentName',  scale: 'agent',     align: false },
+        // المان‌های تزئینیِ پس‌زمینه (دایره‌ها و کادرها) — فقط جابه‌جایی/اندازه/رنگ
+        deco_orb_top:    { label: '⭕ دایرهٔ بالا', field: null, scale: null, align: false, deco: true },
+        deco_orb_bottom: { label: '⭕ دایرهٔ پایین', field: null, scale: null, align: false, deco: true },
+        deco_glow:       { label: '✨ هالهٔ میانی', field: null, scale: null, align: false, deco: true },
+        deco_frame:      { label: '🔲 کادرِ تزئینی', field: null, scale: null, align: false, deco: true },
+        deco_accent:     { label: '▭ میدانِ رنگی', field: null, scale: null, align: false, deco: true }
       };
-      const ST_EL_ORDER = ['header', 'photo', 'badge', 'title', 'address', 'price', 'specs', 'highlight', 'desc', 'footer'];
+      const ST_EL_ORDER = ['deco_orb_top', 'deco_orb_bottom', 'deco_glow', 'deco_frame', 'deco_accent', 'header', 'photo', 'badge', 'title', 'address', 'price', 'specs', 'highlight', 'desc', 'footer'];
+      // تزئیناتی که داخلِ لایهٔ «__bg» رسم می‌شوند و در حالتِ «عکس تمام‌صفحه» پنهان می‌مانند
+      const ST_EL_DECO_BG = { deco_orb_top: 1, deco_orb_bottom: 1, deco_glow: 1, deco_accent: 1 };
 
       let storyElCtx = null;    // بومِ فعال هنگام رندر
       let storyElRects = {};    // نام المان → مستطیل نهایی (پس از ویرایش)
@@ -10783,6 +10839,8 @@
         const ov = elOvr(name);
         if (ov && ov.hidden) { ctx.save(); stElClipAway(ctx); stElUndo.push(true); return; }
         if (name === 'photo' && full) { ctx.save(); stElClipAway(ctx); stElUndo.push(true); return; }
+        // المان‌های تزئینیِ لایهٔ پس‌زمینه در حالتِ «عکس تمام‌صفحه» پنهان می‌مانند
+        if (full && ST_EL_DECO_BG[name]) { ctx.save(); stElClipAway(ctx); stElUndo.push(true); return; }
         const nat = storyElNat[name];
         if (!nat || nat.w < 6 || nat.h < 6) { stElUndo.push(false); return; }
         const eff = elEffective(name, nat);
@@ -10942,11 +11000,31 @@
             return fn.apply(target, arguments);
           };
         };
+        // رنگِ «کادر» برای خط‌ها و کادرهای خطی (stroke) هم اعمال می‌شود
+        const withStroke = function (op, key) {
+          return function () {
+            if (isSkipped()) return undefined;
+            const fn = target[op];
+            if (typeof fn !== 'function') return undefined;
+            const ov = stElCurOv();
+            const c = ov && ov[key];
+            if (!c) return fn.apply(target, arguments);
+            const old = target.strokeStyle;
+            try {
+              target.strokeStyle = c;
+              return fn.apply(target, arguments);
+            } finally {
+              target.strokeStyle = old;
+            }
+          };
+        };
         const H = {
           fillText: withColor('fillText', 'color'),
           strokeText: withColor('strokeText', 'color'),
           fill: withColor('fill', 'bg'),
-          fillRect: withColor('fillRect', 'bg')
+          fillRect: withColor('fillRect', 'bg'),
+          stroke: withStroke('stroke', 'bg'),
+          strokeRect: withStroke('strokeRect', 'bg')
         };
         ST_EL_SKIP_OPS.forEach((op) => {
           if (H[op]) return;
@@ -11084,6 +11162,15 @@
       function elMutate(name, patch) {
         storyElHistPush(name);
         elOverrideWrite(name, patch);
+        stElSyncUndoBtn(name);
+      }
+      // به‌روزرسانیِ وضعیتِ دکمهٔ «بازگشت» پس از هر تغییر
+      function stElSyncUndoBtn(name) {
+        const b = $('stElUndoBtn');
+        if (!b) return;
+        const n = storyElHistCount(name || storySelElName);
+        b.disabled = n <= 0;
+        b.textContent = n > 0 ? ('↩ بازگشت (' + toFaDigits(n) + ')') : '↩ بازگشت';
       }
 
       // ---------------------------------------------------------------------
@@ -11157,6 +11244,15 @@
         }
       }
 
+      // مستطیلِ نمایشی روی بوم — المان‌های تزئینی ممکن است از لبهٔ بوم بیرون بزنند
+      function stElViewRect(r) {
+        const x0 = Math.max(0, Math.min(ST_EL_W, r.x));
+        const y0 = Math.max(0, Math.min(ST_EL_H, r.y));
+        const x1 = Math.max(0, Math.min(ST_EL_W, r.x + r.w));
+        const y1 = Math.max(0, Math.min(ST_EL_H, r.y + r.h));
+        return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+      }
+
       function syncStoryOverlay() {
         const ov = $('stOverlay');
         if (!ov) return;
@@ -11170,12 +11266,16 @@
           ov.innerHTML = '';
           storyElNodes = {};
           closeStoryElPop();
+          syncStoryDecoRow();
           return;
         }
         const seen = new Set();
         stElZSorted(storyElOrder).forEach((name, idx) => {
           const r = storyElRects[name];
-          if (!r || r.w < 8 || r.h < 8) return;
+          if (!r) return;
+          const meta = STORY_EL_META[name] || { label: name };
+          const dr = meta.deco ? stElViewRect(r) : r;
+          if (dr.w < 8 || dr.h < 8) return;
           seen.add(name);
           let node = storyElNodes[name];
           if (!node) {
@@ -11192,13 +11292,13 @@
             ov.appendChild(node);
             storyElNodes[name] = node;
           }
-          const meta = STORY_EL_META[name] || { label: name };
           node.querySelector('.st-el-tag').textContent = meta.label;
-          node.style.left = (r.x / ST_EL_W * 100) + '%';
-          node.style.top = (r.y / ST_EL_H * 100) + '%';
-          node.style.width = (r.w / ST_EL_W * 100) + '%';
-          node.style.height = (r.h / ST_EL_H * 100) + '%';
-          node.style.zIndex = String(idx + 1);
+          node.style.left = (dr.x / ST_EL_W * 100) + '%';
+          node.style.top = (dr.y / ST_EL_H * 100) + '%';
+          node.style.width = (dr.w / ST_EL_W * 100) + '%';
+          node.style.height = (dr.h / ST_EL_H * 100) + '%';
+          node.style.zIndex = meta.deco ? String(100 + idx) : String(idx + 1);
+          node.classList.toggle('deco', !!meta.deco);
           node.classList.toggle('sel', name === storySelElName);
           node.classList.toggle('hid', elHidden(name));
         });
@@ -11208,6 +11308,39 @@
             if (n && n.parentNode) n.parentNode.removeChild(n);
             delete storyElNodes[id];
           }
+        });
+        syncStoryDecoRow();
+      }
+
+      // نوارِ انتخابِ سریعِ المان‌های تزئینیِ همین قالب
+      function syncStoryDecoRow() {
+        const row = $('stDecoRow');
+        if (!row) return;
+        const names = ST_EL_ORDER.filter((n) => {
+          const m = STORY_EL_META[n];
+          return m && m.deco && storyElNat[n] && storyElRects[n];
+        });
+        const sig = names.join(',');
+        if (row.dataset.sig !== sig) {
+          row.dataset.sig = sig;
+          row.innerHTML = '';
+          names.forEach((n) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'st-mini-pill';
+            b.dataset.deco = n;
+            b.textContent = STORY_EL_META[n].label;
+            row.appendChild(b);
+          });
+          if (!names.length) {
+            const s = document.createElement('span');
+            s.style.cssText = 'font-size:10.5px;color:var(--text-3);';
+            s.textContent = 'در این قالب المان تزئینیِ جدا ندارد.';
+            row.appendChild(s);
+          }
+        }
+        row.querySelectorAll('[data-deco]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.deco === storySelElName);
         });
       }
 
@@ -11291,8 +11424,8 @@
         storySelElName = name;
         const ov = elOvr(name) || {};
         $('stElPopTitle').textContent = meta.label;
-        $('stElFsRow').style.display = '';
-        $('stElFontRow').style.display = '';
+        $('stElFsRow').style.display = meta.deco ? 'none' : '';
+        $('stElFontRow').style.display = meta.deco ? 'none' : '';
         $('stElAlignRow').style.display = meta.align ? '' : 'none';
         $('stElTextRow').style.display = meta.field ? '' : 'none';
         $('stElFullRow').style.display = meta.full ? '' : 'none';
@@ -11323,12 +11456,7 @@
         if (cIn) cIn.value = ov.color || '#ffffff';
         if (bIn) bIn.value = ov.bg || '#1f2937';
         // تعدادِ بازگشت‌های موجود
-        const undoBtn = $('stElUndoBtn');
-        if (undoBtn) {
-          const n = storyElHistCount(name);
-          undoBtn.disabled = n <= 0;
-          undoBtn.textContent = n > 0 ? ('↩ بازگشت (' + toFaDigits(n) + ')') : '↩ بازگشت';
-        }
+        stElSyncUndoBtn(name);
         pop.classList.add('open');
         syncStoryOverlay();
         positionStoryElPop(pop, name);
@@ -11619,6 +11747,17 @@
         if (fullBtn) fullBtn.addEventListener('click', makeStoryPhotoFullscreen);
         const resetBtn = $('stElResetLayoutBtn');
         if (resetBtn) resetBtn.addEventListener('click', resetStoryElementLayout);
+        const decoRow = $('stDecoRow');
+        if (decoRow) {
+          decoRow.addEventListener('click', (e) => {
+            const b = e.target.closest('[data-deco]');
+            if (!b) return;
+            const name = b.dataset.deco;
+            if (!name || !storyElRects[name]) return;
+            selectStoryElement(name);
+            openStoryElPop(name);
+          });
+        }
         ensureStoryFsBtn();
         bindStoryFsAuto();
       }

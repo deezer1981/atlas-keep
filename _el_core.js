@@ -22,9 +22,17 @@
         specs:     { label: '📐 مشخصات',     field: null,           scale: 'specVal',   align: false },
         highlight: { label: '✨ نکته ویژه',   field: 'stHighlights', scale: 'hl',        align: true },
         desc:      { label: '📝 توضیحات',     field: 'stDesc',       scale: 'desc',      align: true },
-        footer:    { label: '📞 تماس',       field: 'stAgentName',  scale: 'agent',     align: false }
+        footer:    { label: '📞 تماس',       field: 'stAgentName',  scale: 'agent',     align: false },
+        // المان‌های تزئینیِ پس‌زمینه (دایره‌ها و کادرها) — فقط جابه‌جایی/اندازه/رنگ
+        deco_orb_top:    { label: '⭕ دایرهٔ بالا', field: null, scale: null, align: false, deco: true },
+        deco_orb_bottom: { label: '⭕ دایرهٔ پایین', field: null, scale: null, align: false, deco: true },
+        deco_glow:       { label: '✨ هالهٔ میانی', field: null, scale: null, align: false, deco: true },
+        deco_frame:      { label: '🔲 کادرِ تزئینی', field: null, scale: null, align: false, deco: true },
+        deco_accent:     { label: '▭ میدانِ رنگی', field: null, scale: null, align: false, deco: true }
       };
-      const ST_EL_ORDER = ['header', 'photo', 'badge', 'title', 'address', 'price', 'specs', 'highlight', 'desc', 'footer'];
+      const ST_EL_ORDER = ['deco_orb_top', 'deco_orb_bottom', 'deco_glow', 'deco_frame', 'deco_accent', 'header', 'photo', 'badge', 'title', 'address', 'price', 'specs', 'highlight', 'desc', 'footer'];
+      // تزئیناتی که داخلِ لایهٔ «__bg» رسم می‌شوند و در حالتِ «عکس تمام‌صفحه» پنهان می‌مانند
+      const ST_EL_DECO_BG = { deco_orb_top: 1, deco_orb_bottom: 1, deco_glow: 1, deco_accent: 1 };
 
       let storyElCtx = null;    // بومِ فعال هنگام رندر
       let storyElRects = {};    // نام المان → مستطیل نهایی (پس از ویرایش)
@@ -340,6 +348,8 @@
         const ov = elOvr(name);
         if (ov && ov.hidden) { ctx.save(); stElClipAway(ctx); stElUndo.push(true); return; }
         if (name === 'photo' && full) { ctx.save(); stElClipAway(ctx); stElUndo.push(true); return; }
+        // المان‌های تزئینیِ لایهٔ پس‌زمینه در حالتِ «عکس تمام‌صفحه» پنهان می‌مانند
+        if (full && ST_EL_DECO_BG[name]) { ctx.save(); stElClipAway(ctx); stElUndo.push(true); return; }
         const nat = storyElNat[name];
         if (!nat || nat.w < 6 || nat.h < 6) { stElUndo.push(false); return; }
         const eff = elEffective(name, nat);
@@ -499,11 +509,31 @@
             return fn.apply(target, arguments);
           };
         };
+        // رنگِ «کادر» برای خط‌ها و کادرهای خطی (stroke) هم اعمال می‌شود
+        const withStroke = function (op, key) {
+          return function () {
+            if (isSkipped()) return undefined;
+            const fn = target[op];
+            if (typeof fn !== 'function') return undefined;
+            const ov = stElCurOv();
+            const c = ov && ov[key];
+            if (!c) return fn.apply(target, arguments);
+            const old = target.strokeStyle;
+            try {
+              target.strokeStyle = c;
+              return fn.apply(target, arguments);
+            } finally {
+              target.strokeStyle = old;
+            }
+          };
+        };
         const H = {
           fillText: withColor('fillText', 'color'),
           strokeText: withColor('strokeText', 'color'),
           fill: withColor('fill', 'bg'),
-          fillRect: withColor('fillRect', 'bg')
+          fillRect: withColor('fillRect', 'bg'),
+          stroke: withStroke('stroke', 'bg'),
+          strokeRect: withStroke('strokeRect', 'bg')
         };
         ST_EL_SKIP_OPS.forEach((op) => {
           if (H[op]) return;
@@ -641,6 +671,15 @@
       function elMutate(name, patch) {
         storyElHistPush(name);
         elOverrideWrite(name, patch);
+        stElSyncUndoBtn(name);
+      }
+      // به‌روزرسانیِ وضعیتِ دکمهٔ «بازگشت» پس از هر تغییر
+      function stElSyncUndoBtn(name) {
+        const b = $('stElUndoBtn');
+        if (!b) return;
+        const n = storyElHistCount(name || storySelElName);
+        b.disabled = n <= 0;
+        b.textContent = n > 0 ? ('↩ بازگشت (' + toFaDigits(n) + ')') : '↩ بازگشت';
       }
 
       // ---------------------------------------------------------------------
@@ -714,6 +753,15 @@
         }
       }
 
+      // مستطیلِ نمایشی روی بوم — المان‌های تزئینی ممکن است از لبهٔ بوم بیرون بزنند
+      function stElViewRect(r) {
+        const x0 = Math.max(0, Math.min(ST_EL_W, r.x));
+        const y0 = Math.max(0, Math.min(ST_EL_H, r.y));
+        const x1 = Math.max(0, Math.min(ST_EL_W, r.x + r.w));
+        const y1 = Math.max(0, Math.min(ST_EL_H, r.y + r.h));
+        return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+      }
+
       function syncStoryOverlay() {
         const ov = $('stOverlay');
         if (!ov) return;
@@ -727,12 +775,16 @@
           ov.innerHTML = '';
           storyElNodes = {};
           closeStoryElPop();
+          syncStoryDecoRow();
           return;
         }
         const seen = new Set();
         stElZSorted(storyElOrder).forEach((name, idx) => {
           const r = storyElRects[name];
-          if (!r || r.w < 8 || r.h < 8) return;
+          if (!r) return;
+          const meta = STORY_EL_META[name] || { label: name };
+          const dr = meta.deco ? stElViewRect(r) : r;
+          if (dr.w < 8 || dr.h < 8) return;
           seen.add(name);
           let node = storyElNodes[name];
           if (!node) {
@@ -749,13 +801,13 @@
             ov.appendChild(node);
             storyElNodes[name] = node;
           }
-          const meta = STORY_EL_META[name] || { label: name };
           node.querySelector('.st-el-tag').textContent = meta.label;
-          node.style.left = (r.x / ST_EL_W * 100) + '%';
-          node.style.top = (r.y / ST_EL_H * 100) + '%';
-          node.style.width = (r.w / ST_EL_W * 100) + '%';
-          node.style.height = (r.h / ST_EL_H * 100) + '%';
-          node.style.zIndex = String(idx + 1);
+          node.style.left = (dr.x / ST_EL_W * 100) + '%';
+          node.style.top = (dr.y / ST_EL_H * 100) + '%';
+          node.style.width = (dr.w / ST_EL_W * 100) + '%';
+          node.style.height = (dr.h / ST_EL_H * 100) + '%';
+          node.style.zIndex = meta.deco ? String(100 + idx) : String(idx + 1);
+          node.classList.toggle('deco', !!meta.deco);
           node.classList.toggle('sel', name === storySelElName);
           node.classList.toggle('hid', elHidden(name));
         });
@@ -765,6 +817,39 @@
             if (n && n.parentNode) n.parentNode.removeChild(n);
             delete storyElNodes[id];
           }
+        });
+        syncStoryDecoRow();
+      }
+
+      // نوارِ انتخابِ سریعِ المان‌های تزئینیِ همین قالب
+      function syncStoryDecoRow() {
+        const row = $('stDecoRow');
+        if (!row) return;
+        const names = ST_EL_ORDER.filter((n) => {
+          const m = STORY_EL_META[n];
+          return m && m.deco && storyElNat[n] && storyElRects[n];
+        });
+        const sig = names.join(',');
+        if (row.dataset.sig !== sig) {
+          row.dataset.sig = sig;
+          row.innerHTML = '';
+          names.forEach((n) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'st-mini-pill';
+            b.dataset.deco = n;
+            b.textContent = STORY_EL_META[n].label;
+            row.appendChild(b);
+          });
+          if (!names.length) {
+            const s = document.createElement('span');
+            s.style.cssText = 'font-size:10.5px;color:var(--text-3);';
+            s.textContent = 'در این قالب المان تزئینیِ جدا ندارد.';
+            row.appendChild(s);
+          }
+        }
+        row.querySelectorAll('[data-deco]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.deco === storySelElName);
         });
       }
 
@@ -848,8 +933,8 @@
         storySelElName = name;
         const ov = elOvr(name) || {};
         $('stElPopTitle').textContent = meta.label;
-        $('stElFsRow').style.display = '';
-        $('stElFontRow').style.display = '';
+        $('stElFsRow').style.display = meta.deco ? 'none' : '';
+        $('stElFontRow').style.display = meta.deco ? 'none' : '';
         $('stElAlignRow').style.display = meta.align ? '' : 'none';
         $('stElTextRow').style.display = meta.field ? '' : 'none';
         $('stElFullRow').style.display = meta.full ? '' : 'none';
@@ -880,12 +965,7 @@
         if (cIn) cIn.value = ov.color || '#ffffff';
         if (bIn) bIn.value = ov.bg || '#1f2937';
         // تعدادِ بازگشت‌های موجود
-        const undoBtn = $('stElUndoBtn');
-        if (undoBtn) {
-          const n = storyElHistCount(name);
-          undoBtn.disabled = n <= 0;
-          undoBtn.textContent = n > 0 ? ('↩ بازگشت (' + toFaDigits(n) + ')') : '↩ بازگشت';
-        }
+        stElSyncUndoBtn(name);
         pop.classList.add('open');
         syncStoryOverlay();
         positionStoryElPop(pop, name);
@@ -1176,6 +1256,17 @@
         if (fullBtn) fullBtn.addEventListener('click', makeStoryPhotoFullscreen);
         const resetBtn = $('stElResetLayoutBtn');
         if (resetBtn) resetBtn.addEventListener('click', resetStoryElementLayout);
+        const decoRow = $('stDecoRow');
+        if (decoRow) {
+          decoRow.addEventListener('click', (e) => {
+            const b = e.target.closest('[data-deco]');
+            if (!b) return;
+            const name = b.dataset.deco;
+            if (!name || !storyElRects[name]) return;
+            selectStoryElement(name);
+            openStoryElPop(name);
+          });
+        }
         ensureStoryFsBtn();
         bindStoryFsAuto();
       }
