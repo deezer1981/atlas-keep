@@ -638,6 +638,69 @@
       //  تاریخچهٔ بازگشت (Undo) برای هر المان
       // ---------------------------------------------------------------------
       function storyElHistKey(name) { return getStoryLayout() + '/' + name; }
+
+      // ---------------------------------------------------------------------
+      //  بازگشتِ سراسری (Undo/Redo برای کلِ چیدمانِ قالبِ جاری)
+      //  هر تغییر (کشیدن، پدِ جهت، رنگ، ترتیب، بازنشانی) یک تصویرِ کامل از
+      //  چیدمانِ همان قالب را در پشته می‌گذارد؛ Ctrl+Z / Ctrl+Shift+Z آن‌ها را
+      //  برمی‌گردانند. این مستقل از بازگشتِ per-element است.
+      // ---------------------------------------------------------------------
+      let storyElGlobalHist = [];
+      let storyElGlobalRedo = [];
+      const ST_EL_GLOBAL_MAX = 60;
+
+      function storyElGlobalSnapshot() {
+        const lay = getStoryLayout();
+        const src = (prefs.storyElements && prefs.storyElements[lay]) || null;
+        return { layout: lay, data: src ? JSON.parse(JSON.stringify(src)) : null };
+      }
+      function storyElGlobalPush(snap) {
+        storyElGlobalHist.push(snap || storyElGlobalSnapshot());
+        if (storyElGlobalHist.length > ST_EL_GLOBAL_MAX) storyElGlobalHist.shift();
+        storyElGlobalRedo = [];
+        storyElSyncGlobalBtns();
+      }
+      function storyElGlobalApply(snap) {
+        prefs.storyElements = prefs.storyElements || {};
+        if (snap && snap.data) prefs.storyElements[snap.layout] = snap.data;
+        else if (snap) delete prefs.storyElements[snap.layout];
+        // اگر تغییر مربوط به قالبِ دیگری بود، همان قالب را نشان بده تا اثر دیده شود
+        if (snap && snap.layout && snap.layout !== getStoryLayout()) {
+          prefs.storyLayout = snap.layout;
+          updateStoryThemeButtons();
+          storySelElName = null;
+          closeStoryElPop();
+        }
+        saveAllData();
+        storyElNatKey = '';        // اندازه‌گیریِ دوباره (چیدمان عوض شده)
+        renderStoryCanvas();
+        syncStoryOverlay();
+      }
+      function storyElGlobalUndo() {
+        if (!storyElGlobalHist.length) { showToast('تغییری برای بازگشت وجود ندارد'); return false; }
+        const cur = storyElGlobalSnapshot();
+        const snap = storyElGlobalHist.pop();
+        storyElGlobalRedo.push(cur);
+        storyElGlobalApply(snap);
+        storyElSyncGlobalBtns();
+        showToast('آخرین تغییر برگردانده شد');
+        return true;
+      }
+      function storyElGlobalRedoFn() {
+        if (!storyElGlobalRedo.length) { showToast('تغییری برای بازگشتِ به‌جلو وجود ندارد'); return false; }
+        const cur = storyElGlobalSnapshot();
+        const snap = storyElGlobalRedo.pop();
+        storyElGlobalHist.push(cur);
+        storyElGlobalApply(snap);
+        storyElSyncGlobalBtns();
+        showToast('تغییر دوباره اعمال شد');
+        return true;
+      }
+      function storyElSyncGlobalBtns() {
+        const u = $('stElUndoAllBtn'), r = $('stElRedoAllBtn');
+        if (u) u.disabled = !storyElGlobalHist.length;
+        if (r) r.disabled = !storyElGlobalRedo.length;
+      }
       function storyElHistPush(name) {
         if (!name) return;
         const store = storyElStoreFor(getStoryLayout());
@@ -670,6 +733,7 @@
       // نوشتنِ تغییر همراه با ثبتِ تاریخچه
       function elMutate(name, patch) {
         storyElHistPush(name);
+        storyElGlobalPush();
         elOverrideWrite(name, patch);
         stElSyncUndoBtn(name);
       }
@@ -754,12 +818,41 @@
       }
 
       // مستطیلِ نمایشی روی بوم — المان‌های تزئینی ممکن است از لبهٔ بوم بیرون بزنند
+      // و اگر خیلی کوچک باشند، دستگیره‌شان به اندازهٔ قابل‌گرفتن بزرگ می‌شود.
       function stElViewRect(r) {
-        const x0 = Math.max(0, Math.min(ST_EL_W, r.x));
-        const y0 = Math.max(0, Math.min(ST_EL_H, r.y));
-        const x1 = Math.max(0, Math.min(ST_EL_W, r.x + r.w));
-        const y1 = Math.max(0, Math.min(ST_EL_H, r.y + r.h));
-        return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+        const MIN = 54;
+        let x0 = Math.max(0, Math.min(ST_EL_W, r.x));
+        let y0 = Math.max(0, Math.min(ST_EL_H, r.y));
+        let x1 = Math.max(0, Math.min(ST_EL_W, r.x + r.w));
+        let y1 = Math.max(0, Math.min(ST_EL_H, r.y + r.h));
+        let w = x1 - x0, h = y1 - y0;
+        if (w < MIN) {
+          const c = (x0 + x1) / 2;
+          x0 = Math.max(0, Math.min(ST_EL_W - MIN, c - MIN / 2));
+          x1 = x0 + MIN; w = MIN;
+        }
+        if (h < MIN) {
+          const c = (y0 + y1) / 2;
+          y0 = Math.max(0, Math.min(ST_EL_H - MIN, c - MIN / 2));
+          y1 = y0 + MIN; h = MIN;
+        }
+        return { x: x0, y: y0, w: w, h: h };
+      }
+
+      // حالتِ «فقط المانِ انتخاب‌شده» و راهنمای ناحیهٔ امن
+      function stElSoloOn() { return prefs.storySolo === true; }
+      function stElSafeAreaOn() { return prefs.storySafeArea === true; }
+      function stElSyncSafeArea() {
+        const ov = $('stOverlay');
+        if (!ov) return;
+        let wrap = document.getElementById('stSafeArea');
+        if (!stElSafeAreaOn()) { if (wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap); return; }
+        if (wrap) return;
+        wrap = document.createElement('div');
+        wrap.id = 'stSafeArea';
+        wrap.className = 'st-safe';
+        wrap.innerHTML = '<div class="st-safe-band st-safe-top"></div><div class="st-safe-band st-safe-bottom"></div>';
+        ov.appendChild(wrap);
       }
 
       function syncStoryOverlay() {
@@ -771,6 +864,13 @@
         if (bar) bar.classList.toggle('st-on', showGuides);
         const fullBtn = $('stElFullPhotoBtn');
         if (fullBtn) fullBtn.textContent = stElFullBleed() ? '🖼 خروج از تمام‌صفحه' : '🖼 عکس تمام‌صفحه';
+        const soloBtn = $('stSoloBtn');
+        if (soloBtn) {
+          soloBtn.classList.toggle('active', stElSoloOn());
+          soloBtn.textContent = stElSoloOn() ? '🎯 همهٔ المان‌ها' : '🎯 فقط انتخاب‌شده';
+        }
+        const safeBtn = $('stSafeAreaBtn');
+        if (safeBtn) safeBtn.classList.toggle('active', stElSafeAreaOn());
         if (!showGuides) {
           ov.innerHTML = '';
           storyElNodes = {};
@@ -785,6 +885,8 @@
           const meta = STORY_EL_META[name] || { label: name };
           const dr = meta.deco ? stElViewRect(r) : r;
           if (dr.w < 8 || dr.h < 8) return;
+          // حالتِ «فقط المانِ انتخاب‌شده»
+          if (stElSoloOn() && storySelElName && name !== storySelElName) return;
           seen.add(name);
           let node = storyElNodes[name];
           if (!node) {
@@ -818,6 +920,7 @@
             delete storyElNodes[id];
           }
         });
+        stElSyncSafeArea();
         syncStoryDecoRow();
       }
 
@@ -1016,6 +1119,7 @@
             const name = storySelElName;
             if (!name) return;
             storyElHistPush(name);
+            storyElGlobalPush();
             const v = elBumpFs(name, Number(b.dataset.fs));
             $('stElFsVal').textContent = toFaDigits(Math.round(v * 100)) + '٪';
             renderStoryCanvas();
@@ -1073,6 +1177,7 @@
           const name = storySelElName;
           if (!name) return;
           storyElHistPush(name);
+          storyElGlobalPush();
           const store = storyElStoreFor(getStoryLayout());
           delete store[name];
           saveAllData();
@@ -1146,6 +1251,7 @@
       function resetStoryElementLayout() {
         const lay = getStoryLayout();
         prefs.storyElements = prefs.storyElements || {};
+        storyElGlobalPush();
         delete prefs.storyElements[lay];
         storySelElName = null;
         closeStoryElPop();
@@ -1157,6 +1263,7 @@
 
       function makeStoryPhotoFullscreen() {
         const wasFull = stElFullBleed();
+        storyElGlobalPush();
         elOverrideWrite('photo', { full: !wasFull });
         renderStoryCanvas();
         syncStoryOverlay();
@@ -1189,7 +1296,8 @@
             isRz: !!e.target.closest('[data-rz]'),
             startX: e.clientX, startY: e.clientY,
             ox: r.x, oy: r.y, ow: r.w, oh: r.h,
-            rect: rect, moved: false
+            rect: rect, moved: false,
+            snap: storyElGlobalSnapshot()
           };
           handle.classList.add('dragging');
           try { ov.setPointerCapture(e.pointerId); } catch (err) {}
@@ -1236,7 +1344,7 @@
           if (!d) return;
           const node = storyElNodes[d.name];
           if (node) node.classList.remove('dragging');
-          if (d.moved) { saveAllData(); renderStoryCanvas(); syncStoryOverlay(); }
+          if (d.moved) { storyElGlobalPush(d.snap); saveAllData(); renderStoryCanvas(); syncStoryOverlay(); }
           else { openStoryElPop(d.name); }
           try { ov.releasePointerCapture(e.pointerId); } catch (err) {}
         };
@@ -1256,6 +1364,27 @@
         if (fullBtn) fullBtn.addEventListener('click', makeStoryPhotoFullscreen);
         const resetBtn = $('stElResetLayoutBtn');
         if (resetBtn) resetBtn.addEventListener('click', resetStoryElementLayout);
+        const undoAllBtn = $('stElUndoAllBtn');
+        if (undoAllBtn) undoAllBtn.addEventListener('click', () => { storyElGlobalUndo(); syncStoryOverlay(); });
+        const redoAllBtn = $('stElRedoAllBtn');
+        if (redoAllBtn) redoAllBtn.addEventListener('click', () => { storyElGlobalRedoFn(); syncStoryOverlay(); });
+        const soloBtn = $('stSoloBtn');
+        if (soloBtn) {
+          soloBtn.addEventListener('click', () => {
+            prefs.storySolo = !stElSoloOn();
+            saveAllData();
+            syncStoryOverlay();
+          });
+        }
+        const safeBtn = $('stSafeAreaBtn');
+        if (safeBtn) {
+          safeBtn.addEventListener('click', () => {
+            prefs.storySafeArea = !stElSafeAreaOn();
+            saveAllData();
+            syncStoryOverlay();
+          });
+        }
+        storyElSyncGlobalBtns();
         const decoRow = $('stDecoRow');
         if (decoRow) {
           decoRow.addEventListener('click', (e) => {
@@ -1269,6 +1398,66 @@
         }
         ensureStoryFsBtn();
         bindStoryFsAuto();
+      }
+
+      // ---------------------------------------------------------------------
+      //  میان‌برهای صفحه‌کلیدِ ویرایشگرِ المان‌ها
+      //  • ← → ↑ ↓ : جابه‌جاییِ المانِ انتخاب‌شده
+      //  • Ctrl+Z / Ctrl+Shift+Z : بازگشت / بازگشتِ به‌جلو (سراسری)
+      //  • Esc : بستنِ پاپ‌آپ و لغوِ انتخاب
+      // ---------------------------------------------------------------------
+      function storyElKeyTarget(e) {
+        const t = e.target;
+        if (!t) return true;
+        const tag = (t.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return false;
+        if (t.isContentEditable) return false;
+        return true;
+      }
+      function storyElNudgeSelected(dx, dy, step) {
+        const name = storySelElName;
+        const r = storyElRects[name];
+        if (!name || !r) return false;
+        const s = step || 8;
+        elMutate(name, {
+          x: Math.round(stClamp(r.x + dx * s, -r.w + 40, ST_EL_W - 40)),
+          y: Math.round(stClamp(r.y + dy * s, -r.h + 40, ST_EL_H - 40)),
+          w: r.w, h: r.h
+        });
+        renderStoryCanvas();
+        syncStoryOverlay();
+        return true;
+      }
+      function bindStoryElShortcuts() {
+        document.addEventListener('keydown', (e) => {
+          const modal = $('storyModal');
+          if (!modal || !modal.classList.contains('open')) return;
+          if (!storyElKeyTarget(e)) return;
+          const key = e.key;
+          // بازگشت / بازگشتِ به‌جلو
+          if ((e.ctrlKey || e.metaKey) && (key === 'z' || key === 'Z')) {
+            e.preventDefault();
+            if (e.shiftKey) storyElGlobalRedoFn(); else storyElGlobalUndo();
+            return;
+          }
+          if ((e.ctrlKey || e.metaKey) && (key === 'y' || key === 'Y')) {
+            e.preventDefault();
+            storyElGlobalRedoFn();
+            return;
+          }
+          if (e.ctrlKey || e.metaKey || e.altKey) return;
+          if (key === 'Escape') {
+            if ($('stElPop') && $('stElPop').classList.contains('open')) { closeStoryElPop(); return; }
+            if (storySelElName) { storySelElName = null; syncStoryOverlay(); }
+            return;
+          }
+          if (!storySelElName) return;
+          const big = e.shiftKey ? 40 : 8;
+          if (key === 'ArrowLeft') { if (storyElNudgeSelected(-1, 0, big)) e.preventDefault(); }
+          else if (key === 'ArrowRight') { if (storyElNudgeSelected(1, 0, big)) e.preventDefault(); }
+          else if (key === 'ArrowUp') { if (storyElNudgeSelected(0, -1, big)) e.preventDefault(); }
+          else if (key === 'ArrowDown') { if (storyElNudgeSelected(0, 1, big)) e.preventDefault(); }
+        });
       }
 
       // =====================================================================

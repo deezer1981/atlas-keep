@@ -88,3 +88,15 @@
       box-shadow: var(--shadow-md); padding: 0;
     }
     .st-fs-open-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ناحیهٔ امنِ رابطِ اینستاگرام (۲۵۰ پیکسل بالا و پایینِ استوری) */
+    .st-safe { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+    .st-safe-band {
+      position: absolute; left: 0; right: 0; height: 13.02%;
+      background: repeating-linear-gradient(45deg, rgba(244,63,94,0.16) 0 8px, rgba(244,63,94,0.05) 8px 16px);
+    }
+    .st-safe-top { top: 0; border-bottom: 1px dashed rgba(244,63,94,0.65); }
+    .st-safe-bottom { bottom: 0; border-top: 1px dashed rgba(244,63,94,0.65); }
+
+    /* حالتِ «فقط المانِ انتخاب‌شده» */
+    .st-mini-pill.active { border-color: var(--accent); color: var(--accent); }
