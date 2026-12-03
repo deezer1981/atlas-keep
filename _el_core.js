@@ -32,6 +32,8 @@
       let storyElOv = null;     // ذخیرهٔ چیدمانِ قالبِ جاری
       let storyElNat = {};      // مستطیل طبیعیِ اندازه‌گیری‌شده
       let storyElNatKey = '';   // کلید محتوا برای کشِ اندازه‌گیری
+      let storyElDrawOrder = []; // ترتیبِ واقعیِ رسمِ المان‌ها (از مرحلهٔ اندازه‌گیری)
+      let storyElHist = {};     // تاریخچهٔ بازگشت (Undo) برای هر المان
       let storySelElName = null;
       let storyElDrag = null;
       let storyElNodes = {};
@@ -115,6 +117,7 @@
       function stElCreateRecorder() {
         const rec = {
           boxes: {},
+          order: [],
           m: stElMat(),
           ms: [],
           path: null,
@@ -295,6 +298,7 @@
         });
         storyElNat = nat;
         storyElNatKey = key;
+        storyElDrawOrder = (rec.order || []).filter((n) => n.charAt(0) !== '_');
         return nat;
       }
 
@@ -318,7 +322,13 @@
 
       function stElEnter(name) {
         stElStack.push(name);
-        if (stElMode === 'measure') { if (stElRec) stElRecCur(stElRec); return; }
+        if (stElMode === 'measure') {
+          if (stElRec) {
+            stElRecCur(stElRec);
+            if (name.charAt(0) !== '_' && stElRec.order.indexOf(name) < 0) stElRec.order.push(name);
+          }
+          return;
+        }
         const ctx = storyElCtx;
         if (!ctx) return;
         const full = stElFullBleed();
@@ -416,9 +426,253 @@
         return () => { try { ctx.fillText = prevFill; } catch (e) {} };
       }
 
+      // =====================================================================
+      //  موتورِ ترتیب (فرانتد/بک‌اند)، رنگِ المان و تاریخچهٔ بازگشت
+      // =====================================================================
+
+      // نامِ المانِ در حالِ رسم (برای رنگ و ردِ کردن)
+      function stElCurRaw() {
+        return stElStack.length ? stElStack[stElStack.length - 1] : null;
+      }
+      function stElCurName() {
+        for (let i = stElStack.length - 1; i >= 0; i--) {
+          const n = stElStack[i];
+          if (n.charAt(0) !== '_') return n;
+        }
+        return null;
+      }
+      function stElCurOv() {
+        const n = stElCurName();
+        if (!n) return null;
+        return elOvr(n) || null;
+      }
+
+      // ترتیبِ نهاییِ المان‌ها (ترتیبِ قالب + جابه‌جایی‌های کاربر)
+      function elZ(name) {
+        const o = elOvr(name);
+        const z = o && Number(o.z);
+        if (Number.isFinite(z)) return z;
+        const i = ST_EL_ORDER.indexOf(name);
+        return i < 0 ? 0 : i;
+      }
+      function stElZSorted(list) {
+        return (list || []).slice().sort((a, b) => elZ(a) - elZ(b));
+      }
+
+      // ---------------------------------------------------------------------
+      //  رنگِ متن و رنگِ کادرِ المان + امکانِ رد کردنِ یک المان در رندر
+      // ---------------------------------------------------------------------
+      const ST_EL_SKIP_OPS = [
+        'fill', 'stroke', 'fillRect', 'strokeRect', 'fillText', 'strokeText',
+        'drawImage', 'clearRect', 'moveTo', 'lineTo', 'quadraticCurveTo',
+        'bezierCurveTo', 'arc', 'arcTo', 'ellipse', 'rect', 'roundRect'
+      ];
+      function stElMakeDrawProxy(target, skipFn) {
+        const isSkipped = function () {
+          if (!skipFn) return false;
+          try { return !!skipFn(stElCurRaw()); } catch (e) { return false; }
+        };
+        // متد همیشه «همین حالا» از خودِ بوم خوانده می‌شود تا پوشش‌های
+        // فونت/چینش (که موقتاً fillText را عوض می‌کنند) از دست نروند.
+        const withColor = function (op, key) {
+          return function () {
+            if (isSkipped()) return undefined;
+            const fn = target[op];
+            if (typeof fn !== 'function') return undefined;
+            const ov = stElCurOv();
+            const c = ov && ov[key];
+            if (!c) return fn.apply(target, arguments);
+            const old = target.fillStyle;
+            try {
+              target.fillStyle = c;
+              return fn.apply(target, arguments);
+            } finally {
+              target.fillStyle = old;
+            }
+          };
+        };
+        const plain = function (op) {
+          return function () {
+            if (isSkipped()) return undefined;
+            const fn = target[op];
+            if (typeof fn !== 'function') return undefined;
+            return fn.apply(target, arguments);
+          };
+        };
+        const H = {
+          fillText: withColor('fillText', 'color'),
+          strokeText: withColor('strokeText', 'color'),
+          fill: withColor('fill', 'bg'),
+          fillRect: withColor('fillRect', 'bg')
+        };
+        ST_EL_SKIP_OPS.forEach((op) => {
+          if (H[op]) return;
+          if (typeof target[op] === 'function') H[op] = plain(op);
+        });
+        const handler = {
+          get: function (t, prop) {
+            if (Object.prototype.hasOwnProperty.call(H, prop)) return H[prop];
+            const v = t[prop];
+            if (typeof v === 'function') return v.bind(t);
+            return v;
+          },
+          set: function (t, prop, value) { t[prop] = value; return true; }
+        };
+        // همانند stElMakeProxy: خودِ بوم در .ctx برگردانده می‌شود
+        return { ctx: new Proxy(target, handler) };
+      }
+
+      // ---------------------------------------------------------------------
+      //  لایه‌بندیِ رندر برای «بیاور جلو / بفرست عقب»
+      //  اگر هیچ المانی ترتیبِ دستی نداشته باشد، فقط یک رندر انجام می‌شود.
+      // ---------------------------------------------------------------------
+      function stElHasManualOrder() {
+        const order = storyElDrawOrder || [];
+        for (let i = 0; i < order.length; i++) {
+          const o = elOvr(order[i]);
+          if (o && Number.isFinite(Number(o.z)) && Number(o.z) !== i) return true;
+        }
+        return false;
+      }
+      function stElBands() {
+        const order = storyElDrawOrder || [];
+        if (!order.length) return null;
+        if (!stElHasManualOrder()) return null;
+        const zOf = (n) => {
+          const o = elOvr(n);
+          const z = o && Number(o.z);
+          return Number.isFinite(z) ? z : order.indexOf(n);
+        };
+        const sorted = order.slice().sort((a, b) => zOf(a) - zOf(b));
+        const bands = [];
+        let cur = [], last = -1;
+        sorted.forEach((n) => {
+          const idx = order.indexOf(n);
+          if (idx > last) { cur.push(n); last = idx; }
+          else { bands.push(cur); cur = [n]; last = idx; }
+        });
+        if (cur.length) bands.push(cur);
+        return bands;
+      }
+      function stElSkipFn(bandIdx, band) {
+        const order = storyElDrawOrder || [];
+        return function (raw) {
+          if (raw === '__bg') return bandIdx > 0;
+          if (raw === '__fb') return band.indexOf('photo') < 0;
+          // چارچوبِ کلی (پس‌زمینهٔ کارت‌ها و خطوطِ تزئینی) بیرون از هر المان
+          // رسم می‌شود؛ در حالتِ باندی باید فقط در نخستین باند کشیده شود،
+          // وگرنه در هر باند دوباره روی هم انباشته و نیمه‌شفاف می‌شود.
+          if (!raw) return bandIdx > 0;
+          if (raw.charAt(0) === '_') return false;
+          if (order.indexOf(raw) < 0) return false;
+          return band.indexOf(raw) < 0;
+        };
+      }
+      let stElTmpCanvas = null;
+      function stElRenderStory(animTimeMs, ctx, customCtx, outW, outH) {
+        const bands = stElBands();
+        if (!bands) {
+          const pr = stElMakeDrawProxy(ctx, null);
+          return renderStoryCanvasInner(animTimeMs, pr.ctx, outW, outH);
+        }
+        const cw = ctx.canvas.width, ch = ctx.canvas.height;
+        if (!stElTmpCanvas) stElTmpCanvas = document.createElement('canvas');
+        const tmp = stElTmpCanvas;
+        if (tmp.width !== cw || tmp.height !== ch) { tmp.width = cw; tmp.height = ch; }
+        let out = null;
+        for (let i = 0; i < bands.length; i++) {
+          const tctx = tmp.getContext('2d');
+          if (!tctx) break;
+          tctx.clearRect(0, 0, cw, ch);
+          const pr = stElMakeDrawProxy(tctx, stElSkipFn(i, bands[i]));
+          const undoFs = stInstallFieldScale(tctx);
+          // جابه‌جاییِ المان‌ها باید روی همان بومِ موقتی اعمال شود
+          const savedElCtx = storyElCtx;
+          storyElCtx = tctx;
+          try {
+            out = renderStoryCanvasInner(animTimeMs, pr.ctx, outW, outH);
+          } catch (e) {
+            console.warn('story band render failed', e);
+          } finally {
+            storyElCtx = savedElCtx;
+            try { undoFs(); } catch (e) {}
+          }
+          ctx.save();
+          try { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(tmp, 0, 0); } catch (e) {}
+          ctx.restore();
+        }
+        return out;
+      }
+
+      // ---------------------------------------------------------------------
+      //  تاریخچهٔ بازگشت (Undo) برای هر المان
+      // ---------------------------------------------------------------------
+      function storyElHistKey(name) { return getStoryLayout() + '/' + name; }
+      function storyElHistPush(name) {
+        if (!name) return;
+        const store = storyElStoreFor(getStoryLayout());
+        const cur = store[name] ? JSON.parse(JSON.stringify(store[name])) : null;
+        const key = storyElHistKey(name);
+        if (!storyElHist[key]) storyElHist[key] = [];
+        storyElHist[key].push(cur);
+        if (storyElHist[key].length > 40) storyElHist[key].shift();
+      }
+      function storyElHistCount(name) {
+        const a = storyElHist[storyElHistKey(name)];
+        return a ? a.length : 0;
+      }
+      function storyElHistUndo(name) {
+        const key = storyElHistKey(name);
+        const arr = storyElHist[key];
+        if (!arr || !arr.length) {
+          showToast('تغییری برای بازگشت وجود ندارد');
+          return false;
+        }
+        const snap = arr.pop();
+        const store = storyElStoreFor(getStoryLayout());
+        if (snap) store[name] = snap; else delete store[name];
+        saveAllData();
+        renderStoryCanvas();
+        syncStoryOverlay();
+        openStoryElPop(name);
+        return true;
+      }
+      // نوشتنِ تغییر همراه با ثبتِ تاریخچه
+      function elMutate(name, patch) {
+        storyElHistPush(name);
+        elOverrideWrite(name, patch);
+      }
+
+      // ---------------------------------------------------------------------
+      //  «وسط‌چین کردن» افقی + «بیاور جلو / بفرست عقب»
+      // ---------------------------------------------------------------------
+      function storyElCenterH(name) {
+        const r = storyElRects[name];
+        if (!r) return false;
+        const w = r.w || 0;
+        if (!w) return false;
+        elMutate(name, { x: Math.round((ST_EL_W - w) / 2), y: r.y });
+        renderStoryCanvas();
+        syncStoryOverlay();
+        openStoryElPop(name);
+        showToast('المان در عرضِ استوری وسط قرار گرفت');
+        return true;
+      }
+      function storyElSetZ(name, front) {
+        const order = storyElDrawOrder || [];
+        const idx = order.indexOf(name);
+        const base = idx < 0 ? ST_EL_ORDER.indexOf(name) : idx;
+        const maxZ = order.length + 2;
+        elMutate(name, { z: front ? maxZ : -1 });
+        renderStoryCanvas();
+        syncStoryOverlay();
+        openStoryElPop(name);
+        showToast(front ? 'المان به بالای همهٔ المان‌ها آمد' : 'المان به پشتِ همهٔ المان‌ها رفت');
+        return true;
+      }
+
       // عکس تمام‌صفحه: کل بوم ۱۰۸۰×۱۹۲۰ را پر می‌کند
-      function stElDrawFullBleed(ctx, W, H, th, anim) {
-        if (!stElFullBleed()) return false;
+      function stElDrawFullBleed(ctx, W, H, th, anim) {        if (!stElFullBleed()) return false;
         const p = storyPhotos[0];
         if (!p || !p.img) return false;
         const pr = anim ? clamp01(anim.t / anim.dur) : 0;
@@ -476,7 +730,7 @@
           return;
         }
         const seen = new Set();
-        storyElOrder.forEach((name, idx) => {
+        stElZSorted(storyElOrder).forEach((name, idx) => {
           const r = storyElRects[name];
           if (!r || r.w < 8 || r.h < 8) return;
           seen.add(name);
@@ -532,27 +786,24 @@
         } catch (e) { fontOpts = ''; }
         pop.innerHTML =
           '<div class="st-elpop-head"><span id="stElPopTitle">المان</span><button type="button" id="stElPopClose" title="بستن">✕</button></div>' +
-          '<div class="st-elpop-pad">' +
-            '<button type="button" class="st-pad-up" data-dir="up" title="بالا">▲</button>' +
-            '<button type="button" class="st-pad-l" data-dir="left" title="چپ">◀</button>' +
-            '<span class="st-pad-mid">جابه‌جایی</span>' +
-            '<button type="button" class="st-pad-r" data-dir="right" title="راست">▶</button>' +
-            '<button type="button" class="st-pad-dn" data-dir="down" title="پایین">▼</button>' +
+          '<div class="st-elpop-grid st-elpop-g4">' +
+            '<button type="button" data-dir="up" title="بالا">▲</button>' +
+            '<button type="button" data-dir="left" title="چپ">◀</button>' +
+            '<button type="button" data-dir="right" title="راست">▶</button>' +
+            '<button type="button" data-dir="down" title="پایین">▼</button>' +
           '</div>' +
-          '<div class="st-elpop-row"><span>پله</span>' +
+          '<div class="st-elpop-row">' +
             '<select id="stElStep" title="اندازه جابه‌جایی">' +
               '<option value="4">۴ پیکسل</option><option value="8" selected>۸ پیکسل</option>' +
               '<option value="20">۲۰ پیکسل</option><option value="40">۴۰ پیکسل</option>' +
               '<option value="80">۸۰ پیکسل</option>' +
             '</select>' +
+            '<span id="stElFsRow"><button type="button" data-fs="-1">−</button><b id="stElFsVal">۱۰۰٪</b><button type="button" data-fs="1">+</button></span>' +
           '</div>' +
-          '<div class="st-elpop-row" id="stElFsRow"><span>اندازهٔ فونت</span>' +
-            '<button type="button" data-fs="-1">−</button><b id="stElFsVal">۱۰۰٪</b><button type="button" data-fs="1">+</button>' +
-          '</div>' +
-          '<div class="st-elpop-row" id="stElFontRow"><span>فونت</span>' +
+          '<div class="st-elpop-row" id="stElFontRow">' +
             '<select id="stElFontSel">' + fontOpts + '</select>' +
           '</div>' +
-          '<div class="st-elpop-row" id="stElAlignRow"><span>چینش</span>' +
+          '<div class="st-elpop-grid st-elpop-g3" id="stElAlignRow">' +
             '<button type="button" data-align="right">راست</button>' +
             '<button type="button" data-align="center">وسط</button>' +
             '<button type="button" data-align="left">چپ</button>' +
@@ -560,11 +811,25 @@
           '<div class="st-elpop-row st-elpop-col" id="stElTextRow">' +
             '<textarea id="stElText" rows="2" placeholder="متن این المان"></textarea>' +
           '</div>' +
-          '<div class="st-elpop-btns">' +
-            '<button type="button" id="stElFullBtn" title="عکس تمام‌صفحه">🖼 تمام‌صفحه</button>' +
+          '<div class="st-elpop-grid st-elpop-g3">' +
+            '<button type="button" id="stElCenterBtn" title="وسط قرار دادن در عرض استوری">⊙ وسط</button>' +
+            '<button type="button" id="stElColorBtn" title="رنگ متن"><i class="st-swatch" id="stElColorSw"></i>متن</button>' +
+            '<button type="button" id="stElBgBtn" title="رنگ کادر"><i class="st-swatch" id="stElBgSw"></i>کادر</button>' +
+          '</div>' +
+          '<div class="st-elpop-grid st-elpop-g2">' +
+            '<button type="button" id="stElFrontBtn" title="بیاور بالای همهٔ المان‌ها">⬆ بیاور جلو</button>' +
+            '<button type="button" id="stElBackBtn" title="ببر پشت همهٔ المان‌ها">⬇ بفرست عقب</button>' +
+          '</div>' +
+          '<div class="st-elpop-grid st-elpop-g3">' +
+            '<button type="button" id="stElUndoBtn" title="بازگشت به تغییر قبلی">↩ بازگشت</button>' +
+            '<button type="button" id="stElResetBtn" title="بازگشت به حالت اولیه">↺ اولیه</button>' +
             '<button type="button" id="stElHideBtn" title="پنهان کردن این المان">🚫 پنهان</button>' +
-            '<button type="button" id="stElResetBtn" title="بازنشانی این المان">↺ بازنشانی</button>' +
-          '</div>';
+          '</div>' +
+          '<div class="st-elpop-grid st-elpop-g1" id="stElFullRow">' +
+            '<button type="button" id="stElFullBtn" title="عکس تمام‌صفحه">🖼 عکس تمام‌صفحه</button>' +
+          '</div>' +
+          '<input type="color" id="stElColorInput" class="st-color-input" aria-hidden="true" tabindex="-1">' +
+          '<input type="color" id="stElBgInput" class="st-color-input" aria-hidden="true" tabindex="-1">';
         document.body.appendChild(pop);
         bindStoryElPop(pop);
         return pop;
@@ -587,7 +852,7 @@
         $('stElFontRow').style.display = '';
         $('stElAlignRow').style.display = meta.align ? '' : 'none';
         $('stElTextRow').style.display = meta.field ? '' : 'none';
-        $('stElFullBtn').style.display = meta.full ? '' : 'none';
+        $('stElFullRow').style.display = meta.full ? '' : 'none';
         $('stElFsVal').textContent = toFaDigits(Math.round(elFs(name) * 100)) + '٪';
         try { $('stElFontSel').value = ov.font || (getStoryFontId && getStoryFontId()) || ''; } catch (e) {}
         if (meta.field) {
@@ -598,7 +863,29 @@
           b.classList.toggle('active', b.dataset.align === elAlign(name, 'center'));
         });
         $('stElHideBtn').textContent = ov.hidden ? '👁 نمایش' : '🚫 پنهان';
-        $('stElFullBtn').textContent = elFull('photo') ? '🖼 خروج از تمام‌صفحه' : '🖼 تمام‌صفحه';
+        $('stElFullBtn').textContent = elFull('photo') ? '🖼 خروج از تمام‌صفحه' : '🖼 عکس تمام‌صفحه';
+        // رنگِ متن و کادر
+        const cSw = $('stElColorSw'), bSw = $('stElBgSw');
+        if (cSw) {
+          const c = ov.color || '';
+          cSw.style.background = c || 'transparent';
+          cSw.classList.toggle('st-swatch-off', !c);
+        }
+        if (bSw) {
+          const b = ov.bg || '';
+          bSw.style.background = b || 'transparent';
+          bSw.classList.toggle('st-swatch-off', !b);
+        }
+        const cIn = $('stElColorInput'), bIn = $('stElBgInput');
+        if (cIn) cIn.value = ov.color || '#ffffff';
+        if (bIn) bIn.value = ov.bg || '#1f2937';
+        // تعدادِ بازگشت‌های موجود
+        const undoBtn = $('stElUndoBtn');
+        if (undoBtn) {
+          const n = storyElHistCount(name);
+          undoBtn.disabled = n <= 0;
+          undoBtn.textContent = n > 0 ? ('↩ بازگشت (' + toFaDigits(n) + ')') : '↩ بازگشت';
+        }
         pop.classList.add('open');
         syncStoryOverlay();
         positionStoryElPop(pop, name);
@@ -634,7 +921,7 @@
             if (b.dataset.dir === 'down') y += step;
             if (b.dataset.dir === 'left') x -= step;
             if (b.dataset.dir === 'right') x += step;
-            elOverrideWrite(name, {
+            elMutate(name, {
               x: Math.round(stClamp(x, -r.w + 40, ST_EL_W - 40)),
               y: Math.round(stClamp(y, -r.h + 40, ST_EL_H - 40)),
               w: r.w, h: r.h
@@ -648,6 +935,7 @@
           b.addEventListener('click', () => {
             const name = storySelElName;
             if (!name) return;
+            storyElHistPush(name);
             const v = elBumpFs(name, Number(b.dataset.fs));
             $('stElFsVal').textContent = toFaDigits(Math.round(v * 100)) + '٪';
             renderStoryCanvas();
@@ -659,7 +947,7 @@
           fontSel.addEventListener('change', () => {
             const name = storySelElName;
             if (!name) return;
-            elOverrideWrite(name, { font: fontSel.value });
+            elMutate(name, { font: fontSel.value });
             renderStoryCanvas();
             syncStoryOverlay();
           });
@@ -668,7 +956,7 @@
           b.addEventListener('click', () => {
             const name = storySelElName;
             if (!name) return;
-            elOverrideWrite(name, { align: b.dataset.align });
+            elMutate(name, { align: b.dataset.align });
             pop.querySelectorAll('[data-align]').forEach((x) => x.classList.toggle('active', x === b));
             renderStoryCanvas();
             syncStoryOverlay();
@@ -687,7 +975,7 @@
           const name = storySelElName;
           if (name !== 'photo') return;
           const isFull = elFull('photo');
-          elOverrideWrite('photo', isFull ? { full: false } : { full: true });
+          elMutate('photo', isFull ? { full: false } : { full: true });
           renderStoryCanvas();
           syncStoryOverlay();
           openStoryElPop(name);
@@ -696,7 +984,7 @@
           const name = storySelElName;
           if (!name) return;
           const ov = elOvr(name) || {};
-          elOverrideWrite(name, { hidden: !ov.hidden });
+          elMutate(name, { hidden: !ov.hidden });
           renderStoryCanvas();
           syncStoryOverlay();
           openStoryElPop(name);
@@ -704,13 +992,75 @@
         $('stElResetBtn').addEventListener('click', () => {
           const name = storySelElName;
           if (!name) return;
+          storyElHistPush(name);
           const store = storyElStoreFor(getStoryLayout());
           delete store[name];
           saveAllData();
           renderStoryCanvas();
           syncStoryOverlay();
           openStoryElPop(name);
+          showToast('این المان به حالت اولیهٔ قالب برگشت');
         });
+        // --- وسط‌چین کردنِ افقی ---
+        const centerBtn = $('stElCenterBtn');
+        if (centerBtn) {
+          centerBtn.addEventListener('click', () => {
+            const name = storySelElName;
+            if (!name) return;
+            storyElCenterH(name);
+          });
+        }
+        // --- بیاور جلو / بفرست عقب ---
+        const frontBtn = $('stElFrontBtn');
+        if (frontBtn) {
+          frontBtn.addEventListener('click', () => {
+            const name = storySelElName;
+            if (!name) return;
+            storyElSetZ(name, true);
+          });
+        }
+        const backBtn = $('stElBackBtn');
+        if (backBtn) {
+          backBtn.addEventListener('click', () => {
+            const name = storySelElName;
+            if (!name) return;
+            storyElSetZ(name, false);
+          });
+        }
+        // --- بازگشت یک قدم ---
+        const undoBtn = $('stElUndoBtn');
+        if (undoBtn) {
+          undoBtn.addEventListener('click', () => {
+            const name = storySelElName;
+            if (!name) return;
+            storyElHistUndo(name);
+          });
+        }
+        // --- رنگ متن و رنگ کادر ---
+        const cBtn = $('stElColorBtn'), cIn = $('stElColorInput');
+        if (cBtn && cIn) {
+          cBtn.addEventListener('click', () => { try { cIn.click(); } catch (e) {} });
+          cIn.addEventListener('input', () => {
+            const name = storySelElName;
+            if (!name) return;
+            elMutate(name, { color: cIn.value });
+            renderStoryCanvas();
+            syncStoryOverlay();
+            openStoryElPop(name);
+          });
+        }
+        const bBtn = $('stElBgBtn'), bIn = $('stElBgInput');
+        if (bBtn && bIn) {
+          bBtn.addEventListener('click', () => { try { bIn.click(); } catch (e) {} });
+          bIn.addEventListener('input', () => {
+            const name = storySelElName;
+            if (!name) return;
+            elMutate(name, { bg: bIn.value });
+            renderStoryCanvas();
+            syncStoryOverlay();
+            openStoryElPop(name);
+          });
+        }
       }
 
       function resetStoryElementLayout() {
@@ -750,6 +1100,7 @@
           const name = handle.dataset.el;
           const r = storyElRects[name];
           if (!r) return;
+          storyElHistPush(name);
           selectStoryElement(name);
           const rect = ov.getBoundingClientRect();
           if (!rect.width || !rect.height) return;

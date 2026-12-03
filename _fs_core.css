@@ -78,9 +78,6 @@
     }
     .st-fs-layer .st-el-rz { width: 16px; height: 16px; left: -7px; bottom: -7px; }
 
-    /* پاپ‌آپ المان باید روی لایهٔ تمام‌صفحه هم دیده شود */
-    .st-elpop { z-index: 1000001; }
-
     /* دکمهٔ ورود به تمام‌صفحه روی پیش‌نمایش معمولی */
     .story-preview-wrap { position: relative; }
     .st-fs-open-btn {
