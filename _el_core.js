@@ -742,7 +742,11 @@
 
         ov.addEventListener('pointerdown', (e) => {
           const handle = e.target.closest('.st-el');
-          if (!handle) { closeStoryElPop(); return; }
+          if (!handle) {
+            closeStoryElPop();
+            if (storyFsOn) storyFsBgDown(e);
+            return;
+          }
           const name = handle.dataset.el;
           const r = storyElRects[name];
           if (!r) return;
@@ -763,6 +767,7 @@
         });
 
         ov.addEventListener('pointermove', (e) => {
+          if (storyFsPanDrag) { storyFsBgMove(e); return; }
           const d = storyElDrag;
           if (!d) return;
           const dx = (e.clientX - d.startX) / d.rect.width * ST_EL_W;
@@ -794,6 +799,7 @@
         });
 
         const endDrag = (e) => {
+          storyFsPanDrag = null;
           const d = storyElDrag;
           storyElDrag = null;
           if (!d) return;
@@ -819,4 +825,300 @@
         if (fullBtn) fullBtn.addEventListener('click', makeStoryPhotoFullscreen);
         const resetBtn = $('stElResetLayoutBtn');
         if (resetBtn) resetBtn.addEventListener('click', resetStoryElementLayout);
+        ensureStoryFsBtn();
+        bindStoryFsAuto();
+      }
+
+      // =====================================================================
+      //  نمایش تمام‌صفحهٔ استوری — حالتِ ویرایشِ واقعی روی کل صفحه
+      //  ------------------------------------------------------------------
+      //  • بوم (canvas + لایهٔ دستگیره‌ها) به یک لایهٔ fixed سراسری منتقل
+      //    می‌شود تا کل صفحهٔ گوشی را بگیرد؛ چون دستگیره‌ها همراهِ بوم
+      //    می‌روند، ویرایش مستقیم (کشیدن/تغییر اندازه/پاپ‌آپ) دقیقاً در
+      //    همان حالت تمام‌صفحه کار می‌کند.
+      //  • دو حالت نمایش: «جا دادن کامل» (کل استوری یکجا دیده می‌شود) و
+      //    «پر کردن صفحه» (تمام صفحه، با کشیدنِ پس‌زمینه برای جابه‌جایی).
+      //  • روی موبایل، به‌صورت خودکار هنگام باز شدن استودیوی استوری فعال
+      //    می‌شود؛ روی دسکتاپ با دکمهٔ ⛶ در دسترس است.
+      // =====================================================================
+      let storyFsOn = false;
+      let storyFsMode = 'fit';
+      let storyFsPan = { x: 0, y: 0 };
+      let storyFsPanDrag = null;
+      let storyFsLastTap = 0;
+      let storyFsHome = null;
+      let storyFsNext = null;
+      let storyFsToolsTimer = 0;
+
+      const STORY_FS_ICON_X = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>';
+      const STORY_FS_ICON_EYE = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+      const STORY_FS_ICON_EYE_OFF = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 6.2A9.7 9.7 0 0 1 12 6c6.4 0 10 6 10 6a17.6 17.6 0 0 1-3.2 4.1M6.3 6.8C3.6 8.4 2 12 2 12s3.6 6 10 6c1.7 0 3.2-.5 4.5-1.3"/></svg>';
+      const STORY_FS_ICON_EXPAND = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>';
+
+
+      // نوارِ ابزار بعد از چند ثانیه خودش پنهان می‌شود تا خودِ استوری کاملاً دیده شود
+      function storyFsShowTools(delay) {
+        const layer = $('stFsLayer');
+        if (!layer) return;
+        layer.classList.remove('hide-ui');
+        const hideBtn = $('stFsHide');
+        if (hideBtn) hideBtn.innerHTML = STORY_FS_ICON_EYE;
+        if (storyFsToolsTimer) { clearTimeout(storyFsToolsTimer); storyFsToolsTimer = 0; }
+        if (delay) {
+          storyFsToolsTimer = setTimeout(() => {
+            storyFsToolsTimer = 0;
+            layer.classList.add('hide-ui');
+            const hb = $('stFsHide');
+            if (hb) hb.innerHTML = STORY_FS_ICON_EYE_OFF;
+          }, delay);
+        }
+      }
+
+      function storyFsHideTools() {
+        const layer = $('stFsLayer');
+        if (!layer) return;
+        if (storyFsToolsTimer) { clearTimeout(storyFsToolsTimer); storyFsToolsTimer = 0; }
+        layer.classList.add('hide-ui');
+        const hb = $('stFsHide');
+        if (hb) hb.innerHTML = STORY_FS_ICON_EYE_OFF;
+      }
+
+
+      function ensureStoryFsLayer() {
+        let layer = $('stFsLayer');
+        if (layer) return layer;
+        layer = document.createElement('div');
+        layer.id = 'stFsLayer';
+        layer.className = 'st-fs-layer';
+        layer.setAttribute('aria-hidden', 'true');
+        layer.innerHTML =
+          '<div class="st-fs-stage" id="stFsStage">' +
+            '<button type="button" class="st-fs-fab st-fs-exit" id="stFsExit" title="خروج از تمام‌صفحه" aria-label="خروج از تمام‌صفحه">' + STORY_FS_ICON_X + '</button>' +
+            '<button type="button" class="st-fs-fab st-fs-hide" id="stFsHide" title="پنهان‌کردن ابزارها" aria-label="پنهان‌کردن ابزارها">' + STORY_FS_ICON_EYE + '</button>' +
+            '<div class="st-fs-hint" id="stFsHint"></div>' +
+            '<div class="st-fs-tools" id="stFsTools">' +
+              '<button type="button" id="stFsModeBtn">پر کردن صفحه</button>' +
+              '<button type="button" id="stFsGuidesBtn">راهنما</button>' +
+              '<button type="button" id="stFsPanelBtn">قالب و تنظیمات</button>' +
+            '</div>' +
+          '</div>';
+        document.body.appendChild(layer);
+        bindStoryFsLayer(layer);
+        return layer;
+      }
+
+      function bindStoryFsLayer(layer) {
+        const exitBtn = $('stFsExit');
+        if (exitBtn) exitBtn.addEventListener('click', (e) => {
+          e.stopPropagation(); e.preventDefault();
+          exitStoryFullscreen();
+        });
+        const hideBtn = $('stFsHide');
+        if (hideBtn) hideBtn.addEventListener('click', (e) => {
+          e.stopPropagation(); e.preventDefault();
+          if (layer.classList.contains('hide-ui')) storyFsShowTools(6000);
+          else storyFsHideTools();
+        });
+        const modeBtn = $('stFsModeBtn');
+        if (modeBtn) modeBtn.addEventListener('click', (e) => {
+          e.stopPropagation(); e.preventDefault();
+          toggleStoryFsMode();
+        });
+        const gBtn = $('stFsGuidesBtn');
+        if (gBtn) gBtn.addEventListener('click', (e) => {
+          e.stopPropagation(); e.preventDefault();
+          prefs.storyGuides = prefs.storyGuides === false;
+          saveAllData();
+          syncStoryOverlay();
+          storyFsSyncLabels();
+        });
+        const pBtn = $('stFsPanelBtn');
+        if (pBtn) pBtn.addEventListener('click', (e) => {
+          e.stopPropagation(); e.preventDefault();
+          exitStoryFullscreen();
+          const bar = document.querySelector('#storyModal [data-slayout]');
+          if (bar && bar.scrollIntoView) {
+            try { bar.scrollIntoView({ block: 'center' }); } catch (err) { bar.scrollIntoView(); }
+          }
+        });
+        window.addEventListener('resize', () => { if (storyFsOn) storyFsLayout(); });
+        window.addEventListener('orientationchange', () => {
+          setTimeout(() => { if (storyFsOn) storyFsLayout(); }, 280);
+        });
+      }
+
+      function storyFsSyncLabels() {
+        const modeBtn = $('stFsModeBtn');
+        if (modeBtn) modeBtn.textContent = storyFsMode === 'fill' ? 'جا دادن کامل' : 'پر کردن صفحه';
+        const gBtn = $('stFsGuidesBtn');
+        if (gBtn) gBtn.textContent = prefs.storyGuides === false ? 'نمایش راهنما' : 'پنهان‌کردن راهنما';
+        const hint = $('stFsHint');
+        if (hint) {
+          hint.textContent = storyFsMode === 'fill'
+            ? 'برای دیدنِ کلِ استوری: «جا دادن کامل» یا دوبار بزنید'
+            : 'المان‌ها را بکشید · دوبار بزنید = پر کردن صفحه';
+        }
+      }
+
+      // اندازه‌گذاری دقیقِ بوم بر اساس اندازهٔ واقعیِ صحنه
+      function storyFsLayout() {
+        const stage = $('stFsStage');
+        const wrap = $('stCanvasWrap');
+        const canvas = $('storyCanvas');
+        if (!stage || !wrap || !canvas) return;
+        const sw = stage.clientWidth, sh = stage.clientHeight;
+        if (!sw || !sh) return;
+        const kFit = Math.min(sw / ST_EL_W, sh / ST_EL_H);
+        const kFill = Math.max(sw / ST_EL_W, sh / ST_EL_H);
+        const k = storyFsMode === 'fill' ? kFill : kFit;
+        const w = Math.max(1, Math.round(ST_EL_W * k));
+        const h = Math.max(1, Math.round(ST_EL_H * k));
+        canvas.style.maxWidth = 'none';
+        canvas.style.maxHeight = 'none';
+        canvas.style.width = w + 'px';
+        canvas.style.height = h + 'px';
+        if (storyFsMode === 'fill') {
+          storyFsPan.x = Math.max(sw - w, Math.min(0, storyFsPan.x));
+          storyFsPan.y = Math.max(sh - h, Math.min(0, storyFsPan.y));
+          wrap.style.transform = 'translate(' + Math.round(storyFsPan.x) + 'px,' + Math.round(storyFsPan.y) + 'px)';
+        } else {
+          storyFsPan.x = 0; storyFsPan.y = 0;
+          wrap.style.transform = '';
+        }
+      }
+
+      function enterStoryFullscreen() {
+        const wrap = $('stCanvasWrap');
+        const home = $('stPreviewWrap');
+        if (!wrap || !home) return;
+        const layer = ensureStoryFsLayer();
+        const stage = $('stFsStage');
+        if (!stage) return;
+        if (!storyFsOn) {
+          storyFsHome = home;
+          storyFsNext = wrap.nextSibling;
+          stage.insertBefore(wrap, stage.firstChild);
+          layer.classList.add('open');
+          layer.setAttribute('aria-hidden', 'false');
+          storyFsOn = true;
+          storyFsPan.x = 0; storyFsPan.y = 0;
+          document.body.classList.add('st-fs-open');
+          storyFsShowTools(5200);
+        }
+        storyFsSyncLabels();
+        storyFsLayout();
+        closeStoryElPop();
+        syncStoryOverlay();
+      }
+
+      function exitStoryFullscreen() {
+        const layer = $('stFsLayer');
+        if (!layer || !storyFsOn) return;
+        const wrap = $('stCanvasWrap');
+        const canvas = $('storyCanvas');
+        storyFsOn = false;
+        storyFsPanDrag = null;
+        if (storyFsToolsTimer) { clearTimeout(storyFsToolsTimer); storyFsToolsTimer = 0; }
+        layer.classList.remove('open');
+        layer.setAttribute('aria-hidden', 'true');
+        if (canvas) {
+          canvas.style.width = '';
+          canvas.style.height = '';
+          canvas.style.maxWidth = '';
+          canvas.style.maxHeight = '';
+        }
+        if (wrap) {
+          wrap.style.transform = '';
+          if (storyFsHome) {
+            if (storyFsNext && storyFsNext.parentNode === storyFsHome) storyFsHome.insertBefore(wrap, storyFsNext);
+            else storyFsHome.appendChild(wrap);
+          }
+        }
+        document.body.classList.remove('st-fs-open');
+        storyFsHome = null;
+        storyFsNext = null;
+        closeStoryElPop();
+        syncStoryOverlay();
+      }
+
+      function toggleStoryFsMode() {
+        storyFsMode = storyFsMode === 'fill' ? 'fit' : 'fill';
+        storyFsPan.x = 0; storyFsPan.y = 0;
+        storyFsSyncLabels();
+        storyFsLayout();
+      }
+
+      // دکمهٔ ⛶ روی پیش‌نمایش معمولی (برای دسکتاپ)
+      function ensureStoryFsBtn() {
+        const home = $('stPreviewWrap');
+        if (!home) return null;
+        let btn = $('stFsOpenBtn');
+        if (btn) return btn;
+        btn = document.createElement('button');
+        btn.id = 'stFsOpenBtn';
+        btn.type = 'button';
+        btn.className = 'st-fs-open-btn';
+        btn.title = 'نمایش تمام‌صفحهٔ استوری';
+        btn.setAttribute('aria-label', 'نمایش تمام‌صفحهٔ استوری');
+        btn.innerHTML = STORY_FS_ICON_EXPAND;
+        home.appendChild(btn);
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation(); e.preventDefault();
+          enterStoryFullscreen();
+        });
+        return btn;
+      }
+
+      // باز/بسته شدن استودیوی استوری → ورود/خروج خودکار از حالت تمام‌صفحه
+      function bindStoryFsAuto() {
+        const modal = $('storyModal');
+        if (!modal) return;
+        let was = modal.classList.contains('open');
+        const check = () => {
+          const open = modal.classList.contains('open');
+          if (open === was) return;
+          was = open;
+          if (open) {
+            if (window.innerWidth < 900) enterStoryFullscreen();
+          } else if (storyFsOn) {
+            exitStoryFullscreen();
+          }
+        };
+        try {
+          const mo = new MutationObserver(check);
+          mo.observe(modal, { attributes: true, attributeFilter: ['class'] });
+        } catch (err) {}
+      }
+
+      // کشیدنِ پس‌زمینه در حالت «پر کردن صفحه» برای جابه‌جاییِ استوری
+      function storyFsBgDown(e) {
+        storyFsShowTools(3200);
+        const now = Date.now();
+        if (storyFsLastTap && (now - storyFsLastTap) < 320) {
+          storyFsLastTap = 0;
+          toggleStoryFsMode();
+          return;
+        }
+        storyFsLastTap = now;
+        if (storyFsMode !== 'fill') return;
+        storyFsPanDrag = { x: e.clientX, y: e.clientY, ox: storyFsPan.x, oy: storyFsPan.y };
+        const ov = $('stOverlay');
+        try { ov.setPointerCapture(e.pointerId); } catch (err) {}
+        e.preventDefault();
+      }
+
+      function storyFsBgMove(e) {
+        const d = storyFsPanDrag;
+        if (!d) return;
+        const stage = $('stFsStage');
+        const wrap = $('stCanvasWrap');
+        if (!stage || !wrap) return;
+        storyFsPan.x = d.ox + (e.clientX - d.x);
+        storyFsPan.y = d.oy + (e.clientY - d.y);
+        const sw = stage.clientWidth, sh = stage.clientHeight;
+        const cw = wrap.offsetWidth, ch = wrap.offsetHeight;
+        storyFsPan.x = Math.max(sw - cw, Math.min(0, storyFsPan.x));
+        storyFsPan.y = Math.max(sh - ch, Math.min(0, storyFsPan.y));
+        wrap.style.transform = 'translate(' + Math.round(storyFsPan.x) + 'px,' + Math.round(storyFsPan.y) + 'px)';
+        e.preventDefault();
       }
