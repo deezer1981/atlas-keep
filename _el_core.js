@@ -1522,9 +1522,6 @@
             const name = b.dataset.accJump;
             const head = document.querySelector('#storyModal .st-acc-head[data-acc="' + name + '"]');
             if (!head) return;
-            const box = head.parentElement;
-            document.querySelectorAll('#storyModal .st-acc').forEach((x) => x.classList.remove('open'));
-            box.classList.add('open');
             try { head.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
             catch (err) { head.scrollIntoView(); }
           });

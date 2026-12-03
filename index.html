@@ -1317,9 +1317,10 @@
     #stEditBar.st-on { border-color: var(--accent); }
 
     .st-acc.open > .st-acc-body { display: flex; flex-direction: column; gap: 7px; }
-    /* v59: همهٔ جعبه‌های بخشِ استودیو = منوی کشویی (در هر لحظه فقط یک منو باز است) */
-    .st-section-box.st-acc > .st-acc-head { white-space: normal; flex-wrap: wrap; row-gap: 4px; }
-    .st-section-box.st-acc > .st-acc-head:hover { border-color: var(--accent); }
+    /* v60: همهٔ منوها همیشه باز — عنوان بالا و محتوا زیر آن، بدون جمع‌شدن */
+    .st-section-box.st-acc > .st-acc-head { white-space: normal; flex-wrap: wrap; row-gap: 4px; cursor: default; }
+    #storyModal .st-acc-body { display: flex !important; flex-direction: column; gap: 7px; }
+    #storyModal .st-acc-chev { display: none; }
     .st-spec-pill {
       padding: 5px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
       border: 1.5px solid var(--border); background: var(--surface); color: var(--text-2);
@@ -2140,6 +2141,7 @@
           <button type="button" class="st-mini-pill" data-acc-jump="style">🎨 قالب و فونت</button>
           <button type="button" class="st-mini-pill" data-acc-jump="video">🎬 ویدیو</button>
           <button type="button" class="st-mini-pill" data-acc-jump="photos">🖼 عکس‌ها</button>
+          <button type="button" class="st-mini-pill" data-acc-jump="photofx">✨ افکت عکس</button>
           <button type="button" class="st-mini-pill" data-acc-jump="music">🎵 موزیک</button>
           <button type="button" class="st-mini-pill" data-acc-jump="texts">📝 متن</button>
           <button type="button" class="st-mini-pill" data-acc-jump="price">💰 قیمت</button>
@@ -2269,6 +2271,27 @@
           </div>
           <div class="st-acc-body">
             <div id="stThumbsRow" class="st-thumbs hidden"></div>
+          </div>
+        </div>
+
+        <!-- Photo Effect Box (v60) -->
+        <div class="st-section-box st-acc" id="stPhotoFxBox">
+          <div class="st-section-head st-acc-head" data-acc="photofx">
+            <span>✨ افکت عکس (پنهان‌سازی جزئیات)</span>
+          </div>
+          <div class="st-acc-body">
+            <div class="st-hscroll" id="stPhotoFxRow">
+              <span class="st-row-label">افکت:</span>
+              <button type="button" class="st-mini-pill" data-sphoto-fx="none">🚫 بدون</button>
+              <button type="button" class="st-mini-pill" data-sphoto-fx="blur-light">🌫 تار سبک</button>
+              <button type="button" class="st-mini-pill" data-sphoto-fx="blur-med">🌁 تار متوسط</button>
+              <button type="button" class="st-mini-pill" data-sphoto-fx="blur-heavy">⬛ تار سنگین</button>
+              <button type="button" class="st-mini-pill" data-sphoto-fx="pixel">🔲 پیکسلی</button>
+            </div>
+            <div style="font-size:11px;color:var(--text-3);line-height:1.7;">
+              افکت روی عکس‌های استوری اعمال می‌شود تا فایل از روی عکس لو نرود (برج، تابلو، منظره یا شمارهٔ فایل دیده نشود).
+              پیش‌نمایش، خروجی PNG و ویدیو همه یکسان افکت می‌گیرند؛ بندانگشتی‌های بالا شارپ می‌مانند.
+            </div>
           </div>
         </div>
 
@@ -2561,6 +2584,7 @@
         search: '',
         storyLayout: 'luxury',
         storyTheme: 'gold',
+        storyPhotoFx: 'none',
         storyFont: 'vazirmatn',
         applyFontToApp: false,
         storyAnim: 'cinematic',
@@ -6976,6 +7000,14 @@
             renderStoryCanvas();
           });
         });
+        document.querySelectorAll('[data-sphoto-fx]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            prefs.storyPhotoFx = btn.dataset.sphotoFx;
+            saveAllData();
+            updateStoryThemeButtons();
+            reprocessStoryPhotos();
+          });
+        });
         document.querySelectorAll('[data-sfont]').forEach((btn) => {
           btn.addEventListener('click', async () => {
             prefs.storyFont = btn.dataset.sfont;
@@ -7009,24 +7041,7 @@
           saveAllData();
           renderStoryCanvas();
         });
-        // ---- Story settings: one accordion row open at a time (keeps the panel short) ----
-        const openAcc = (name) => {
-          document.querySelectorAll('#storyModal .st-acc').forEach((box) => {
-            const head = box.querySelector('.st-acc-head');
-            box.classList.toggle('open', !!head && head.dataset.acc === name);
-          });
-        };
-        document.querySelectorAll('#storyModal .st-acc-head').forEach((head) => {
-          head.addEventListener('click', (e) => {
-            // v59: کلیک روی دکمه/لیبل/ورودیِ داخلِ سربرگ، منو را باز و بسته نمی‌کند
-            if (e && e.target && e.target.closest && e.target.closest('button, label, input, a, select, textarea')) return;
-            const box = head.parentElement;
-            const willOpen = !box.classList.contains('open');
-            document.querySelectorAll('#storyModal .st-acc').forEach((b) => b.classList.remove('open'));
-            if (willOpen) box.classList.add('open');
-          });
-        });
-        openAcc('texts');
+        // ---- v60: همهٔ منوها همیشه باز هستند؛ کلیک روی عنوان چیزی را جمع نمی‌کند ----
         bindSpecSlotUI();
         bindStoryFieldSizeButtons();
 
@@ -8121,6 +8136,9 @@
         document.querySelectorAll('[data-sfont]').forEach((b) => {
           b.classList.toggle('active', b.dataset.sfont === curFont);
         });
+        document.querySelectorAll('[data-sphoto-fx]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.sphotoFx === storyPhotoFxId());
+        });
         const appFontChk = $('stApplyAppFontCheck');
         if (appFontChk) appFontChk.checked = !!prefs.applyFontToApp;
         document.querySelectorAll('[data-sanim]').forEach((b) => {
@@ -8188,13 +8206,86 @@
         `).join('') + (storyPhotos.length > 1 ? '<span style="font-size:10.5px;color:var(--text-3);">برای تغییر عکس اصلی روی عکس بزنید</span>' : '');
       }
 
+      // ---- v60: افکتِ عکس استوری (تار/پیکسلی) تا فایل از روی عکس لو نرود ----
+      // افکت روی خودِ بومِ عکس پخته می‌شود؛ بنابراین پیش‌نمایش، PNG و ویدیو
+      // (که همه از یک مسیر رندر می‌آیند) یکسانِ یکسان افکت می‌گیرند.
+      const STORY_PHOTO_FX = {
+        'none': null,
+        'blur-light': { type: 'blur', r: 5 },
+        'blur-med': { type: 'blur', r: 12 },
+        'blur-heavy': { type: 'blur', r: 24 },
+        'pixel': { type: 'pixel', blocks: 30 }
+      };
+
+      function storyPhotoFxId() {
+        const id = prefs.storyPhotoFx;
+        return (typeof id === 'string' && Object.prototype.hasOwnProperty.call(STORY_PHOTO_FX, id)) ? id : 'none';
+      }
+
+      function processStoryPhoto(p) {
+        if (!p) return;
+        const orig = p.orig || p.img;
+        p.orig = orig;
+        const fx = STORY_PHOTO_FX[storyPhotoFxId()];
+        const natW = orig.naturalWidth || orig.width || 0;
+        const natH = orig.naturalHeight || orig.height || 0;
+        if (!natW || !natH) return;
+        const sc = Math.min(1, 1920 / Math.max(natW, natH));
+        const w = Math.max(1, Math.round(natW * sc));
+        const h = Math.max(1, Math.round(natH * sc));
+        const cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        const cx = cv.getContext('2d');
+        if (!cx) return;
+        if (!fx) { cx.drawImage(orig, 0, 0, w, h); p.img = cv; return; }
+        if (fx.type === 'blur') {
+          let supported = false;
+          try { cx.filter = 'blur(1px)'; supported = (cx.filter === 'blur(1px)'); cx.filter = 'none'; } catch (e) { supported = false; }
+          if (supported) {
+            // کشیدن با سرریز (pad) تا لبه‌های تار شده شفاف/کم‌رنگ نشوند
+            const pad = Math.ceil(fx.r * 2.5);
+            cx.filter = 'blur(' + fx.r + 'px)';
+            cx.drawImage(orig, -pad, -pad, w + pad * 2, h + pad * 2);
+            cx.filter = 'none';
+          } else {
+            // fallback مرورگرهای بدون ctx.filter: کوچک‌کردن و بزرگ‌کردن (تاری نرم)
+            const div = Math.max(2, Math.round(fx.r / 2 + 2));
+            const fw = Math.max(2, Math.round(w / div));
+            const fh = Math.max(2, Math.round(h / div));
+            const tmp = document.createElement('canvas');
+            tmp.width = fw; tmp.height = fh;
+            tmp.getContext('2d').drawImage(orig, 0, 0, fw, fh);
+            cx.drawImage(tmp, 0, 0, fw, fh, 0, 0, w, h);
+          }
+        } else if (fx.type === 'pixel') {
+          const sw = Math.max(2, Math.round(w / fx.blocks));
+          const sh = Math.max(2, Math.round(h / fx.blocks));
+          const tmp = document.createElement('canvas');
+          tmp.width = sw; tmp.height = sh;
+          const tcx = tmp.getContext('2d');
+          tcx.imageSmoothingEnabled = true;
+          tcx.drawImage(orig, 0, 0, sw, sh);
+          cx.imageSmoothingEnabled = false;
+          cx.drawImage(tmp, 0, 0, sw, sh, 0, 0, w, h);
+          cx.imageSmoothingEnabled = true;
+        }
+        p.img = cv;
+      }
+
+      function reprocessStoryPhotos() {
+        storyPhotos.forEach((p) => { if (p && p.orig) processStoryPhoto(p); });
+        renderStoryCanvas();
+      }
+
       function loadStoryImage(url, useCors, isBlob) {
         if (!url) return;
         const img = new Image();
         if (useCors) img.crossOrigin = 'anonymous';
         img.onload = () => {
           if (storyPhotos.length < 3) {
-            storyPhotos.push({ img, url, isBlob: !!isBlob });
+            const entry = { img, url, isBlob: !!isBlob };
+            storyPhotos.push(entry);
+            processStoryPhoto(entry); // v60: افکتِ فعلی روی عکس اعمال می‌شود
             renderStoryThumbs();
             renderStoryCanvas();
           }
@@ -12213,9 +12304,6 @@
             const name = b.dataset.accJump;
             const head = document.querySelector('#storyModal .st-acc-head[data-acc="' + name + '"]');
             if (!head) return;
-            const box = head.parentElement;
-            document.querySelectorAll('#storyModal .st-acc').forEach((x) => x.classList.remove('open'));
-            box.classList.add('open');
             try { head.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
             catch (err) { head.scrollIntoView(); }
           });
