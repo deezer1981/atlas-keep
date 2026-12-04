@@ -2080,7 +2080,7 @@
             </div>
           </div>
           <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;padding:2px 2px;">
-            <input id="gsAutoPullCheck" type="checkbox" checked style="width:16px;height:16px;accent-color:var(--accent);" />
+            <input id="gsAutoPullCheck" type="checkbox" style="width:16px;height:16px;accent-color:var(--accent);" />
             <span>دریافت خودکار از شیت هنگام باز شدن اپ (در صورت اتصال اینترنت)</span>
           </label>
           <div class="grid-2">
@@ -2644,7 +2644,7 @@
         storySpecSlot: 0,      // which slot the editor is showing
         sheetSyncUrl: '',
         sheetSyncSecret: '',
-        sheetAutoPull: true,
+        sheetAutoPull: false,
         lastSheetSyncAt: '',
         lastSheetSyncText: '',
         sheetUpdatedAt: 0
@@ -2831,7 +2831,7 @@
           sheetSyncUrl: typeof obj.sheetSyncUrl === 'string' ? cleanText(obj.sheetSyncUrl) : '',
           sheetSyncSecret: typeof obj.sheetSyncSecret === 'string' ? cleanText(obj.sheetSyncSecret) : '',
           sheetDocUrl: typeof obj.sheetDocUrl === 'string' ? cleanText(obj.sheetDocUrl) : '',
-          sheetAutoPull: obj.sheetAutoPull !== false,
+          sheetAutoPull: obj.sheetAutoPull === true,
           lastSheetSyncAt: typeof obj.lastSheetSyncAt === 'string' ? obj.lastSheetSyncAt : '',
           lastSheetSyncText: typeof obj.lastSheetSyncText === 'string' ? obj.lastSheetSyncText : '',
           sheetUpdatedAt: Number(obj.sheetUpdatedAt) || 0
@@ -3058,6 +3058,14 @@
           applySheetConfigToPrefs(bestSheetCfg);
           try { localStorage.setItem(SHEET_KEY, JSON.stringify(bestSheetCfg)); } catch {}
           try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch {}
+        }
+
+        // v66: دریافتِ خودکار از شیت پیش‌فرض OFF است؛ به‌روزرسانی فقط با دکمهٔ
+        // «🔄 همگام‌سازی» انجام می‌شود. مهاجرتِ یک‌باره برای دستگاه‌های قدیمی.
+        if (!prefs.autoPullManualV66) {
+          prefs.sheetAutoPull = false;
+          prefs.autoPullManualV66 = true;
+          saveSheetConfig(false);
         }
 
         if (isSheetExecSearchNoise(prefs.search)) {
@@ -6432,7 +6440,7 @@
         const nextSec = (!explicit && !nextSecRaw && prefs.sheetSyncSecret) ? prefs.sheetSyncSecret : nextSecRaw;
         const changed = nextUrl !== (prefs.sheetSyncUrl || '') ||
           nextSec !== (prefs.sheetSyncSecret || '') ||
-          nextAuto !== (prefs.sheetAutoPull !== false);
+          nextAuto !== (prefs.sheetAutoPull === true);
         prefs.sheetSyncUrl = nextUrl;
         prefs.sheetSyncSecret = nextSec;
         prefs.sheetAutoPull = nextAuto;
@@ -6588,7 +6596,7 @@
         if ($('gsSheetIdInput')) $('gsSheetIdInput').value = prefs.sheetDocUrl || '';
         $('gsSecretInput').value = prefs.sheetSyncSecret || '';
         $('gsSecretInput').classList.add('secret-masked');
-        $('gsAutoPullCheck').checked = prefs.sheetAutoPull !== false;
+        $('gsAutoPullCheck').checked = prefs.sheetAutoPull === true;
         if ($('gsSheetIdInput')) $('gsSheetIdInput').dispatchEvent(new Event('input'));
         renderSheetDiag();
         updateStorageWarningUi();
@@ -7102,7 +7110,7 @@
         });
         window.addEventListener('online', () => {
           updateSyncUi();
-          if (prefs.sheetSyncUrl && prefs.sheetAutoPull !== false) {
+          if (prefs.sheetSyncUrl && prefs.sheetAutoPull === true) {
             pullFromSheet({ silent: true });
           }
         });
@@ -14263,7 +14271,7 @@
         else if (qs.get('search') === '1') { try { $('searchInput').focus(); } catch {} }
         else if (qs.get('import') === '1') openImportModal();
 
-        if (prefs.sheetSyncUrl && prefs.sheetAutoPull !== false && navigator.onLine) {
+        if (prefs.sheetSyncUrl && prefs.sheetAutoPull === true && navigator.onLine) {
           pullFromSheet({ silent: true });
         }
       }
