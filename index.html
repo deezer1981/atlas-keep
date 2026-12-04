@@ -3174,6 +3174,43 @@
         return tomanSuffix(toFaDigits(raw));
       }
 
+      function descExcerptLines(c) {
+        const raw = String(c.desc || '').replace(/\r/g, '').trim();
+        if (!raw) return [];
+        const units = [];
+        for (const rawLn of raw.split('\n')) {
+          const ln = cleanText(rawLn);
+          if (!ln) continue;
+          if (ln.length <= 100) { units.push(ln); continue; }
+          const sents = [];
+          let cur = '';
+          for (const p of ln.split(/([.؟!])(?:\s+|(?=[^\d۰-۹٠-٩\s]))/)) {
+            if (p === '.' || p === '؟' || p === '!') { cur += p; sents.push(cur); cur = ''; continue; }
+            const pp = String(p).trim();
+            if (!pp) continue;
+            if (cur) cur += ' ' + pp; else cur = pp;
+          }
+          if (cur) sents.push(cur);
+          let acc = '';
+          for (const st of sents) {
+            if (!acc) { acc = st; continue; }
+            if ((acc + ' ' + st).length <= 100) acc += ' ' + st;
+            else { units.push(acc); acc = st; }
+          }
+          if (acc) units.push(acc);
+        }
+        const out = [];
+        for (const u of units) {
+          if (out.length >= 2) break;
+          if (u.length <= 100) { out.push(u); continue; }
+          let cut = u.slice(0, 100);
+          const sp = cut.lastIndexOf(' ');
+          if (sp > 40) cut = cut.slice(0, sp);
+          out.push(cut + '…');
+        }
+        return out;
+      }
+
       function buildGroupText(c) {
         const own = cleanText(c.groupText || '');
         if (own) return own;
@@ -3196,6 +3233,8 @@
         else if (feats.length) lines.push(`امکانات: ${feats.join('، ')}`);
         if (c.design) lines.push(`طراحی: ${cleanText(c.design)}`);
         if (c.building) lines.push(`ساختمان: ${cleanText(c.building)}`);
+        const dEx = descExcerptLines(c);
+        if (dEx.length) { lines.push(''); dEx.forEach((x) => lines.push(x)); }
         lines.push('');
         if (c.handover) lines.push(`زمان تحویل: ${cleanText(c.handover)}`);
         if (c.paymentTerms) {
@@ -3214,10 +3253,7 @@
           lines.push('');
           lines.push('جهت هماهنگی و بازدید تماس بگیرید:');
           if (c.agent) lines.push(`مشاور شما: ${cleanText(c.agent)}`);
-          if (c.agentPhone) {
-            lines.push('');
-            lines.push(`[${toFaDigits(c.agentPhone)}](tel:${c.agentPhone})`);
-          }
+          if (c.agentPhone) lines.push(toFaDigits(c.agentPhone));
         }
         return lines.join('\n').replace(/\n{3,}/g, '\n\n').replace(/\s+$/, '');
       }
