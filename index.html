@@ -1976,6 +1976,8 @@
             <a id="mCallBtn" class="btn btn-sm hidden" href="#" style="color:var(--emerald);">📞 تماس</a>
             <button type="button" id="mStoryBtn" class="btn btn-sm">📸 استوری</button>
             <button type="button" id="mAddCustBtn" class="btn btn-sm" title="ثبت مشتری برای این فایل">👤 مشتری</button>
+            <button type="button" id="mSmsBtn" class="btn btn-sm">📱 اس‌ام‌اس</button>
+            <button type="button" id="mGroupBtn" class="btn btn-sm">📢 گروه</button>
             <button type="button" id="mCopyClientBtn" class="btn btn-sm">📋 کپی مشتری</button>
             <button type="button" id="mCopyFullBtn" class="btn btn-sm">📋 کپی کامل</button>
             <button type="button" id="mDeleteBtn" class="btn btn-sm btn-danger hidden">حذف</button>
@@ -2722,7 +2724,7 @@
         if (/بلوار ولی[\u200c\s]*عصر/.test(norm)) blvd = 'بلوار ولیعصر';
         else if (/بلوار رسول[\u200c\s]*اکرم/.test(norm)) blvd = 'بلوار رسول اکرم';
 
-        const lalehRe = /(?:(?:محدوده|بین)\s+)?لاله\s+(?:یکم|\d+(?:\s*و\s*\d+)?)(?:\s*(?:اصلی|غربی|شرقی))?/;
+        const lalehRe = /(?:(?:محدوده|بین)\s+)?لاله\s+(?:(?:یکم|دوم|سوم|چهارم|پنجم|ششم|هفتم|هشتم|نهم|دهم|یازدهم|دوازدهم)(?:\s*و\s*(?:یکم|دوم|سوم|چهارم|پنجم|ششم|هفتم|هشتم|نهم|دهم|یازدهم|دوازدهم))?|\d+(?:\s*و\s*\d+)?)(?:\s*(?:اصلی|غربی|شرقی))?/;
         const m = norm.match(lalehRe);
         if (m) {
           const parts = areaParts.length ? [...areaParts] : ['باغستان', 'خادم‌آباد'];
@@ -3079,6 +3081,65 @@
           if (c.note) lines.push(`📝 یادداشت: ${c.note}`);
         } else if (c.agent || c.agentPhone) {
           lines.push(`\n📞 هماهنگی: ${[c.agent, c.agentPhone].filter(Boolean).join(' - ')}`);
+        }
+        return lines.join('\n');
+      }
+
+      // ---- v63: two copy texts approved by the user (no owner name/phone/note, address shortened) ----
+      function buildSmsText(c) {
+        const lines = [];
+        const codeTxt = c.code ? ` (کد ${toFaDigits(c.code)})` : '';
+        lines.push(`🏠 ${c.deal}${c.type ? ' ' + c.type : ''}${c.area ? ` ${toFaDigits(c.area)} متری` : ''}${codeTxt}`);
+        if (c.address) lines.push(`📍 ${shortenAddressForStory(c.address)}`);
+        const specParts = [];
+        if (c.rooms) specParts.push(`${toFaDigits(c.rooms)} خواب`);
+        if (c.floor) specParts.push(`طبقه ${toFaDigits(c.floor)}`);
+        if (specParts.length) lines.push(`🛏 ${specParts.join(' · ')}`);
+        const feats = [];
+        if (c.parking === 'دارد') feats.push('پارکینگ');
+        if (c.elevator === 'دارد') feats.push('آسانسور');
+        if (c.storage === 'دارد') feats.push('انباری');
+        if (feats.length) lines.push(`✨ ${feats.join(' · ')}`);
+        if (c.deal === 'رهن و اجاره') {
+          lines.push(`💰 ${toFaDigits(formatCardPrice(c)).replace(/\./g, '٫')}`);
+        } else {
+          const pParts = [];
+          if (c.priceMain) pParts.push(toFaDigits(c.priceMain).replace(/\./g, '٫'));
+          if (c.priceSub) pParts.push(`متری ${toFaDigits(c.priceSub).replace(/\./g, '٫')}`);
+          if (pParts.length) lines.push(`💰 ${pParts.join(' · ')}`);
+        }
+        if (c.agent || c.agentPhone) lines.push(`📞 هماهنگی: ${[c.agent, c.agentPhone ? toFaDigits(c.agentPhone) : ''].filter(Boolean).join(' - ')}`);
+        return lines.join('\n');
+      }
+
+      function buildGroupText(c) {
+        const lines = [];
+        const codeTxt = c.code ? ` (کد ${toFaDigits(c.code)})` : '';
+        lines.push(`🏠 ${c.deal}${c.type ? ' | ' + c.type : ''}${codeTxt}`);
+        if (c.address) lines.push(`📍 ${shortenAddressForStory(c.address)}`);
+        lines.push('');
+        const specParts = [];
+        if (c.area) specParts.push(`${toFaDigits(c.area)} متر`);
+        if (c.rooms) specParts.push(`${toFaDigits(c.rooms)} خواب`);
+        if (c.floor) specParts.push(`طبقه ${toFaDigits(c.floor)}`);
+        if (specParts.length) lines.push(`📐 ${specParts.join(' · ')}`);
+        const feats = [];
+        if (c.parking === 'دارد') feats.push('پارکینگ');
+        if (c.elevator === 'دارد') feats.push('آسانسور');
+        if (c.storage === 'دارد') feats.push('انباری');
+        if (feats.length) lines.push(`✨ امکانات: ${feats.join('، ')}`);
+        lines.push('');
+        if (c.deal === 'رهن و اجاره') {
+          lines.push(`💰 ${toFaDigits(formatCardPrice(c)).replace(/\./g, '٫')}`);
+        } else {
+          if (c.priceMain) lines.push(`💰 قیمت کل: ${toFaDigits(c.priceMain).replace(/\./g, '٫')}`);
+          if (c.priceSub) lines.push(`📊 متری: ${toFaDigits(c.priceSub).replace(/\./g, '٫')}`);
+          if (c.docs) lines.push(`📄 مدارک: ${c.docs}`);
+        }
+        if (c.desc) { lines.push(''); lines.push(c.desc); }
+        if (c.agent || c.agentPhone) {
+          lines.push('');
+          lines.push(`📞 هماهنگی: ${[c.agent, c.agentPhone ? toFaDigits(c.agentPhone) : ''].filter(Boolean).join(' - ')}`);
         }
         return lines.join('\n');
       }
@@ -4212,7 +4273,8 @@
             <div class="card-actions">
               ${c.phone ? `<a class="act-btn call-btn" href="tel:${escHtml(c.phone)}" title="تماس با مالک">📞</a>` : ''}
               <button type="button" class="act-btn" data-story-id="${escHtml(c.id)}" title="ساخت عکس استوری">📸</button>
-              <button type="button" class="act-btn" data-copy-id="${escHtml(c.id)}" title="کپی متن آگهی برای مشتری">📋</button>
+              <button type="button" class="act-btn" data-copy-id="${escHtml(c.id)}" title="کپی اس‌ام‌اس برای مشتری">📋</button>
+              <button type="button" class="act-btn" data-cgroup-id="${escHtml(c.id)}" title="کپی متن برای گروه">📢</button>
               <button type="button" class="act-btn" data-pal-id="${escHtml(c.id)}" title="تغییر رنگ کارت">🎨</button>
             </div>
           </div>
@@ -6611,7 +6673,14 @@
           if (copyBtn) {
             e.stopPropagation();
             const card = cards.find((x) => x.id === copyBtn.dataset.copyId);
-            if (card) copyToClipboard(buildShareText(card, false), 'متن آگهی (بدون شماره مالک) کپی شد');
+            if (card) copyToClipboard(buildSmsText(card), 'متن اس‌ام‌اس کپی شد');
+            return;
+          }
+          const cgroupBtn = e.target.closest('[data-cgroup-id]');
+          if (cgroupBtn) {
+            e.stopPropagation();
+            const card = cards.find((x) => x.id === cgroupBtn.dataset.cgroupId);
+            if (card) copyToClipboard(buildGroupText(card), 'متن گروه کپی شد');
             return;
           }
           const palBtn = e.target.closest('[data-pal-id]');
@@ -6765,6 +6834,14 @@
         $('fCode').addEventListener('input', () => {
           const v = toAsciiDigits(cleanText($('fCode').value));
           $('modalCodeBadge').textContent = v ? `#${v}` : '';
+        });
+        $('mSmsBtn').addEventListener('click', () => {
+          const temp = pullModalFields();
+          if (temp) copyToClipboard(buildSmsText(temp), 'متن اس‌ام‌اس کپی شد');
+        });
+        $('mGroupBtn').addEventListener('click', () => {
+          const temp = pullModalFields();
+          if (temp) copyToClipboard(buildGroupText(temp), 'متن گروه کپی شد');
         });
         $('mCopyClientBtn').addEventListener('click', () => {
           const temp = pullModalFields();
