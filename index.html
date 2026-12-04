@@ -2187,9 +2187,10 @@
             <button type="button" class="slayout-btn" data-slayout="glass">🪟 تمام‌صفحه شیشه‌ای</button>
             <button type="button" class="slayout-btn" data-slayout="magazine">📰 مجله‌ای مدرن</button>
             <button type="button" class="slayout-btn" data-slayout="gallery">🖼 گالری مینیمال</button>
-            <button type="button" class="slayout-btn" data-slayout="poster">🎯 پوستر بولد</button>
             <button type="button" class="slayout-btn" data-slayout="cinema">🎬 سینمایی تمام‌قاب</button>
-            <button type="button" class="slayout-btn" data-slayout="grid">🧱 بلوک آماری</button>
+            <button type="button" class="slayout-btn" data-slayout="split">✂️ برش مورب</button>
+            <button type="button" class="slayout-btn" data-slayout="dash">📊 داشبورد شیشه‌ای</button>
+            <button type="button" class="slayout-btn" data-slayout="orbit">🪐 مدارِ عکس</button>
           </div>
           <div id="stThemePaletteRow" class="st-hscroll">
             <span class="st-row-label">تم:</span>
@@ -7935,7 +7936,7 @@
       }
 
       function getStoryLayout() {
-        return ['luxury', 'glass', 'magazine', 'gallery', 'poster', 'cinema', 'grid'].includes(prefs.storyLayout) ? prefs.storyLayout : 'luxury';
+        return ['luxury', 'glass', 'magazine', 'gallery', 'cinema', 'split', 'dash', 'orbit'].includes(prefs.storyLayout) ? prefs.storyLayout : 'luxury';
       }
 
       function getStoryDuration() {
@@ -9257,6 +9258,22 @@
         return anim ? 1 + (max || 0.08) * clamp01(anim.t / anim.dur) : 1;
       }
 
+      function v2CoverInPath(ctx, img, x, y, w, h, pathFn, zoom, panX, panY) {
+        ctx.save();
+        pathFn();
+        ctx.clip();
+        const z = zoom && zoom > 1 ? zoom : 1;
+        const scale = Math.max(w / img.width, h / img.height) * z;
+        const sw = w / scale;
+        const sh = h / scale;
+        const maxDx = Math.max(0, (img.width - sw) / 2);
+        const maxDy = Math.max(0, (img.height - sh) / 2);
+        const sx = (img.width - sw) / 2 + maxDx * (panX || 0);
+        const sy = (img.height - sh) / 2 + maxDy * (panY || 0);
+        ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+        ctx.restore();
+      }
+
       const STORY_V2_LAYOUTS = {
         // ------------------------------------------------------------------
         // 1) GALLERY — quiet, paper-like, framed print + editorial table
@@ -9447,174 +9464,7 @@
         },
 
         // ------------------------------------------------------------------
-        // 2) POSTER — accent colour field, arch photo, giant price
-        // ------------------------------------------------------------------
-        poster(ctx, env) {
-          const { W, H, th, anim, c, badgeText, titleTxt, safeAddr, priceSub, highlights, descText, showCode, specs, isRent } = env;
-          const padX = 72, innerW = W - padX * 2, rx = W - padX, footerTop = 1676;
-          stElEnter('__bg');
-          ctx.fillStyle = th.bg1; ctx.fillRect(0, 0, W, H);
-          ctx.font = storyFont('bold', 78);
-          const tl0 = wrapRtlMultiLines(ctx, titleTxt, innerW, 2);
-          const blockH = tl0.length > 1 ? 880 : 1000;   // 2-line titles need more room below the photo
-          stElEnter('deco_accent');
-          ctx.fillStyle = th.accent; ctx.fillRect(0, 0, W, blockH);
-          // subtle tonal stripes on the colour field
-          ctx.save();
-          ctx.globalAlpha = 0.10; ctx.fillStyle = th.accentInk;
-          const sh = anim ? Math.sin(anim.t * 0.5) * 8 : 0;
-          for (let i = 0; i < 5; i++) ctx.fillRect(0, 150 + i * 190 + sh, W, 3);
-          ctx.restore();
-          stElExit();
-          stElExit();
-          stElEnter('__fb'); stElDrawFullBleed(ctx, W, H, th, anim); stElExit();
-
-          stElEnter('header');
-          v2In(ctx, anim, 0, 0.55, 0, -16, () => {
-            v2Brand(ctx, env, rx, 96, { logo: false, size: 36, color: th.accentInk });
-            const dl = v2DealLabel(env);
-            ctx.textAlign = 'left'; ctx.fillStyle = th.accentInk; ctx.font = storyFont('bold', 28);
-            if (dl) {
-              const w = ctx.measureText(dl).width + 44;
-              ctx.strokeStyle = th.accentInk; ctx.lineWidth = 2.5;
-              roundRectPath(ctx, padX, 64, w, 56, 28); ctx.stroke();
-              ctx.textAlign = 'center'; ctx.fillText(dl, padX + w / 2, 93);
-            }
-            if (showCode && c.code) { ctx.globalAlpha *= 0.75; ctx.textAlign = 'right'; ctx.font = storyFont('600', 22); ctx.fillText(`کد ${toFaDigits(c.code)}`, rx, 140); ctx.globalAlpha /= 0.75; }
-          });
-          stElExit();
-
-          // arch photo
-          const ax = 150, aw = W - 300, ay = 190, ah = blockH - ay;
-          stElEnter('photo');
-          v2In(ctx, anim, 0.15, 0.85, 0, 50, () => {
-            ctx.save();
-            v2ArchPath(ctx, ax, ay, aw, ah); ctx.clip();
-            if (storyPhotos.length) {
-              const pan = anim ? Math.sin(clamp01(anim.t / anim.dur) * Math.PI) * 0.4 : 0;
-              drawCoverImage(ctx, storyPhotos[0].img, ax, ay, aw, ah, 0, v2KB(anim, 0.09), pan, 0);
-            } else {
-              ctx.fillStyle = th.bg1; ctx.fillRect(ax, ay, aw, ah);
-              const g = ctx.createLinearGradient(0, ay, 0, ay + ah);
-              g.addColorStop(0, th.bg2); g.addColorStop(1, th.bg1);
-              ctx.fillStyle = g; ctx.fillRect(ax, ay, aw, ah);
-              drawStoryIcon(ctx, 'pin', W / 2, ay + ah / 2, 170, th.accent);
-            }
-            ctx.restore();
-          });
-          stElExit();
-          // extra photos as round stickers
-          if (storyPhotos.length > 1) {
-            const r = 118;
-            const spots = [{ x: ax - 6, y: blockH - 70 }, { x: ax + aw + 6, y: blockH - 250 }];
-            for (let i = 1; i < Math.min(3, storyPhotos.length); i++) {
-              const sp = spots[i - 1];
-              v2In(ctx, anim, 0.5 + i * 0.2, 0.6, 0, 20, () => {
-                ctx.save();
-                ctx.beginPath(); ctx.arc(sp.x, sp.y, r + 10, 0, Math.PI * 2); ctx.fillStyle = th.bg1; ctx.fill();
-                ctx.beginPath(); ctx.arc(sp.x, sp.y, r, 0, Math.PI * 2); ctx.clip();
-                drawCoverImage(ctx, storyPhotos[i].img, sp.x - r, sp.y - r, r * 2, r * 2, 0, 1 + (anim ? 0.06 * clamp01(anim.t / anim.dur) : 0), 0, 0);
-                ctx.restore();
-              });
-            }
-          }
-          // badge sticker (rotated)
-          if (badgeText) {
-            stElEnter('badge');
-            v2In(ctx, anim, 0.7, 0.5, 0, -10, () => {
-              ctx.save();
-              ctx.translate(ax + aw - 40, ay + 150); ctx.rotate(0.2);
-              ctx.beginPath(); ctx.arc(0, 0, 104, 0, Math.PI * 2); ctx.fillStyle = th.bg1; ctx.fill();
-              ctx.strokeStyle = th.accent; ctx.lineWidth = 3; ctx.setLineDash([8, 8]);
-              ctx.beginPath(); ctx.arc(0, 0, 92, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-              ctx.fillStyle = th.text; ctx.textAlign = 'center';
-              const bl = wrapRtlMultiLines(ctx, badgeText, 150, 3);
-              ctx.font = storyFont('bold', bl.length > 2 ? 24 : 30);
-              bl.forEach((ln, i) => ctx.fillText(ln, 0, (i - (bl.length - 1) / 2) * 38));
-              ctx.restore();
-            });
-            stElExit();
-          }
-
-          // title + address
-          let y = blockH + 36;
-          ctx.font = storyFont('bold', 78);
-          const tl = wrapRtlMultiLines(ctx, titleTxt, innerW, 2);
-          stElEnter('title');
-          v2In(ctx, anim, 0.6, 0.6, 44, 0, () => {
-            ctx.fillStyle = th.text; ctx.textAlign = 'center';
-            ctx.font = storyFont('bold', tl.length > 1 ? 70 : 82);
-            tl.forEach((ln, i) => ctx.fillText(ln, W / 2, y + 44 + i * 86));
-          });
-          stElExit();
-          y += tl.length * 86 + 12;
-          stElEnter('address');
-          v2In(ctx, anim, 0.75, 0.5, 0, 12, () => { v2Pin(ctx, safeAddr, rx, y + 14, innerW, 30, th.muted, th.accent); });
-          stElExit();
-          y += 62;
-
-          // giant price
-          const pH = priceSub ? 190 : 150;
-          stElEnter('price');
-          v2In(ctx, anim, 0.95, 0.7, 0, 26, () => {
-            ctx.fillStyle = th.accent; ctx.font = storyFont('bold', 26); ctx.textAlign = 'center';
-            ctx.fillText(isRent ? 'شرایط رهن و اجاره' : 'قیمت کل ملک', W / 2, y + 2);
-            v2PriceLine(ctx, env, rx, y + 98, innerW, 132, 56, th.text, th.accent);
-            if (priceSub) { ctx.fillStyle = th.muted; drawFitText(ctx, priceSub, W / 2, y + 170, innerW, 32, 20, 'bold', 'center'); }
-          });
-          stElExit();
-          y += pH + 8;
-
-          // stat strip (4 per row, no boxes)
-          const per = 4, cw = innerW / per;
-          const rowsN = Math.ceil(specs.length / per);
-          const maxRows = rowsN > 1 ? 2 : 1;
-          const shown = specs.slice(0, per * maxRows);
-          const rh = 104;
-          stElEnter('specs');
-          shown.forEach((sp, i) => {
-            const col = i % per, row = Math.floor(i / per);
-            const cx = rx - col * cw, cy = y + row * rh;
-            v2In(ctx, anim, 1.2 + i * 0.08, 0.45, 0, 14, () => {
-              if (col < per - 1 && i + 1 < shown.length + (row === 0 ? 0 : 0)) {
-                ctx.save(); ctx.globalAlpha *= 0.2; ctx.fillStyle = th.text; ctx.fillRect(cx - cw, cy + 8, 1.5, rh - 24); ctx.restore();
-              }
-              ctx.textAlign = 'center';
-              ctx.fillStyle = th.text;
-              drawFitText(ctx, sp.v, cx - cw / 2, cy + 36, cw - 22, 38, 18, '900', 'center');
-              ctx.fillStyle = th.muted; ctx.font = storyFont('600', 22);
-              drawFitText(ctx, sp.k, cx - cw / 2, cy + 78, cw - 22, 22, 15, '600', 'center');
-            });
-          });
-          stElExit();
-          y += shown.length ? Math.ceil(shown.length / per) * rh + 6 : 0;
-
-          const room = footerTop - 22 - y;
-          if (highlights && room > 50) {
-            stElEnter('highlight');
-            v2In(ctx, anim, 1.7, 0.5, 0, 12, () => { ctx.fillStyle = th.accent; drawFitText(ctx, `★ ${highlights}`, W / 2, y + 22, innerW, 27, 18, 'bold', 'center'); });
-            stElExit();
-            y += 52;
-          }
-          const room2 = footerTop - 18 - y;
-          if (descText && room2 > 70) {
-            stElEnter('desc');
-            v2In(ctx, anim, 1.9, 0.6, 0, 16, () => { v2Para(ctx, env, descText, rx, y, innerW, room2, 28, 19, th.muted); });
-            stElExit();
-          }
-
-          // full-bleed contact bar
-          ctx.fillStyle = th.accent;
-          stElEnter('footer');
-          v2In(ctx, anim, 1.8, 0.6, 0, 40, () => {
-            ctx.fillStyle = th.accent; ctx.fillRect(0, footerTop - 14, W, H - footerTop + 14);
-          });
-          v2Contact(ctx, env, footerTop + 2, { style: 'line', fg: th.accentInk, sub: th.accentInk, accent: th.accentInk, btnBg: th.accentInk, btnInk: th.accent, pill: true });
-          stElExit();
-        },
-
-        // ------------------------------------------------------------------
-        // 3) CINEMA — full-bleed photo, text only, minimal chrome
+        // 2) CINEMA — full-bleed photo, text only, minimal chrome
         // ------------------------------------------------------------------
         cinema(ctx, env) {
           const { W, H, th, anim, c, badgeText, titleTxt, safeAddr, priceSub, highlights, descText, showCode, specs, isRent } = env;
@@ -9781,198 +9631,690 @@
         },
 
         // ------------------------------------------------------------------
-        // 4) GRID — bento blocks, solid accent price tile, big-number stats
+        // 3) SPLIT — diagonal-cut photo over gradient panel (برش مورب)
         // ------------------------------------------------------------------
-        grid(ctx, env) {
+        split(ctx, env) {
           const { W, H, th, anim, c, badgeText, titleTxt, safeAddr, priceSub, highlights, descText, showCode, specs, isRent } = env;
-          const padX = 60, innerW = W - padX * 2, rx = W - padX, g = 14, footerTop = 1676;
+          const padX = 72, innerW = W - padX * 2, rx = W - padX, footerTop = 1676;
+          const cutY = 790, cutSkew = 88;
+          const photoN = storyPhotos.length;
           stElEnter('__bg');
-          ctx.fillStyle = th.bg1; ctx.fillRect(0, 0, W, H);
+          const bgG = ctx.createLinearGradient(0, 0, W, H);
+          bgG.addColorStop(0, th.bg1); bgG.addColorStop(1, th.bg2);
+          ctx.fillStyle = bgG; ctx.fillRect(0, 0, W, H);
+          ctx.save();
+          ctx.globalAlpha = 0.4;
+          ctx.fillStyle = th.orb1;
+          ctx.beginPath();
+          ctx.moveTo(-120, 1180); ctx.lineTo(W + 120, 980); ctx.lineTo(W + 120, 1090); ctx.lineTo(-120, 1290);
+          ctx.closePath(); ctx.fill();
+          ctx.restore();
           stElExit();
           stElEnter('__fb'); stElDrawFullBleed(ctx, W, H, th, anim); stElExit();
-          const tile = th.isLight ? '#ffffff' : th.cardBg;
-          const tileBd = th.cardBd;
 
+          // ---- measure the stack below the cut ----
+          ctx.font = storyFont('bold', 58);
+          const tl = wrapRtlMultiLines(ctx, titleTxt, innerW, 2);
+          const titleH = tl.length * 66 + 14;
+          const priceH = 186;
+          const rows = Math.ceil(specs.length / 2);
+          const tileH = 98, tileG = 12;
+          const specsH = rows ? rows * (tileH + tileG) : 0;
+          const hlH = highlights ? 46 : 0;
+          const descWant = descText ? Math.min(190, 64 + Math.ceil(descText.length / 46) * 36) : 0;
+          const y0 = cutY + cutSkew + 96;
+          let y = y0;
+
+          // ---- photo inside the diagonal cut ----
+          if (photoN) {
+            stElEnter('photo');
+            v2In(ctx, anim, 0.12, 0.7, 0, -26, () => {
+              const pathFn = () => {
+                ctx.beginPath();
+                ctx.moveTo(0, 0); ctx.lineTo(W, 0);
+                ctx.lineTo(W, cutY - cutSkew); ctx.lineTo(0, cutY + cutSkew);
+                ctx.closePath();
+              };
+              const z = v2KB(anim, 0.08);
+              const pan = anim ? Math.sin(clamp01(anim.t / anim.dur) * Math.PI) * 0.4 : 0;
+              v2CoverInPath(ctx, storyPhotos[0].img, 0, 0, W, cutY + cutSkew, pathFn, z, pan, 0);
+              // top scrim for the header
+              ctx.save();
+              pathFn(); ctx.clip();
+              const scr = ctx.createLinearGradient(0, 0, 0, 280);
+              scr.addColorStop(0, 'rgba(0,0,0,0.52)'); scr.addColorStop(1, 'rgba(0,0,0,0)');
+              ctx.fillStyle = scr; ctx.fillRect(0, 0, W, 280);
+              if (photoN > 1) {
+                const tw = 190, thh = 140, tg = 14;
+                for (let i = 0; i < Math.min(2, photoN - 1); i++) {
+                  const tx = padX + i * (tw + tg);
+                  const ty = cutY - cutSkew + 44 - i * 10;
+                  roundRectPath(ctx, tx, ty, tw, thh, 18);
+                  ctx.save(); ctx.clip();
+                  drawCoverImage(ctx, storyPhotos[i + 1].img, tx, ty, tw, thh, 18, 1 + (anim ? 0.05 * clamp01(anim.t / anim.dur) : 0), 0, 0);
+                  ctx.restore();
+                }
+              }
+              ctx.restore();
+            });
+            stElExit();
+          } else {
+            stElEnter('photo');
+            v2In(ctx, anim, 0.12, 0.7, 0, -26, () => {
+              const pathFn = () => {
+                ctx.beginPath();
+                ctx.moveTo(0, 0); ctx.lineTo(W, 0);
+                ctx.lineTo(W, cutY - cutSkew); ctx.lineTo(0, cutY + cutSkew);
+                ctx.closePath();
+              };
+              ctx.save();
+              pathFn(); ctx.clip();
+              ctx.fillStyle = th.isLight ? '#ffffff' : th.cardBg;
+              ctx.fillRect(0, 0, W, cutY + cutSkew);
+              drawStoryIcon(ctx, 'pin', W / 2, cutY - 90, 240, th.accent);
+              ctx.restore();
+            });
+            stElExit();
+          }
+
+          // ---- accent diagonal band (deco_accent) ----
+          stElEnter('deco_accent');
+          v2In(ctx, anim, 0.3, 0.6, 0, 20, () => {
+            ctx.fillStyle = th.accent;
+            ctx.beginPath();
+            ctx.moveTo(0, cutY + cutSkew); ctx.lineTo(W, cutY - cutSkew);
+            ctx.lineTo(W, cutY - cutSkew + 24); ctx.lineTo(0, cutY + cutSkew + 24);
+            ctx.closePath(); ctx.fill();
+            ctx.save();
+            ctx.globalAlpha = 0.4;
+            ctx.beginPath();
+            ctx.moveTo(0, cutY + cutSkew + 40); ctx.lineTo(W, cutY - cutSkew + 40);
+            ctx.lineTo(W, cutY - cutSkew + 47); ctx.lineTo(0, cutY + cutSkew + 47);
+            ctx.closePath(); ctx.fill();
+            ctx.restore();
+          });
+          stElExit();
+
+          // ---- header over the photo ----
           stElEnter('header');
-          v2In(ctx, anim, 0, 0.5, 0, -14, () => {
-            v2Brand(ctx, env, rx, 94, { logo: true, size: 32, color: th.text, sub: false });
+          v2In(ctx, anim, 0, 0.55, 0, -18, () => {
+            const hc = photoN ? '#ffffff' : th.text;
+            const hsc = photoN ? 'rgba(255,255,255,0.82)' : th.muted;
+            v2Brand(ctx, env, rx, 112, { logo: true, size: 34, color: hc, sub: true, subColor: hsc });
             const dl = v2DealLabel(env);
             let lx = padX;
             ctx.textAlign = 'center';
             if (dl) {
               ctx.font = storyFont('bold', 25);
               const w = ctx.measureText(dl).width + 40;
-              roundRectPath(ctx, lx, 66, w, 54, 14); ctx.fillStyle = isRent ? th.dealRent : th.dealSale; ctx.fill();
-              ctx.fillStyle = '#fff'; ctx.fillText(dl, lx + w / 2, 94); lx += w + 10;
+              roundRectPath(ctx, lx, 66, w, 54, 14);
+              ctx.fillStyle = isRent ? th.dealRent : th.dealSale; ctx.fill();
+              ctx.fillStyle = '#fff'; ctx.fillText(dl, lx + w / 2, 94);
+              lx += w + 10;
             }
             if (showCode && c.code) {
-              const ct = `کد ${toFaDigits(c.code)}`; ctx.font = storyFont('bold', 23);
+              const ct = `کد ${toFaDigits(c.code)}`;
+              ctx.font = storyFont('bold', 23);
               const w = ctx.measureText(ct).width + 34;
-              roundRectPath(ctx, lx, 66, w, 54, 14); ctx.fillStyle = tile; ctx.fill(); ctx.strokeStyle = tileBd; ctx.lineWidth = 1.5; ctx.stroke();
-              ctx.fillStyle = th.text; ctx.fillText(ct, lx + w / 2, 94);
+              roundRectPath(ctx, lx, 66, w, 54, 14);
+              ctx.fillStyle = th.glassBg; ctx.fill();
+              ctx.strokeStyle = th.glassBd; ctx.lineWidth = 1.5; ctx.stroke();
+              ctx.fillStyle = hc; ctx.fillText(ct, lx + w / 2, 94);
             }
           });
           stElExit();
 
-          // ---- measure ----
-          ctx.font = storyFont('bold', 56);
-          const tl = wrapRtlMultiLines(ctx, titleTxt, innerW, 2);
-          const titleH = tl.length * 64 + 54;
-          const priceH = priceSub ? 232 : 192;
-          const rows = Math.ceil(specs.length / 2);
-          const cellH = rows > 3 ? 98 : 112;
-          const statsH = rows ? rows * (cellH + g) : 0;
-          const descWant = descText ? Math.min(250, 92 + Math.ceil(descText.length / 40) * 38) : 0;
-          const photoN = storyPhotos.length;
-          const top0 = 150;
-          const availPhoto = footerTop - 18 - top0 - g - titleH - g - priceH - g - statsH - (descWant ? descWant + g : 0);
-          const photoH = photoN ? Math.max(340, Math.min(700, availPhoto)) : 0;
-          let y = top0;
-
-          if (!photoN) {
-            const heroH = Math.max(260, Math.min(760, availPhoto));
-            v2In(ctx, anim, 0.12, 0.7, 0, 30, () => {
-              roundRectPath(ctx, padX, y, innerW, heroH, 36);
-              ctx.fillStyle = tile; ctx.fill();
-              stElEnter('deco_frame');
-              roundRectPath(ctx, padX, y, innerW, heroH, 36);
-              ctx.strokeStyle = tileBd; ctx.lineWidth = 1.5; ctx.stroke();
-              stElExit();
-              drawStoryIcon(ctx, 'pin', W / 2, y + heroH / 2 - (badgeText ? 22 : 0), Math.min(180, heroH * 0.46), th.accent);
-              if (badgeText) { ctx.fillStyle = th.accent; ctx.font = storyFont('bold', 28); ctx.textAlign = 'center'; ctx.fillText(`★ ${badgeText}`, W / 2, y + heroH - 52); }
+          // ---- badge straddling the cut (left side) ----
+          stElEnter('badge');
+          if (badgeText) {
+            v2In(ctx, anim, 0.34, 0.6, 0, 14, () => {
+              ctx.font = storyFont('bold', 26);
+              const bw = Math.min(380, ctx.measureText(badgeText).width + 48);
+              const bx = padX, by = cutY + cutSkew - 30;
+              roundRectPath(ctx, bx, by, bw, 58, 16);
+              ctx.fillStyle = th.accent; ctx.fill();
+              ctx.fillStyle = th.accentInk;
+              drawFitText(ctx, badgeText, bx + bw / 2, by + 30, bw - 24, 26, 17, 'bold', 'center');
             });
-            y += heroH + g;
           }
+          stElExit();
 
-          if (photoN) {
-            const R = 36;
-            const z = v2KB(anim, 0.07), pan = anim ? Math.sin(clamp01(anim.t / anim.dur) * Math.PI) * 0.4 : 0;
-            let grBadge = null;
-            stElEnter('photo');
-            v2In(ctx, anim, 0.12, 0.7, 0, 30, () => {
-              if (photoN === 1) {
-                drawCoverImage(ctx, storyPhotos[0].img, padX, y, innerW, photoH, R, z, pan, 0);
-              } else {
-                const w1 = Math.round(innerW * 0.60), w2 = innerW - w1 - g;
-                drawCoverImage(ctx, storyPhotos[0].img, padX + w2 + g, y, w1, photoH, R, z, pan, 0);
-                if (photoN === 2) {
-                  drawCoverImage(ctx, storyPhotos[1].img, padX, y, w2, photoH, R, 1 + (anim ? 0.06 * clamp01(anim.t / anim.dur) : 0), 0, 0);
-                } else {
-                  const h2 = Math.round((photoH - g) / 2);
-                  drawCoverImage(ctx, storyPhotos[1].img, padX, y, w2, h2, R, 1.04, 0, 0);
-                  drawCoverImage(ctx, storyPhotos[2].img, padX, y + h2 + g, w2, photoH - h2 - g, R, 1.04, 0, 0);
-                }
-              }
-              if (badgeText) {
-                ctx.font = storyFont('bold', 26);
-                const bw = Math.min(400, ctx.measureText(badgeText).width + 44);
-                grBadge = { x: rx - 20 - bw, y: y + 20, w: bw };
-              }
-            });
-            stElExit();
-            // کادرِ تزئینیِ دورِ عکس‌ها (هم‌رنگِ کاشی‌های دیگر)
-            stElEnter('deco_frame');
-            v2In(ctx, anim, 0.12, 0.7, 0, 30, () => {
-              roundRectPath(ctx, padX, y, innerW, photoH, R);
-              ctx.strokeStyle = tileBd; ctx.lineWidth = 1.5; ctx.stroke();
-            });
-            stElExit();
-            stElEnter('badge');
-            if (badgeText && grBadge) {
-              v2In(ctx, anim, 0.3, 0.6, 0, 14, () => {
-                ctx.font = storyFont('bold', 26);
-                const bw = grBadge.w;
-                roundRectPath(ctx, grBadge.x, grBadge.y, bw, 54, 14); ctx.fillStyle = th.accent; ctx.fill();
-                ctx.fillStyle = th.accentInk; drawFitText(ctx, badgeText, grBadge.x + bw / 2, grBadge.y + 28, bw - 24, 26, 17, 'bold', 'center');
-              });
-            }
-            stElExit();
-            y += photoH + g;
-          }
-
-          // title / address
+          // ---- title ----
           v2In(ctx, anim, 0.55, 0.6, 40, 0, () => {
             stElEnter('title');
             ctx.fillStyle = th.text; ctx.textAlign = 'center';
             ctx.font = storyFont('bold', tl.length > 1 ? 52 : 60);
-            tl.forEach((ln, i) => ctx.fillText(ln, W / 2, y + 36 + i * 64));
+            tl.forEach((ln, i) => ctx.fillText(ln, W / 2, y + 34 + i * 66));
             stElExit();
+            y += titleH;
             stElEnter('address');
-            v2Pin(ctx, safeAddr, rx, y + tl.length * 64 + 22, innerW, 28, th.muted, th.accent);
+            v2In(ctx, anim, 0.66, 0.5, 0, 12, () => {
+              v2Pin(ctx, safeAddr, rx, y + 20, innerW, 27, th.muted, th.accent);
+            });
             stElExit();
+            y += 48;
           });
-          y += titleH + g;
 
-          // price tile
+          // ---- price pill ----
           stElEnter('price');
-          v2In(ctx, anim, 0.9, 0.65, 0, 24, () => {
-            roundRectPath(ctx, padX, y, innerW, priceH, 36);
-            ctx.fillStyle = th.accent; ctx.fill();
-            ctx.fillStyle = th.accentInk; ctx.globalAlpha *= 0.78; ctx.font = storyFont('bold', 26); ctx.textAlign = 'center';
-            ctx.fillText(isRent ? 'شرایط رهن و اجاره' : 'قیمت کل ملک', W / 2, y + 44); ctx.globalAlpha /= 0.78;
-            v2PriceLine(ctx, env, rx - 40, y + 118, innerW - 80, 96, 46, th.accentInk, th.accentInk);
-            if (priceSub) { ctx.fillStyle = th.accentInk; ctx.globalAlpha *= 0.85; drawFitText(ctx, priceSub, W / 2, y + 190, innerW - 80, 31, 20, 'bold', 'center'); ctx.globalAlpha /= 0.85; }
-            if (anim) { const sp = shimmerProg(anim, 2.2, 0.95); if (sp > 0) drawShimmer(ctx, padX, y, innerW, priceH, 36, sp); }
+          v2In(ctx, anim, 0.82, 0.62, 0, 22, () => {
+            roundRectPath(ctx, padX, y, innerW, priceH, 30);
+            ctx.fillStyle = th.priceBg; ctx.fill();
+            ctx.strokeStyle = th.priceBd; ctx.lineWidth = 2.5; ctx.stroke();
+            ctx.fillStyle = th.muted; ctx.font = storyFont('600', 22); ctx.textAlign = 'center';
+            ctx.fillText(isRent ? 'شرایط رهن و اجاره' : 'قیمت کل ملک', W / 2, y + 36);
+            v2PriceLine(ctx, env, rx, y + 112, innerW - 56, 76, 40, th.text, th.accent);
+            if (priceSub) {
+              ctx.fillStyle = th.muted;
+              drawFitText(ctx, priceSub, W / 2, y + 156, innerW - 56, 24, 16, '600', 'center');
+            }
           });
           stElExit();
-          y += priceH + g;
+          y += priceH + 10;
 
-          // stat tiles
+          // ---- spec tiles 4×2 ----
           if (rows) {
-            const cw = (innerW - g) / 2;
+            const tileW = (innerW - tileG * 3) / 4;
             stElEnter('specs');
             specs.forEach((sp, i) => {
-              const col = i % 2, row = Math.floor(i / 2);
-              const bx = rx - cw - col * (cw + g), by = y + row * (cellH + g);
-              v2In(ctx, anim, 1.15 + i * 0.09, 0.45, 0, 16, () => {
-                roundRectPath(ctx, bx, by, cw, cellH, 28);
-                ctx.fillStyle = tile; ctx.fill(); ctx.strokeStyle = tileBd; ctx.lineWidth = 1.5; ctx.stroke();
-                const tcx = bx + cw / 2;
-                ctx.font = storyFont('600', 22);
-                const kw = Math.min(cw - 90, ctx.measureText(sp.k).width);
-                const grpR = tcx + (kw + 34) / 2;
-                drawStoryIcon(ctx, sp.icon, grpR - 12, by + cellH * 0.30, 24, th.accent);
-                ctx.fillStyle = th.muted; ctx.textAlign = 'right';
-                drawFitText(ctx, sp.k, grpR - 34, by + cellH * 0.30, cw - 90, 22, 15, '600', 'right');
+              const col = i % 4, row = Math.floor(i / 4);
+              const tx = rx - tileW - col * (tileW + tileG);
+              const ty = y + row * (tileH + tileG);
+              v2In(ctx, anim, 1.05 + i * 0.05, 0.4, 0, 12, () => {
+                roundRectPath(ctx, tx, ty, tileW, tileH, 16);
+                ctx.fillStyle = th.pillBg; ctx.fill();
+                ctx.strokeStyle = th.pillBd; ctx.lineWidth = 1.5; ctx.stroke();
+                roundRectPath(ctx, tx + tileW / 2 - 14, ty + 10, 28, 4, 2);
+                ctx.fillStyle = th.accent; ctx.fill();
+                ctx.textAlign = 'center';
+                ctx.fillStyle = th.muted; ctx.font = storyFont('600', 18);
+                drawFitText(ctx, sp.k, tx + tileW / 2, ty + 36, tileW - 14, 18, 12, '600', 'center');
                 ctx.fillStyle = th.text;
-                drawFitText(ctx, sp.v, tcx, by + cellH * 0.69, cw - 40, 40, 18, '900', 'center');
+                drawFitText(ctx, sp.v, tx + tileW / 2, ty + 68, tileW - 14, 26, 14, 'bold', 'center');
               });
             });
             stElExit();
-            y += statsH;
+            y += rows * (tileH + tileG) + 6;
           }
 
-          const room = footerTop - 18 - y;
-          if (descText && room > 96) {
-            ctx.font = storyFont('500', 26);
-            const dfit = fitRtlTextBlock(ctx, descText, innerW - 60, room - (highlights ? 70 : 40), 26, 17, '500');
-            const boxH = Math.min(room, (highlights ? 70 : 40) + dfit.lines.length * dfit.lineHeight + 6);
-            stElEnter('desc');
-            v2In(ctx, anim, 1.9, 0.6, 0, 16, () => {
-              roundRectPath(ctx, padX, y, innerW, boxH, 28);
-              ctx.fillStyle = tile; ctx.fill(); ctx.strokeStyle = tileBd; ctx.lineWidth = 1.5; ctx.stroke();
-              if (highlights) {
-                stElEnter('highlight');
-                ctx.fillStyle = th.accent; ctx.font = storyFont('bold', 24); ctx.textAlign = 'center';
-                drawFitText(ctx, `★ ${highlights}`, W / 2, y + 34, innerW - 60, 24, 17, 'bold', 'center');
-                stElExit();
-                v2Para(ctx, env, descText, rx - 30, y + 54, innerW - 60, boxH - 70, 26, 17, th.text);
-              } else {
-                v2Para(ctx, env, descText, rx - 30, y + 20, innerW - 60, boxH - 40, 26, 17, th.text);
-              }
+          if (highlights && y + hlH < footerTop - 16) {
+            stElEnter('highlight');
+            v2In(ctx, anim, 1.66, 0.5, 0, 12, () => {
+              ctx.fillStyle = th.accent; ctx.font = storyFont('bold', 26); ctx.textAlign = 'center';
+              drawFitText(ctx, `✦ ${highlights} ✦`, W / 2, y + 24, innerW, 26, 17, 'bold', 'center');
             });
             stElExit();
-          } else if (highlights && room > 60) {
-            stElEnter('highlight');
-            v2In(ctx, anim, 1.9, 0.5, 0, 12, () => {
-              roundRectPath(ctx, padX, y, innerW, 56, 18); ctx.fillStyle = tile; ctx.fill(); ctx.strokeStyle = tileBd; ctx.lineWidth = 1.5; ctx.stroke();
-              ctx.fillStyle = th.accent; drawFitText(ctx, `★ ${highlights}`, W / 2, y + 30, innerW - 40, 25, 17, 'bold', 'center');
+            y += hlH;
+          }
+
+          const descRoom = footerTop - 20 - y;
+          if (descText && descRoom > 64) {
+            stElEnter('desc');
+            v2In(ctx, anim, 1.86, 0.6, 0, 16, () => {
+              v2Para(ctx, env, descText, rx, y + 6, innerW, descRoom - 14, 27, 17, th.text);
             });
             stElExit();
           }
 
           stElEnter('footer');
-          v2Contact(ctx, env, footerTop + 4, { style: 'block', bg: tile, fg: th.text, sub: th.muted, accent: th.accent, btnBg: th.accent, btnInk: th.accentInk });
+          v2Contact(ctx, env, footerTop + 4, { style: 'block', bg: th.footerBg, fg: th.text, sub: th.muted, accent: th.accent, btnBg: th.accent, btnInk: th.accentInk });
+          stElExit();
+        },
+
+        // ------------------------------------------------------------------
+        // 4) DASH — floating dashboard cards over a glass photo panel
+        // ------------------------------------------------------------------
+        dash(ctx, env) {
+          const { W, H, th, anim, c, badgeText, titleTxt, safeAddr, priceSub, highlights, descText, showCode, specs, isRent } = env;
+          const padX = 76, innerW = W - padX * 2, rx = W - padX, footerTop = 1676;
+          const tile = th.isLight ? '#ffffff' : th.cardBg;
+          const py = 168;
+          const photoN = storyPhotos.length;
+          stElEnter('__bg');
+          const bgG = ctx.createLinearGradient(0, 0, 0, H);
+          bgG.addColorStop(0, th.bg1); bgG.addColorStop(1, th.bg2);
+          ctx.fillStyle = bgG; ctx.fillRect(0, 0, W, H);
+          const rg = ctx.createRadialGradient(W - 100, 240, 30, W - 100, 240, 620);
+          rg.addColorStop(0, th.orb1); rg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+          const rg2 = ctx.createRadialGradient(120, H - 240, 30, 120, H - 240, 560);
+          rg2.addColorStop(0, th.orb2); rg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = rg2; ctx.fillRect(0, 0, W, H);
+          stElExit();
+          stElEnter('__fb'); stElDrawFullBleed(ctx, W, H, th, anim); stElExit();
+          // right accent rail with node dots
+          ctx.save();
+          ctx.globalAlpha = 0.5;
+          roundRectPath(ctx, W - 34, 170, 8, 1440, 4);
+          ctx.fillStyle = th.accent; ctx.fill();
+          ctx.restore();
+          [320, 900, 1480].forEach((dy) => {
+            ctx.beginPath(); ctx.arc(W - 30, dy, 10, 0, Math.PI * 2);
+            ctx.fillStyle = th.accent; ctx.fill();
+          });
+
+          // ---- measure ----
+          ctx.font = storyFont('bold', 54);
+          const tl = wrapRtlMultiLines(ctx, titleTxt, innerW, 2);
+          const titleH = tl.length * 62 + 12;
+          const priceH = priceSub ? 226 : 196;
+          const rows = Math.ceil(specs.length / 2);
+          const cellH = rows > 3 ? 96 : 108, cellG = 12;
+          const statsH = rows ? rows * (cellH + cellG) : 0;
+          const hlH = highlights ? 46 : 0;
+          const descWant = descText ? Math.min(210, 70 + Math.ceil(descText.length / 44) * 36) : 0;
+          const overlap = 54;
+          const availPanel = footerTop - 20 - (py + 24) - overlap - priceH - 16 - titleH - 12 - statsH - (descWant ? descWant + 10 : 0) - hlH;
+          const panelH = photoN ? Math.max(380, Math.min(640, availPanel)) : Math.max(300, Math.min(560, availPanel));
+          let y = py + panelH - overlap;
+
+          // ---- header ----
+          stElEnter('header');
+          v2In(ctx, anim, 0, 0.5, 0, -14, () => {
+            v2Brand(ctx, env, rx - 8, 108, { logo: true, size: 32, color: th.text, sub: true, subColor: th.muted });
+            const dl = v2DealLabel(env);
+            let lx = padX;
+            ctx.textAlign = 'center';
+            if (dl) {
+              ctx.font = storyFont('bold', 24);
+              const w = ctx.measureText(dl).width + 38;
+              roundRectPath(ctx, lx, 66, w, 52, 14);
+              ctx.fillStyle = isRent ? th.dealRent : th.dealSale; ctx.fill();
+              ctx.fillStyle = '#fff'; ctx.fillText(dl, lx + w / 2, 93);
+              lx += w + 10;
+            }
+            if (showCode && c.code) {
+              const ct = `کد ${toFaDigits(c.code)}`;
+              ctx.font = storyFont('bold', 22);
+              const w = ctx.measureText(ct).width + 32;
+              roundRectPath(ctx, lx, 66, w, 52, 14);
+              ctx.fillStyle = tile; ctx.fill();
+              ctx.strokeStyle = th.cardBd; ctx.lineWidth = 1.5; ctx.stroke();
+              ctx.fillStyle = th.text; ctx.fillText(ct, lx + w / 2, 93);
+            }
+          });
+          stElExit();
+
+          // ---- glass photo panel ----
+          if (photoN) {
+            let grBadge = null;
+            stElEnter('photo');
+            v2In(ctx, anim, 0.12, 0.7, 0, 26, () => {
+              ctx.save();
+              ctx.shadowColor = th.isLight ? 'rgba(0,0,0,0.16)' : 'rgba(0,0,0,0.5)';
+              ctx.shadowBlur = 42; ctx.shadowOffsetY = 16;
+              roundRectPath(ctx, padX, py, innerW, panelH, 38);
+              ctx.fillStyle = tile; ctx.fill();
+              ctx.restore();
+              const ix = padX + 12, iy = py + 12, iw = innerW - 24, ih = panelH - 24;
+              const z = v2KB(anim, 0.07), pan = anim ? Math.sin(clamp01(anim.t / anim.dur) * Math.PI) * 0.4 : 0;
+              drawCoverImage(ctx, storyPhotos[0].img, ix, iy, iw, ih, 28, z, pan, 0);
+              if (photoN > 1) {
+                const n2 = Math.min(2, photoN - 1);
+                const tw = n2 === 2 ? (iw - 16) / 2 : iw * 0.52;
+                for (let i = 0; i < n2; i++) {
+                  const tx = ix + iw - tw - i * (tw + 16);
+                  drawCoverImage(ctx, storyPhotos[i + 1].img, tx, iy + ih - 150, tw, 134, 16, 1 + (anim ? 0.05 * clamp01(anim.t / anim.dur) : 0), 0, 0);
+                }
+              }
+              if (badgeText) {
+                ctx.font = storyFont('bold', 25);
+                grBadge = { x: ix + 4, y: iy + 18, w: Math.min(360, ctx.measureText(badgeText).width + 44) };
+              }
+            });
+            stElExit();
+            stElEnter('deco_frame');
+            v2In(ctx, anim, 0.12, 0.7, 0, 26, () => {
+              roundRectPath(ctx, padX, py, innerW, panelH, 38);
+              ctx.strokeStyle = th.glassBd; ctx.lineWidth = 2.5; ctx.stroke();
+              roundRectPath(ctx, padX + 9, py + 9, innerW - 18, panelH - 18, 30);
+              ctx.strokeStyle = th.cardBd; ctx.lineWidth = 1.5; ctx.stroke();
+            });
+            stElExit();
+          } else {
+            stElEnter('photo');
+            v2In(ctx, anim, 0.12, 0.7, 0, 26, () => {
+              roundRectPath(ctx, padX, py, innerW, panelH, 38);
+              ctx.fillStyle = tile; ctx.fill();
+              ctx.strokeStyle = th.glassBd; ctx.lineWidth = 2.5; ctx.stroke();
+              drawStoryIcon(ctx, 'pin', W / 2, py + panelH / 2 - (badgeText ? 20 : 0), Math.min(190, panelH * 0.46), th.accent);
+              if (badgeText) {
+                ctx.fillStyle = th.accent; ctx.font = storyFont('bold', 27); ctx.textAlign = 'center';
+                drawFitText(ctx, `★ ${badgeText}`, W / 2, py + panelH - 48, innerW - 60, 27, 18, 'bold', 'center');
+              }
+            });
+            stElExit();
+          }
+
+          // ---- badge floating on the panel corner ----
+          stElEnter('badge');
+          if (badgeText && photoN && grBadge) {
+            v2In(ctx, anim, 0.32, 0.6, 0, 14, () => {
+              const bw = grBadge.w;
+              roundRectPath(ctx, grBadge.x, grBadge.y, bw, 54, 15);
+              ctx.fillStyle = th.accent; ctx.fill();
+              ctx.fillStyle = th.accentInk;
+              drawFitText(ctx, badgeText, grBadge.x + bw / 2, grBadge.y + 28, bw - 24, 25, 17, 'bold', 'center');
+            });
+          }
+          stElExit();
+
+          // ---- floating price card (overlaps the panel) ----
+          stElEnter('price');
+          v2In(ctx, anim, 0.72, 0.65, 0, 26, () => {
+            ctx.save();
+            ctx.shadowColor = th.isLight ? 'rgba(0,0,0,0.18)' : 'rgba(0,0,0,0.55)';
+            ctx.shadowBlur = 38; ctx.shadowOffsetY = 14;
+            roundRectPath(ctx, padX, y, innerW, priceH, 32);
+            ctx.fillStyle = tile; ctx.fill();
+            ctx.restore();
+            roundRectPath(ctx, padX, y, innerW, priceH, 32);
+            ctx.strokeStyle = th.cardBd; ctx.lineWidth = 2; ctx.stroke();
+            roundRectPath(ctx, padX + 26, y + 24, 64, 6, 3);
+            ctx.fillStyle = th.accent; ctx.fill();
+            ctx.fillStyle = th.muted; ctx.font = storyFont('600', 23); ctx.textAlign = 'center';
+            ctx.fillText(isRent ? 'شرایط رهن و اجاره' : 'قیمت کل ملک', W / 2, y + 62);
+            v2PriceLine(ctx, env, rx, y + 136, innerW - 60, 78, 40, th.text, th.accent);
+            if (priceSub) {
+              ctx.fillStyle = th.muted;
+              drawFitText(ctx, priceSub, W / 2, y + priceH - 26, innerW - 60, 24, 16, '600', 'center');
+            }
+          });
+          stElExit();
+          y += priceH + 18;
+
+          // ---- title + address card ----
+          v2In(ctx, anim, 0.95, 0.6, 34, 0, () => {
+            stElEnter('title');
+            ctx.fillStyle = th.text; ctx.textAlign = 'center';
+            ctx.font = storyFont('bold', tl.length > 1 ? 48 : 56);
+            tl.forEach((ln, i) => ctx.fillText(ln, W / 2, y + 30 + i * 62));
+            stElExit();
+            y += titleH;
+            stElEnter('address');
+            v2In(ctx, anim, 1.05, 0.45, 0, 12, () => {
+              v2Pin(ctx, safeAddr, rx, y + 18, innerW, 26, th.muted, th.accent);
+            });
+            stElExit();
+            y += 46;
+          });
+
+          // ---- stat tiles 4×2 ----
+          if (rows) {
+            const cellW = (innerW - cellG * 3) / 4;
+            stElEnter('specs');
+            specs.forEach((sp, i) => {
+              const col = i % 4, row = Math.floor(i / 4);
+              const tx = rx - cellW - col * (cellW + cellG);
+              const ty = y + row * (cellH + cellG);
+              v2In(ctx, anim, 1.15 + i * 0.05, 0.4, 0, 12, () => {
+                roundRectPath(ctx, tx, ty, cellW, cellH, 18);
+                ctx.fillStyle = th.pillBg; ctx.fill();
+                ctx.strokeStyle = th.pillBd; ctx.lineWidth = 1.5; ctx.stroke();
+                ctx.beginPath(); ctx.arc(tx + cellW - 20, ty + 22, 5.5, 0, Math.PI * 2);
+                ctx.fillStyle = th.accent; ctx.fill();
+                ctx.textAlign = 'center';
+                ctx.fillStyle = th.muted; ctx.font = storyFont('600', 18);
+                drawFitText(ctx, sp.k, tx + cellW / 2, ty + 34, cellW - 26, 18, 12, '600', 'center');
+                ctx.fillStyle = th.text;
+                drawFitText(ctx, sp.v, tx + cellW / 2, ty + 70, cellW - 26, 27, 14, 'bold', 'center');
+              });
+            });
+            stElExit();
+            y += rows * (cellH + cellG) + 8;
+          }
+
+          if (highlights && y + hlH < footerTop - 16) {
+            stElEnter('highlight');
+            v2In(ctx, anim, 1.7, 0.5, 0, 12, () => {
+              ctx.fillStyle = th.accent; ctx.font = storyFont('bold', 26); ctx.textAlign = 'center';
+              drawFitText(ctx, `◆ ${highlights} ◆`, W / 2, y + 24, innerW, 26, 17, 'bold', 'center');
+            });
+            stElExit();
+            y += hlH;
+          }
+
+          const descRoom = footerTop - 20 - y;
+          if (descText && descRoom > 64) {
+            stElEnter('desc');
+            v2In(ctx, anim, 1.9, 0.6, 0, 16, () => {
+              v2Para(ctx, env, descText, rx, y + 4, innerW, descRoom - 12, 26, 17, th.text);
+            });
+            stElExit();
+          }
+
+          stElEnter('footer');
+          v2Contact(ctx, env, footerTop + 4, { style: 'block', bg: th.footerBg, fg: th.text, sub: th.muted, accent: th.accent, btnBg: th.accent, btnInk: th.accentInk });
+          stElExit();
+        },
+
+        // ------------------------------------------------------------------
+        // 5) ORBIT — circular photo with orbital rings and HUD chips
+        // ------------------------------------------------------------------
+        orbit(ctx, env) {
+          const { W, H, th, anim, c, badgeText, titleTxt, safeAddr, priceSub, highlights, descText, showCode, specs, isRent } = env;
+          const padX = 76, innerW = W - padX * 2, rx = W - padX, footerTop = 1676;
+          const cx = W / 2;
+          const photoN = storyPhotos.length;
+          stElEnter('__bg');
+          ctx.fillStyle = th.bg1; ctx.fillRect(0, 0, W, H);
+          const bgG = ctx.createRadialGradient(cx, 700, 120, cx, 700, 900);
+          bgG.addColorStop(0, th.bg2); bgG.addColorStop(1, th.bg1);
+          ctx.fillStyle = bgG; ctx.fillRect(0, 0, W, H);
+          stElExit();
+          stElEnter('__fb'); stElDrawFullBleed(ctx, W, H, th, anim); stElExit();
+
+          // ---- measure the stack below the circle ----
+          ctx.font = storyFont('bold', 54);
+          const tl = wrapRtlMultiLines(ctx, titleTxt, innerW, 2);
+          const titleH = tl.length * 62 + 10;
+          const priceH = 178;
+          const rows = Math.ceil(specs.length / 2);
+          const tileH = 96, tileG = 12;
+          const specsH = rows ? rows * (tileH + tileG) : 0;
+          const hlH = highlights ? 44 : 0;
+          const descWant = descText ? Math.min(180, 62 + Math.ceil(descText.length / 46) * 34) : 0;
+          const fixedH = titleH + 46 + priceH + 12 + specsH + hlH + (descWant ? descWant + 8 : 0);
+          const maxR = Math.max(190, Math.min(292, (footerTop - 24 - 236 - 74 - fixedH) / 2));
+          const cy = 236 + maxR;
+          const r = maxR;
+
+          // ---- glow orbs (movable deco elements) ----
+          stElEnter('deco_orb_top');
+          const o1 = ctx.createRadialGradient(210, 320, 20, 210, 320, 400);
+          o1.addColorStop(0, th.orb1); o1.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = o1;
+          ctx.beginPath(); ctx.arc(210, 320, 400, 0, Math.PI * 2); ctx.fill();
+          stElExit();
+          stElEnter('deco_orb_bottom');
+          const o2 = ctx.createRadialGradient(880, 1380, 20, 880, 1380, 420);
+          o2.addColorStop(0, th.orb2); o2.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = o2;
+          ctx.beginPath(); ctx.arc(880, 1380, 420, 0, Math.PI * 2); ctx.fill();
+          stElExit();
+
+          // ---- dashed orbit ring + satellites ----
+          v2In(ctx, anim, 0.1, 0.8, 0, 0, () => {
+            ctx.save();
+            ctx.setLineDash([15, 17]);
+            ctx.strokeStyle = th.accent; ctx.globalAlpha = 0.45; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(cx, cy, r + 36, 0, Math.PI * 2); ctx.stroke();
+            ctx.restore();
+            [0.55, 2.15, 3.85, 5.5].forEach((a) => {
+              const sx = cx + Math.cos(a) * (r + 36), sy = cy + Math.sin(a) * (r + 36);
+              ctx.beginPath(); ctx.arc(sx, sy, 10, 0, Math.PI * 2);
+              ctx.fillStyle = th.accent; ctx.fill();
+              ctx.beginPath(); ctx.arc(sx, sy, 17, 0, Math.PI * 2);
+              ctx.save(); ctx.globalAlpha = 0.25; ctx.fill(); ctx.restore();
+            });
+          });
+
+          // ---- circular photo ----
+          if (photoN) {
+            stElEnter('photo');
+            v2In(ctx, anim, 0.16, 0.75, 0, 22, () => {
+              const pathFn = () => { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); };
+              const z = v2KB(anim, 0.08);
+              const pan = anim ? Math.sin(clamp01(anim.t / anim.dur) * Math.PI) * 0.4 : 0;
+              v2CoverInPath(ctx, storyPhotos[0].img, cx - r, cy - r, r * 2, r * 2, pathFn, z, pan, 0);
+              if (photoN > 1) {
+                const sr = 74, sg = 26;
+                for (let i = 0; i < Math.min(2, photoN - 1); i++) {
+                  const sx = i === 0 ? cx - r - sr + 26 : cx + r - 26 - sr * 2 + sr;
+                  const sy = cy + r * 0.52 + i * 0;
+                  const tx = i === 0 ? cx - r - 18 : cx + r - sr * 2 + 18;
+                  v2CoverInPath(ctx, storyPhotos[i + 1].img, tx, sy, sr * 2, sr * 2, () => { ctx.beginPath(); ctx.arc(tx + sr, sy + sr, sr, 0, Math.PI * 2); }, 1.04, 0, 0);
+                  ctx.beginPath(); ctx.arc(tx + sr, sy + sr, sr, 0, Math.PI * 2);
+                  ctx.strokeStyle = th.accent; ctx.lineWidth = 5; ctx.stroke();
+                }
+              }
+            });
+            stElExit();
+          } else {
+            stElEnter('photo');
+            v2In(ctx, anim, 0.16, 0.75, 0, 22, () => {
+              ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+              ctx.fillStyle = th.isLight ? '#ffffff' : th.cardBg; ctx.fill();
+              drawStoryIcon(ctx, 'pin', cx, cy - (badgeText ? 16 : 0), Math.min(200, r * 0.8), th.accent);
+              if (badgeText) {
+                ctx.fillStyle = th.accent; ctx.font = storyFont('bold', 26); ctx.textAlign = 'center';
+                drawFitText(ctx, `★ ${badgeText}`, cx, cy + r * 0.52, r * 1.6, 26, 17, 'bold', 'center');
+              }
+            });
+            stElExit();
+          }
+
+          // ---- rings around the photo ----
+          v2In(ctx, anim, 0.16, 0.75, 0, 22, () => {
+            ctx.beginPath(); ctx.arc(cx, cy, r + 9, 0, Math.PI * 2);
+            ctx.strokeStyle = th.accent; ctx.lineWidth = 7; ctx.stroke();
+            ctx.beginPath(); ctx.arc(cx, cy, r + 21, 0, Math.PI * 2);
+            ctx.strokeStyle = th.glassBd; ctx.lineWidth = 2; ctx.stroke();
+          });
+
+          // ---- header ----
+          stElEnter('header');
+          v2In(ctx, anim, 0, 0.5, 0, -14, () => {
+            v2Brand(ctx, env, rx, 104, { logo: true, size: 31, color: th.text, sub: false });
+            const dl = v2DealLabel(env);
+            let lx = padX;
+            ctx.textAlign = 'center';
+            if (dl) {
+              ctx.font = storyFont('bold', 23);
+              const w = ctx.measureText(dl).width + 36;
+              roundRectPath(ctx, lx, 62, w, 50, 14);
+              ctx.fillStyle = isRent ? th.dealRent : th.dealSale; ctx.fill();
+              ctx.fillStyle = '#fff'; ctx.fillText(dl, lx + w / 2, 88);
+              lx += w + 10;
+            }
+            if (showCode && c.code) {
+              const ct = `کد ${toFaDigits(c.code)}`;
+              ctx.font = storyFont('bold', 21);
+              const w = ctx.measureText(ct).width + 30;
+              roundRectPath(ctx, lx, 62, w, 50, 14);
+              ctx.fillStyle = th.pillBg; ctx.fill();
+              ctx.strokeStyle = th.pillBd; ctx.lineWidth = 1.5; ctx.stroke();
+              ctx.fillStyle = th.text; ctx.fillText(ct, lx + w / 2, 88);
+            }
+          });
+          stElExit();
+
+          // ---- badge pill straddling the circle top ----
+          stElEnter('badge');
+          if (badgeText && photoN) {
+            v2In(ctx, anim, 0.36, 0.6, 0, 14, () => {
+              ctx.font = storyFont('bold', 25);
+              const bw = Math.min(380, ctx.measureText(badgeText).width + 48);
+              const bx = cx - bw / 2, by = cy - r - 30;
+              roundRectPath(ctx, bx, by, bw, 56, 16);
+              ctx.fillStyle = th.accent; ctx.fill();
+              ctx.fillStyle = th.accentInk;
+              drawFitText(ctx, badgeText, cx, by + 29, bw - 24, 25, 17, 'bold', 'center');
+            });
+          }
+          stElExit();
+
+          let y = cy + r + 66;
+
+          // ---- title + address ----
+          v2In(ctx, anim, 0.6, 0.6, 30, 0, () => {
+            stElEnter('title');
+            ctx.fillStyle = th.text; ctx.textAlign = 'center';
+            ctx.font = storyFont('bold', tl.length > 1 ? 48 : 56);
+            tl.forEach((ln, i) => ctx.fillText(ln, cx, y + 28 + i * 62));
+            stElExit();
+            y += titleH;
+            stElEnter('address');
+            v2In(ctx, anim, 0.7, 0.45, 0, 12, () => {
+              v2Pin(ctx, safeAddr, rx, y + 16, innerW, 26, th.muted, th.accent);
+            });
+            stElExit();
+            y += 46;
+          });
+
+          // ---- price pill ----
+          stElEnter('price');
+          v2In(ctx, anim, 0.85, 0.62, 0, 22, () => {
+            roundRectPath(ctx, padX, y, innerW, priceH, 30);
+            ctx.fillStyle = th.priceBg; ctx.fill();
+            ctx.strokeStyle = th.priceBd; ctx.lineWidth = 2.5; ctx.stroke();
+            ctx.fillStyle = th.muted; ctx.font = storyFont('600', 21); ctx.textAlign = 'center';
+            ctx.fillText(isRent ? 'شرایط رهن و اجاره' : 'قیمت کل ملک', cx, y + 34);
+            v2PriceLine(ctx, env, rx, y + 104, innerW - 56, 72, 38, th.text, th.accent);
+            if (priceSub) {
+              ctx.fillStyle = th.muted;
+              drawFitText(ctx, priceSub, cx, y + 148, innerW - 56, 23, 16, '600', 'center');
+            }
+          });
+          stElExit();
+          y += priceH + 12;
+
+          // ---- spec chips 4×2 ----
+          if (rows) {
+            const tileW = (innerW - tileG * 3) / 4;
+            stElEnter('specs');
+            specs.forEach((sp, i) => {
+              const col = i % 4, row = Math.floor(i / 4);
+              const tx = rx - tileW - col * (tileW + tileG);
+              const ty = y + row * (tileH + tileG);
+              v2In(ctx, anim, 1.1 + i * 0.05, 0.4, 0, 12, () => {
+                roundRectPath(ctx, tx, ty, tileW, tileH, 16);
+                ctx.fillStyle = th.pillBg; ctx.fill();
+                ctx.strokeStyle = th.pillBd; ctx.lineWidth = 1.5; ctx.stroke();
+                ctx.beginPath(); ctx.arc(tx + tileW / 2, ty + 14, 4.5, 0, Math.PI * 2);
+                ctx.fillStyle = th.accent; ctx.fill();
+                ctx.textAlign = 'center';
+                ctx.fillStyle = th.muted; ctx.font = storyFont('600', 17);
+                drawFitText(ctx, sp.k, tx + tileW / 2, ty + 36, tileW - 14, 17, 12, '600', 'center');
+                ctx.fillStyle = th.text;
+                drawFitText(ctx, sp.v, tx + tileW / 2, ty + 66, tileW - 14, 25, 14, 'bold', 'center');
+              });
+            });
+            stElExit();
+            y += rows * (tileH + tileG) + 8;
+          }
+
+          if (highlights && y + hlH < footerTop - 16) {
+            stElEnter('highlight');
+            v2In(ctx, anim, 1.68, 0.5, 0, 12, () => {
+              ctx.fillStyle = th.accent; ctx.font = storyFont('bold', 25); ctx.textAlign = 'center';
+              drawFitText(ctx, `✦ ${highlights} ✦`, cx, y + 22, innerW, 25, 17, 'bold', 'center');
+            });
+            stElExit();
+            y += hlH;
+          }
+
+          const descRoom = footerTop - 20 - y;
+          if (descText && descRoom > 62) {
+            stElEnter('desc');
+            v2In(ctx, anim, 1.88, 0.6, 0, 16, () => {
+              v2Para(ctx, env, descText, rx, y + 4, innerW, descRoom - 12, 26, 17, th.text);
+            });
+            stElExit();
+          }
+
+          stElEnter('footer');
+          v2Contact(ctx, env, footerTop + 4, { style: 'block', bg: th.footerBg, fg: th.text, sub: th.muted, accent: th.accent, btnBg: th.accent, btnInk: th.accentInk });
           stElExit();
         }
       };

@@ -7,7 +7,7 @@
 |---|---|
 | `index.html` | کل برنامه (HTML + CSS + JS) — شامل موتور ویرایش مستقیم استوری |
 | `server.js` | سرور استاتیک Node (بدون وابستگی، روی `0.0.0.0`) |
-| `sw.js` | Service Worker / کش PWA (`atlas-keep-v61`) |
+| `sw.js` | Service Worker / کش PWA (`atlas-keep-v62`) |
 | `manifest.webmanifest` | مانیفست نصب PWA |
 | `icon-192.png` · `icon-512.png` · `icon-maskable-512.png` | آیکون‌های اپ |
 
@@ -117,7 +117,7 @@ prefs.storyPanelHidden = false   // آیا منو پنهان است؟
 
 ---
 
-### قالب‌ها (هفت چیدمان روی بوم ۱۰۸۰×۱۹۲۰)
+### قالب‌ها (هشت چیدمان روی بوم ۱۰۸۰×۱۹۲۰)
 
 | قالب | کلید | محل پیاده‌سازی |
 |---|---|---|
@@ -125,11 +125,29 @@ prefs.storyPanelHidden = false   // آیا منو پنهان است؟
 | تمام‌صفحه شیشه‌ای | `glass` | `renderStoryCanvasInner` |
 | مجله‌ای مدرن | `magazine` | `renderStoryCanvasInner` |
 | گالری مینیمال | `gallery` | `STORY_V2_LAYOUTS` |
-| پوستر بولد | `poster` | `STORY_V2_LAYOUTS` |
 | سینمایی تمام‌قاب | `cinema` | `STORY_V2_LAYOUTS` |
-| بلوک آماری | `grid` | `STORY_V2_LAYOUTS` |
+| برش مورب | `split` | `STORY_V2_LAYOUTS` |
+| داشبورد شیشه‌ای | `dash` | `STORY_V2_LAYOUTS` |
+| مدارِ عکس | `orbit` | `STORY_V2_LAYOUTS` |
 
-هر هفت قالب از یک موتور ویرایش مشترک استفاده می‌کنند.
+هر هشت قالب از یک موتور ویرایش مشترک استفاده می‌کنند. قالب‌های قدیمی
+«پوستر بولد» (`poster`) و «بلوک آماری» (`grid`) در نسخهٔ v62 حذف شدند؛ اگر
+کلید قدیمی در تنظیماتِ ذخیره‌شده مانده باشد، خودکار به `luxury` برمی‌گردد.
+
+### سه قالبِ جدید (از نسخهٔ v62)
+
+- **✂️ برش مورب (`split`)** — عکسِ تمام‌عرض با برشِ مورب روی پنلِ گرادیانی،
+  نوارِ رنگِ `deco_accent`، نوارِ بندانگشتیِ عکس‌ها زیر برش و کاشیِ
+  مشخصاتِ ۴×۲.
+- **📊 داشبورد شیشه‌ای (`dash`)** — کارت‌های شناور که روی پنلِ عکس
+  می‌افتند، کادرِ دوبلِ `deco_frame` و ریلِ رنگِ کناری با نقطه‌دانه‌ها.
+- **🪐 مدارِ عکس (`orbit`)** — عکسِ دایره‌ای با حلقهٔ مداریِ خط‌چین و چهار
+  نقطه‌دانه، دو عکسِ قمریِ دایره‌ای روی لبهٔ عکس و هاله‌های
+  `deco_orb_top` / `deco_orb_bottom`.
+
+هر سه قالب با تمِ انتخابی (`th.*`) رنگ می‌شوند و همهٔ امکانات ویرایشِ
+مستقیم (جابه‌جایی، تغییر اندازه، رنگ، ترتیبِ لایه، حالتِ تمام‌صفحه) را
+دارند. کمکیِ برشِ عکس در مسیر (`v2CoverInPath`) هم کنارِ `v2KB` اضافه شد.
 
 ---
 
@@ -158,11 +176,11 @@ prefs.storyPanelHidden = false   // آیا منو پنهان است؟
 
 | نام | نشانه | در کدام قالب‌ها |
 |---|---|---|
-| `deco_orb_top` | ⭕ دایرهٔ بالا | `luxury` · `glass` · `magazine` |
-| `deco_orb_bottom` | ⭕ دایرهٔ پایین | `luxury` · `glass` · `magazine` |
+| `deco_orb_top` | ⭕ دایرهٔ بالا | `luxury` · `glass` · `magazine` · `orbit` |
+| `deco_orb_bottom` | ⭕ دایرهٔ پایین | `luxury` · `glass` · `magazine` · `orbit` |
 | `deco_glow` | ✨ هالهٔ میانی | `luxury` · `glass` · `magazine` |
-| `deco_frame` | 🔲 کادرِ تزئینی | `luxury` · `magazine` · `gallery` · `grid` · `glass` |
-| `deco_accent` | ▭ میدانِ رنگی | `poster` · `cinema` |
+| `deco_frame` | 🔲 کادرِ تزئینی | `luxury` · `magazine` · `gallery` · `dash` · `glass` |
+| `deco_accent` | ▭ میدانِ رنگی | `split` · `cinema` |
 
 پوششِ `deco_frame` بسته به حالتِ عکس فرق می‌کند:
 
@@ -172,12 +190,13 @@ prefs.storyPanelHidden = false   // آیا منو پنهان است؟
 | `glass` | `deco_orb_top` · `deco_orb_bottom` · `deco_glow` | `deco_frame` (کادرِ شیشه‌ایِ پنل) |
 | `magazine` | ۴ المان تزئینی | ۴ المان تزئینی |
 | `gallery` | `deco_frame` | `deco_frame` |
-| `poster` | `deco_accent` | `deco_accent` |
 | `cinema` | `deco_accent` | `deco_accent` |
-| `grid` | `deco_frame` | `deco_frame` (کادرِ دورِ عکس‌ها) |
+| `split` | `deco_accent` | `deco_accent` |
+| `dash` | `deco_frame` | `deco_frame` (کادرِ دوبلِ پنلِ عکس) |
+| `orbit` | `deco_orb_top` · `deco_orb_bottom` | مثلِ چپ |
 
 در قالبِ `glass` کادرِ `deco_frame` همان کادرِ گِردِ شیشه‌ایِ پنل است (بدونِ تغییرِ
-پیکسلی) و در قالبِ `grid` کادرِ تازه‌ای دورِ عکس‌ها کشیده می‌شود.
+پیکسلی) و در قالبِ `dash` کادرِ دوبلِ تازه‌ای دورِ پنلِ عکس کشیده می‌شود.
 
 - این‌ها با همان `stElEnter(...)` / `stElExit()` علامت‌گذاری شده‌اند، پس **اندازه‌گیری،
   جابه‌جایی، رنگ و ترتیبِ لایه** دقیقاً از همان موتورِ مشترک می‌آیند؛ هیچ مسیرِ
