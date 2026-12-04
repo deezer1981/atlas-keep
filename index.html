@@ -1967,6 +1967,44 @@
             </div>
           </div>
         </details>
+
+        <details style="font-size:12.5px;">
+          <summary style="cursor:pointer;font-weight:700;color:var(--text-2);padding:4px 0;">اطلاعات آگهی گروه (اختیاری)</summary>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+            <div class="grid-2">
+              <div class="field">
+                <label>موقعیت</label>
+                <input id="fLocNote" class="input" placeholder="مثلاً: برِ اصلی بلوار ولیعصر" />
+              </div>
+              <div class="field">
+                <label>رو به نما / جهت</label>
+                <input id="fFacing" class="input" placeholder="مثلاً: رو به نما" />
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label>زمان تحویل</label>
+                <input id="fHandover" class="input" placeholder="مثلاً: یک‌ماهه" />
+              </div>
+              <div class="field">
+                <label>ساختمان</label>
+                <input id="fBuilding" class="input" placeholder="مثلاً: مشاعات تماماً سنگ" />
+              </div>
+            </div>
+            <div class="field">
+              <label>طراحی</label>
+              <input id="fDesign" class="input" placeholder="مثلاً: نقشه استاندارد، مدرن و بدون پرتی" />
+            </div>
+            <div class="field">
+              <label>شرایط پرداخت</label>
+              <textarea id="fPayment" class="textarea" rows="3" placeholder="مثلاً:&#10;۱۰٪ همزمان با تحویل&#10;۱۰٪ زمان تنظیم سند"></textarea>
+            </div>
+            <div class="field">
+              <label>متن آمادهٔ گروه (اولویت با این است)</label>
+              <textarea id="fGroupText" class="textarea" rows="4" placeholder="اگر پر شود، دکمهٔ 📢 دقیقاً همین متن را کپی می‌کند"></textarea>
+            </div>
+          </div>
+        </details>
       </div>
 
       <div class="modal-foot">
@@ -3112,36 +3150,76 @@
         return lines.join('\n');
       }
 
+      function faFloorWord(v) {
+        const words = { 1: 'اول', 2: 'دوم', 3: 'سوم', 4: 'چهارم', 5: 'پنجم', 6: 'ششم', 7: 'هفتم', 8: 'هشتم', 9: 'نهم', 10: 'دهم', 11: 'یازدهم', 12: 'دوازدهم', 13: 'سیزدهم', 14: 'چهاردهم', 15: 'پانزدهم', 16: 'شانزدهم', 17: 'هفدهم', 18: 'هجدهم', 19: 'نوزدهم', 20: 'بیستم' };
+        const n = toAsciiDigits(String(v || '').trim());
+        return words[n] || toFaDigits(n);
+      }
+      function tomanSuffix(x) {
+        return /تومان|توافقی/.test(x) ? x : `${x} تومان`;
+      }
+      function fmtGroupTotal(c) {
+        const raw = String(c.priceMain || '').trim();
+        if (!raw) return '';
+        const v = parseSaleBillions({ deal: 'فروش', priceMain: raw });
+        if (v != null && v > 0) {
+          let b = Math.floor(v);
+          let m = Math.round((v - b) * 1000);
+          if (m === 1000) { b += 1; m = 0; }
+          let txt = '';
+          if (b > 0) txt = `${toFaDigits(b)} میلیارد`;
+          if (m > 0) txt += (txt ? ' و ' : '') + `${toFaDigits(m)} میلیون`;
+          return tomanSuffix(txt);
+        }
+        return tomanSuffix(toFaDigits(raw));
+      }
+
       function buildGroupText(c) {
+        const own = cleanText(c.groupText || '');
+        if (own) return own;
         const lines = [];
-        const codeTxt = c.code ? ` (کد ${toFaDigits(c.code)})` : '';
-        lines.push(`🏠 ${c.deal}${c.type ? ' | ' + c.type : ''}${codeTxt}`);
-        if (c.address) lines.push(`📍 ${shortenAddressForStory(c.address)}`);
+        const shortAddr = c.address ? shortenAddressForStory(c.address) : '';
+        let head = `${c.deal}${c.type ? ' ' + c.type : ''}${c.area ? ` ${toFaDigits(c.area)} متری` : ''}`;
+        if (shortAddr) head += ` | ${shortAddr}`;
+        lines.push(head);
+        if (c.locNote) lines.push(`موقعیت عالی: ${cleanText(c.locNote)}`);
         lines.push('');
-        const specParts = [];
-        if (c.area) specParts.push(`${toFaDigits(c.area)} متر`);
-        if (c.rooms) specParts.push(`${toFaDigits(c.rooms)} خواب`);
-        if (c.floor) specParts.push(`طبقه ${toFaDigits(c.floor)}`);
-        if (specParts.length) lines.push(`📐 ${specParts.join(' · ')}`);
+        const first = [];
+        if (c.floor) first.push(`طبقه: ${faFloorWord(c.floor)}`);
+        if (c.facing) first.push(cleanText(c.facing));
+        if (first.length) lines.push(first.join(' | '));
         const feats = [];
         if (c.parking === 'دارد') feats.push('پارکینگ');
         if (c.elevator === 'دارد') feats.push('آسانسور');
         if (c.storage === 'دارد') feats.push('انباری');
-        if (feats.length) lines.push(`✨ امکانات: ${feats.join('، ')}`);
+        if (feats.length === 3) lines.push('امکانات: فول امکانات');
+        else if (feats.length) lines.push(`امکانات: ${feats.join('، ')}`);
+        if (c.design) lines.push(`طراحی: ${cleanText(c.design)}`);
+        if (c.building) lines.push(`ساختمان: ${cleanText(c.building)}`);
+        lines.push('');
+        if (c.handover) lines.push(`زمان تحویل: ${cleanText(c.handover)}`);
+        if (c.paymentTerms) {
+          lines.push('شرایط پرداخت ویژه:');
+          String(c.paymentTerms).split('\n').map((x) => cleanText(x)).filter(Boolean).forEach((x) => lines.push(x));
+        }
         lines.push('');
         if (c.deal === 'رهن و اجاره') {
-          lines.push(`💰 ${toFaDigits(formatCardPrice(c)).replace(/\./g, '٫')}`);
+          lines.push(`قیمت: ${toFaDigits(formatCardPrice(c)).replace(/\./g, '٫')}`);
         } else {
-          if (c.priceMain) lines.push(`💰 قیمت کل: ${toFaDigits(c.priceMain).replace(/\./g, '٫')}`);
-          if (c.priceSub) lines.push(`📊 متری: ${toFaDigits(c.priceSub).replace(/\./g, '٫')}`);
-          if (c.docs) lines.push(`📄 مدارک: ${c.docs}`);
+          if (c.priceSub) lines.push(`قیمت: متری ${tomanSuffix(toFaDigits(c.priceSub))}`);
+          const total = fmtGroupTotal(c);
+          if (total) lines.push(`(قیمت کل: ${total})`);
         }
-        if (c.desc) { lines.push(''); lines.push(c.desc); }
         if (c.agent || c.agentPhone) {
           lines.push('');
-          lines.push(`📞 هماهنگی: ${[c.agent, c.agentPhone ? toFaDigits(c.agentPhone) : ''].filter(Boolean).join(' - ')}`);
+          lines.push('جهت هماهنگی و بازدید تماس بگیرید:');
+          if (c.agent) lines.push(`مشاور شما: ${cleanText(c.agent)}`);
+          if (c.agentPhone) {
+            lines.push('');
+            lines.push(`[${toFaDigits(c.agentPhone)}](tel:${c.agentPhone})`);
+          }
         }
-        return lines.join('\n');
+        return lines.join('\n').replace(/\n{3,}/g, '\n\n').replace(/\s+$/, '');
       }
 
       function parseSaleBillions(c) {
@@ -5007,6 +5085,7 @@
             color: 'default',
             labels: [],
             note: '',
+            locNote: '', facing: '', handover: '', building: '', design: '', paymentTerms: '', groupText: '',
             createdAt: Date.now()
           };
           $('modalTitle').textContent = 'ثبت کارت جدید';
@@ -5032,6 +5111,13 @@
         $('fAgent').value = modalDraft.agent || '';
         $('fAgentPhone').value = modalDraft.agentPhone || '';
         $('fPhoto').value = modalDraft.photo || '';
+        $('fLocNote').value = modalDraft.locNote || '';
+        $('fFacing').value = modalDraft.facing || '';
+        $('fHandover').value = modalDraft.handover || '';
+        $('fBuilding').value = modalDraft.building || '';
+        $('fDesign').value = modalDraft.design || '';
+        $('fPayment').value = modalDraft.paymentTerms || '';
+        $('fGroupText').value = modalDraft.groupText || '';
         $('customLabelInput').value = '';
 
         renderModalControls();
@@ -5100,7 +5186,14 @@
           date: toAsciiDigits(cleanText($('fDate').value)),
           agent: cleanText($('fAgent').value),
           agentPhone: normalizePhone($('fAgentPhone').value),
-          photo: cleanText($('fPhoto').value)
+          photo: cleanText($('fPhoto').value),
+          locNote: cleanText($('fLocNote').value),
+          facing: cleanText($('fFacing').value),
+          handover: cleanText($('fHandover').value),
+          building: cleanText($('fBuilding').value),
+          design: cleanText($('fDesign').value),
+          paymentTerms: cleanText($('fPayment').value),
+          groupText: cleanText($('fGroupText').value)
         };
       }
 
