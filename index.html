@@ -3182,12 +3182,58 @@
         return tomanSuffix(toFaDigits(raw));
       }
 
+      /* v67: حذف تکه‌آدرس‌ها (محله/خیابان/لاله/کوچه/پلاک/واحد) از خطوط آزادِ توضیحات */
+      const GROUP_ADDR_RE = /(?:شهریار|باغستان|خادم[\u200c\s]*آباد|شهرک[\u200c\s]*مطهری|باباسلمان|بابا[\u200c\s]*سلمان|بالابان|بلوار[\u200c\s]*(?:ولیعصر|رسول[\u200c\s]*اکرم)|خیابان[\u200c\s]*(?:ولیعصر|رسول[\u200c\s]*اکرم|فردوسی|انقلاب|آزاد)|لاله[\u0654]?[\u200c\s]*(?:[0-9۰-۹]+|یکم|دوم|سوم|چهارم|پنجم|ششم|هفتم|هشتم|نهم|دهم|یازدهم|دوازدهم)(?:[\u200c\s]*(?:اصلی|فرعی|شرقی|غربی))?(?:[\u200c\s]*و[\u200c\s]*(?:[0-9۰-۹]+|یکم|دوم|سوم|چهارم|پنجم|ششم|هفتم|هشتم|نهم|دهم))?(?:[\u200c\s]*اصلی)?|کوچه[\u200c\s]*[0-9۰-۹]*|پلاک[\u200c\s]*[0-9۰-۹]*|واحد[\u200c\s]*[0-9۰-۹]{1,2}(?![0-9۰-۹])|بلوک|نبش(?:[\u200c\s]+به(?=[\s،.:;!؟]|$))?|سمت[\u200c\s]*|روبه[\u200c\s]*رو(?:[\u200c\s]*ی)?[\u200c\s]*|روبرو(?:ی)?[\u200c\s]*|نزدیک(?:[\u200c\s]+به(?=[\s،.:;!؟]|$))?|چسبیده(?:[\u200c\s]+به(?=[\s،.:;!؟]|$))?|همسایگی[\u200c\s]*|خیابان|بلوار|میدان|شهرک)/g;
+      const GROUP_ADDR_TAIL_PREP = /^(?:در|به|از|با|توی|روی|کنار|پشت|نبش|سمت|روبه[\u200c]*رو(?:ی)?|روبرو(?:ی)?|نزدیک|چسبیده)$/;
+      const GROUP_ADDR_HEAD_CONJ = /^(?:و|که|تا|یا|همچنین|اما|ولی)$/;
+      function stripAddrFromText(ln) {
+        const src = String(ln || '');
+        if (!src.trim()) return '';
+        const stripped = src.replace(GROUP_ADDR_RE, ' ');
+        if (stripped === src) return src.trim();
+        const PUNCT_ONLY = /^[.,،:;!؟]+$/u;
+        const cleanSeg = (seg) => {
+          const toks = [];
+          for (const t0 of seg.split(/\s+/).filter(Boolean)) {
+            if (PUNCT_ONLY.test(t0)) {
+              if (/[.؟!]/.test(t0)) {
+                while (toks.length && GROUP_ADDR_TAIL_PREP.test(toks[toks.length - 1])) toks.pop();
+                if (toks.length) toks[toks.length - 1] += t0;
+              }
+              continue;
+            }
+            toks.push(t0);
+          }
+          while (toks.length && GROUP_ADDR_TAIL_PREP.test(toks[toks.length - 1].replace(/[.,،:;!؟]+$/u, ''))) toks.pop();
+          while (toks.length && GROUP_ADDR_HEAD_CONJ.test(toks[0].replace(/[.,،:;!؟]+$/u, ''))) toks.shift();
+          return toks.join(' ');
+        };
+        const kept = [];
+        for (const rawSeg of stripped.split(/[،,]/)) {
+          let seg = rawSeg;
+          const mStart = seg.match(/^\s*([.؟!]+)/);
+          if (mStart) {
+            if (kept.length) kept[kept.length - 1] += mStart[1];
+            seg = seg.slice(mStart[0].length);
+          }
+          const cleaned = cleanSeg(seg);
+          if (cleaned) kept.push(cleaned);
+        }
+        let out = '';
+        for (const seg of kept) {
+          if (!out) out = seg;
+          else if (/[.؟!]$/.test(out)) out += ' ' + seg;
+          else out += '، ' + seg;
+        }
+        return out;
+      }
+
       function descExcerptLines(c) {
         const raw = String(c.desc || '').replace(/\r/g, '').trim();
         if (!raw) return [];
         const units = [];
         for (const rawLn of raw.split('\n')) {
-          const ln = cleanText(rawLn);
+          const ln = cleanText(stripAddrFromText(rawLn));
           if (!ln) continue;
           if (ln.length <= 100) { units.push(ln); continue; }
           const sents = [];
@@ -3223,44 +3269,44 @@
         const own = cleanText(c.groupText || '');
         if (own) return own;
         const lines = [];
-        const shortAddr = c.address ? shortenAddressForStory(c.address) : '';
-        let head = `${c.deal}${c.type ? ' ' + c.type : ''}${c.area ? ` ${toFaDigits(c.area)} متری` : ''}`;
+        const isRent = c.deal === 'رهن و اجاره';
+        const shortAddr = c.address ? cleanText(shortenAddressForStory(c.address)).replace(/,/g, '،').replace(/\s+/g, ' ') : '';
+        let head = `${isRent ? '🔑' : '🏡'} ${c.deal}${c.type ? ' ' + c.type : ''}${c.area ? ` ${toFaDigits(c.area)} متری` : ''}`;
         if (shortAddr) head += ` | ${shortAddr}`;
         lines.push(head);
-        if (c.locNote) lines.push(`موقعیت عالی: ${cleanText(c.locNote)}`);
+        if (c.locNote) lines.push(`📍 موقعیت عالی: ${cleanText(c.locNote)}`);
         lines.push('');
-        const first = [];
-        if (c.floor) first.push(`طبقه: ${faFloorWord(c.floor)}`);
-        if (c.facing) first.push(cleanText(c.facing));
-        if (first.length) lines.push(first.join(' | '));
-        const feats = [];
-        if (c.parking === 'دارد') feats.push('پارکینگ');
-        if (c.elevator === 'دارد') feats.push('آسانسور');
-        if (c.storage === 'دارد') feats.push('انباری');
-        if (feats.length === 3) lines.push('امکانات: فول امکانات');
-        else if (feats.length) lines.push(`امکانات: ${feats.join('، ')}`);
-        if (c.design) lines.push(`طراحی: ${cleanText(c.design)}`);
-        if (c.building) lines.push(`ساختمان: ${cleanText(c.building)}`);
+        // v67: لیست مشخصاتِ برچسب‌دار — فقط فیلدهایی که کارت پر دارد، بدون تکرار آدرس
+        const spec = (emoji, label, value) => { if (value) lines.push(`${emoji} ${label}: ${value}`); };
+        spec('📐', 'متراژ', c.area ? `${toFaDigits(c.area)} متر` : '');
+        spec('🏢', 'طبقه', c.floor ? toFaDigits(cleanText(c.floor)) : '');
+        spec('🛏', 'اتاق خواب', c.rooms ? toFaDigits(cleanText(c.rooms)) : '');
+        spec('🧭', 'رو به نما', cleanText(c.facing));
+        if (c.parking === 'دارد') lines.push('🚗 پارکینگ: دارد');
+        if (c.elevator === 'دارد') lines.push('🛗 آسانسور: دارد');
+        if (c.storage === 'دارد') lines.push('📦 انباری: دارد');
+        spec('🏗', 'طراحی', cleanText(c.design));
+        spec('🏛', 'ساختمان', cleanText(c.building));
         const dEx = descExcerptLines(c);
-        if (dEx.length) { lines.push(''); dEx.forEach((x) => lines.push(x)); }
+        if (dEx.length) { lines.push(''); lines.push('📝 ' + dEx[0]); if (dEx.length > 1) lines.push(dEx[1]); }
         lines.push('');
-        if (c.handover) lines.push(`زمان تحویل: ${cleanText(c.handover)}`);
+        if (c.handover) lines.push(`📅 زمان تحویل: ${cleanText(c.handover)}`);
         if (c.paymentTerms) {
-          lines.push('شرایط پرداخت ویژه:');
+          lines.push('💳 شرایط پرداخت ویژه:');
           String(c.paymentTerms).split('\n').map((x) => cleanText(x)).filter(Boolean).forEach((x) => lines.push(x));
         }
         lines.push('');
-        if (c.deal === 'رهن و اجاره') {
-          lines.push(`قیمت: ${toFaDigits(formatCardPrice(c)).replace(/\./g, '٫')}`);
+        if (isRent) {
+          lines.push(`💰 قیمت: ${toFaDigits(formatCardPrice(c)).replace(/\./g, '٫')}`);
         } else {
-          if (c.priceSub) lines.push(`قیمت: متری ${tomanSuffix(toFaDigits(c.priceSub))}`);
+          if (c.priceSub) lines.push(`💰 قیمت: متری ${tomanSuffix(toFaDigits(c.priceSub))}`);
           const total = fmtGroupTotal(c);
           if (total) lines.push(`(قیمت کل: ${total})`);
         }
         if (c.agent || c.agentPhone) {
           lines.push('');
-          lines.push('جهت هماهنگی و بازدید تماس بگیرید:');
-          if (c.agent) lines.push(`مشاور شما: ${cleanText(c.agent)}`);
+          lines.push('📞 جهت هماهنگی و بازدید تماس بگیرید:');
+          if (c.agent) lines.push(`👤 مشاور شما: ${cleanText(c.agent)}`);
           if (c.agentPhone) lines.push(toFaDigits(c.agentPhone));
         }
         return lines.join('\n').replace(/\n{3,}/g, '\n\n').replace(/\s+$/, '');
