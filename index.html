@@ -1387,6 +1387,9 @@
       top: 50%; right: 3px; left: auto; width: 14px; height: 34px; margin-top: -17px; cursor: ew-resize;
     }
     .st-el.st-box .st-el-eg { background: #38bdf8; border-color: #06283d; }
+    /* متنی که کادرِ پشتِ متن دارد: فقط کادر تغییر اندازه می‌گیرد، نه خودِ متن */
+    .st-el[data-hasbox="1"] .st-el-rz,
+    .st-el[data-hasbox="1"] .st-el-eg { display: none !important; }
     @media (max-width: 899px) {
       .st-el-eg[data-rzdir="s"] { width: 46px; height: 18px; margin-left: -23px; bottom: -10px; }
       .st-el-eg[data-rzdir="e"] { width: 18px; height: 46px; margin-top: -23px; right: 2px; }
@@ -13064,8 +13067,14 @@
         const kx = swM ? sw : k;
         const ky = shM ? sh : k;
         const dx = Number(bo.dx) || 0, dy = Number(bo.dy) || 0;
-        const cx = nat.x + nat.w / 2, cy = nat.y + nat.h / 2;
-        const w = Math.min(nat.w * kx, ST_EL_W - 16), h = Math.min(nat.h * ky, ST_EL_H - 16);
+        // مستطیلِ طبیعیِ کادر باید از دلِ تبدیلِ خودِ متن هم بگذرد (متن که جابه‌جا شود، کادر همراهش)
+        const natEl = storyElNat[name] || nat;
+        const eff = elEffective(name, natEl);
+        const esx = natEl.w > 0 ? eff.w / natEl.w : 1, esy = natEl.h > 0 ? eff.h / natEl.h : 1;
+        const bx = eff.x + (nat.x - natEl.x) * esx, by = eff.y + (nat.y - natEl.y) * esy;
+        const bw = nat.w * esx, bh = nat.h * esy;
+        const cx = bx + bw / 2, cy = by + bh / 2;
+        const w = Math.min(bw * kx, ST_EL_W - 16), h = Math.min(bh * ky, ST_EL_H - 16);
         const px = Math.min(Math.max(8, cx - w / 2 + dx), ST_EL_W - 8 - w);
         const py = Math.min(Math.max(8, cy - h / 2 + dy), ST_EL_H - 8 - h);
         return { x: Math.round(px), y: Math.round(py), w: Math.round(w), h: Math.round(h) };
@@ -13602,6 +13611,7 @@
             node.appendChild(rz);
             node.appendChild(stMakeGrip('s'));
             node.appendChild(stMakeGrip('e'));
+            node.dataset.hasbox = storyElBoxNat[name] ? '1' : '0';
             ov.appendChild(node);
             storyElNodes[name] = node;
           }
@@ -13614,6 +13624,7 @@
           node.classList.toggle('deco', !!meta.deco);
           node.classList.toggle('sel', name === storySelElName);
           node.classList.toggle('hid', elHidden(name));
+          node.dataset.hasbox = storyElBoxNat[name] ? '1' : '0';
           syncStoryBoxHandle(name);
         });
         Object.keys(storyElNodes).forEach((id) => {
