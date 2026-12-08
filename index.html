@@ -484,6 +484,49 @@
       font-size: 11px; direction: ltr; display: inline-block;
     }
 
+    /* ===== Content tabs: مجله‌ها / محله‌گردی ===== */
+    .content-view {
+      display: none; max-width: 1160px; margin: 6px auto 0; padding: 4px 12px 96px;
+    }
+    .content-view.on { display: block; }
+    .cv-toolbar {
+      display: flex; align-items: center; gap: 8px; margin: 4px 0 10px; flex-wrap: wrap;
+    }
+    .cv-title { font-weight: 800; font-size: 15px; color: var(--text); white-space: nowrap; }
+    .cv-search {
+      flex: 1; min-width: 150px; padding: 9px 12px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      font-size: 13px; font-family: inherit;
+    }
+    .cv-search:focus { outline: none; border-color: var(--accent); }
+    .content-card { cursor: pointer; }
+    .content-card .cc-thumb {
+      width: 100%; border-radius: 10px; overflow: hidden; margin-bottom: 8px;
+      background: rgba(128,128,128,.12);
+    }
+    .content-card .cc-thumb img { display: block; width: 100%; height: 138px; object-fit: cover; }
+    .content-card .cc-snippet {
+      color: var(--text-2); font-size: 12.5px; line-height: 1.75; margin-top: 6px;
+    }
+    .cm-chip {
+      display: inline-block; background: rgba(128,128,128,.16); color: var(--text-2);
+      border-radius: 999px; padding: 2px 9px; font-size: 11.5px; font-weight: 700;
+    }
+    .cm-meta { color: var(--text-2); font-size: 12px; line-height: 1.85; }
+    .cm-hero img { width: 100%; max-height: 240px; object-fit: cover; border-radius: 12px; display: block; }
+    .cm-body {
+      color: var(--text); font-size: 13.5px; line-height: 2; margin-top: 12px;
+      overflow-wrap: anywhere;
+    }
+    .cm-body h3 { font-size: 15px; margin: 14px 0 6px; }
+    .cm-body h4 { font-size: 13.5px; margin: 12px 0 4px; }
+    .cm-body .cm-callout {
+      background: var(--accent-soft, rgba(245,158,11,.14)); border-radius: 10px;
+      padding: 8px 10px; margin: 8px 0; font-weight: 700;
+    }
+    .cm-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+    .cm-actions a { text-decoration: none; }
+
     /* ===== Customers tab ===== */
     .cust-view {
       display: none; max-width: 1160px; margin: 6px auto 0; padding: 4px 12px 96px;
@@ -1551,6 +1594,19 @@
         </svg>
         <span id="custCountBadge" class="badge-dot hidden" style="background:var(--accent);"></span>
       </button>
+      <button id="magOpenBtn" class="icon-btn" title="تب مجله‌ها" aria-label="تب مجله‌ها" aria-pressed="false">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 5h11a2 2 0 0 1 2 2v12H6a2 2 0 0 1-2-2z"/>
+          <path d="M17 7h3v12h-3"/>
+          <path d="M7 9h5M7 13h5"/>
+        </svg>
+      </button>
+      <button id="placeOpenBtn" class="icon-btn" title="تب محله‌گردی" aria-label="تب محله‌گردی" aria-pressed="false">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M15.6 8.4l-2.1 5.1-5.1 2.1 2.1-5.1z"/>
+        </svg>
+      </button>
       <button id="viewToggleBtn" class="icon-btn" title="تغییر نمای ستونی / فهرستی" aria-label="تغییر نما"></button>
       <button id="themeToggleBtn" class="icon-btn" title="تم روشن / تیره" aria-label="تم"></button>
       <button id="importOpenBtn" class="icon-btn" title="اتصال شیت، وارد کردن و بک‌آپ" aria-label="اتصال شیت، وارد کردن و بک‌آپ"></button>
@@ -1647,6 +1703,46 @@
       <h2>هنوز مشتری ثبت نشده</h2>
       <p>مشتریان خریدار، فروشنده، مستأجر و موجر را اینجا ثبت کنید تا پروفایل، بودجه و پیگیری‌شان همیشه در دست باشد.</p>
       <button type="button" class="btn btn-primary" id="custEmptyAddBtn">➕ ثبت مشتری جدید</button>
+    </div>
+  </section>
+
+  <!-- ==================== Magazine tab (تب «مقالات» شیت) ==================== -->
+  <section id="magView" class="content-view" aria-label="تب مجله‌ها">
+    <div class="cv-toolbar">
+      <span class="cv-title">📰 مجله‌ها</span>
+      <input id="magSearchInput" class="cv-search" type="search" placeholder="جستجو در عنوان، دسته، نویسنده، متن..." autocomplete="off" />
+      <button id="magBackBtn" class="icon-btn" title="برگشت به املاک" aria-label="برگشت به املاک">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+    </div>
+    <div id="magStatusLine" class="status-line hidden" style="margin-top:6px;">
+      <span id="magCountText"></span>
+    </div>
+    <div id="magGrid" class="masonry" style="margin-top:10px;"></div>
+    <div id="magEmpty" class="cust-empty hidden">
+      <div style="font-size:34px;line-height:1;">📰</div>
+      <h2>هنوز مقاله‌ای خوانده نشده</h2>
+      <p>از بخش اتصال شیت، «دریافت الان از شیت» را بزنید تا تب <b>مقالات</b> هم خوانده و به کارت تبدیل شود.</p>
+    </div>
+  </section>
+
+  <!-- ==================== Neighborhood tab (تب «محله‌گردی» شیت) ==================== -->
+  <section id="placeView" class="content-view" aria-label="تب محله‌گردی">
+    <div class="cv-toolbar">
+      <span class="cv-title">🧭 محله‌گردی</span>
+      <input id="placeSearchInput" class="cv-search" type="search" placeholder="جستجو در نام، دسته، آدرس، متن..." autocomplete="off" />
+      <button id="placeBackBtn" class="icon-btn" title="برگشت به املاک" aria-label="برگشت به املاک">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+    </div>
+    <div id="placeStatusLine" class="status-line hidden" style="margin-top:6px;">
+      <span id="placeCountText"></span>
+    </div>
+    <div id="placeGrid" class="masonry" style="margin-top:10px;"></div>
+    <div id="placeEmpty" class="cust-empty hidden">
+      <div style="font-size:34px;line-height:1;">🧭</div>
+      <h2>هنوز مکان یا کسب‌وکاری خوانده نشده</h2>
+      <p>از بخش اتصال شیت، «دریافت الان از شیت» را بزنید تا تب <b>محله‌گردی</b> هم خوانده و به کارت تبدیل شود.</p>
     </div>
   </section>
 
@@ -1808,6 +1904,27 @@
     </div>
     <div class="mt-range" id="mtRange"></div>
     <div class="mt-list" id="mtList"></div>
+  </div>
+
+  <!-- Content detail modal (مجله / محله‌گردی) -->
+  <div id="contentModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="جزئیات مجله و محله‌گردی">
+    <div class="modal-card" id="contentModalBox">
+      <div class="modal-head">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;">
+          <span class="modal-title" id="cmTitle">—</span>
+          <span class="cm-chip" id="cmChip"></span>
+        </div>
+        <button id="cmCloseBtn" class="icon-btn" title="بستن" aria-label="بستن">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="cm-meta" id="cmMeta"></div>
+        <div class="cm-hero hidden" id="cmHero" style="margin-top:10px;"></div>
+        <div class="cm-body" id="cmBody"></div>
+        <div class="cm-actions" id="cmActions"></div>
+      </div>
+    </div>
   </div>
 
   <div id="cardModal" class="modal-backdrop" role="dialog" aria-modal="true">
@@ -2046,11 +2163,13 @@
             تنظیمات فقط روی گوشی خودتان ذخیره می‌شود و در سورس اپ قرار نمی‌گیرد. حتی پس از بستن دسترسی عمومی شیت هم با رمز امنیتی کار می‌کند؛ فعلاً هیچ تغییری به شیت ارسال نمی‌شود (رنگ، پین و یادداشت‌های گوشی محفوظ می‌مانند).
           </div>
           <div class="sheet-tabs-hint">
-            <div class="sth-title">۳ تب شیت خوانده می‌شود</div>
+            <div class="sth-title">۵ تب شیت خوانده می‌شود</div>
             <div class="sth-rows">
               <div class="sth-row"><b>فروش</b><span>→ کارت فایل</span></div>
               <div class="sth-row"><b>رهن و اجاره</b><span>→ کارت فایل</span></div>
               <div class="sth-row"><b>کاربران</b><span>→ کارت مشتری در تب مشتریان</span></div>
+              <div class="sth-row"><b>مقالات</b><span>→ کارت مجله در تب مجله‌ها</span></div>
+              <div class="sth-row"><b>محله‌گردی</b><span>→ کارت مکان در تب محله‌گردی</span></div>
             </div>
             <details class="sth-guide">
               <summary>ستون‌های تب کاربران</summary>
@@ -2058,6 +2177,23 @@
                 <code>نام</code> · <code>شماره تماس</code> · <code>نوع مشتری</code> (خریدار / فروشنده / مستأجر / موجر) ·
                 <code>منطقه</code> · <code>بودجه</code> · <code>وضعیت</code> · <code>متراژ موردنظر</code> ·
                 <code>تعداد خواب</code> · <code>آخرین تماس</code> · <code>یادداشت</code> · <code>کد فایل</code> (اختیاری، برای وصل شدن به ملک)
+              </div>
+            </details>
+            <details class="sth-guide">
+              <summary>ستون‌های تب مقالات (مجله‌ها)</summary>
+              <div>
+                <code>کد</code> · <code>عنوان</code> · <code>خلاصه</code> · <code>متن</code> · <code>دسته</code> ·
+                <code>نویسنده</code> · <code>تاریخ</code> · <code>عکس</code> · <code>اسلاگ</code> · <code>وضعیت</code><br/>
+                فقط ردیف‌هایی که <code>وضعیت</code> آن‌ها «فعال» است خوانده می‌شوند.
+              </div>
+            </details>
+            <details class="sth-guide">
+              <summary>ستون‌های تب محله‌گردی</summary>
+              <div>
+                <code>کد</code> · <code>عنوان</code> · <code>دسته</code> · <code>آدرس</code> · <code>متن</code> ·
+                <code>عکس</code> · <code>تاریخ ثبت</code> · <code>وضعیت</code> · <code>لینک</code> (نقشه) ·
+                <code>تلفن</code> · <code>ساعت</code> · <code>اسلاگ</code><br/>
+                فقط ردیف‌های «فعال» خوانده می‌شوند.
               </div>
             </details>
           </div>
@@ -2110,7 +2246,7 @@
           <div style="font-size:13.5px;font-weight:800;margin-bottom:4px;">انتخاب فایل از گوشی یا کامپیوتر</div>
           <div style="font-size:12px;color:var(--text-2);line-height:1.5;">
             پشتیبانی کامل از <b>.json</b> (فایل آماده املاک اطلس)،<br/>
-            <b>.xlsx</b> (خروجی اکسل با تب‌های فروش / رهن و اجاره / کاربران)، و <b>.csv / .tsv</b>
+            <b>.xlsx</b> (خروجی اکسل با تب‌های فروش / رهن و اجاره / کاربران / مقالات / محله‌گردی)، و <b>.csv / .tsv</b>
           </div>
           <input id="fileImportInput" type="file" accept=".json,.csv,.tsv,.xlsx,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hidden" />
         </label>
@@ -2575,6 +2711,8 @@
 
       const STORAGE_KEY = 'atlas_keep_cards_v1';
       const CUST_KEY = 'atlas_keep_customers_v1';
+      const MAG_KEY = 'atlas_keep_articles_v1';
+      const PLACE_KEY = 'atlas_keep_places_v1';
       const PREF_KEY = 'atlas_keep_prefs_v1';
       const SHEET_KEY = 'atlas_keep_sheet_v1';
       const CONFIG_CACHE = 'atlas-keep-config-v1';
@@ -2600,6 +2738,11 @@
       let cards = [];
       // ---- customers ----
       let customers = [];
+      // ---- magazine («مقالات») & neighborhood («محله‌گردی») ----
+      let articles = [];
+      let places = [];
+      let contentTab = ''; // '' | 'mag' | 'place'
+      const contentSearch = { mag: '', place: '' };
       let custDraft = null;
       let custSearchQ = '';
       let drawerOpen = false;
@@ -2659,6 +2802,10 @@
       let modalNavIds = [];
       let modalInitSnap = '';
       let storyCard = null;
+      // استوریِ مجله/محله‌گردی: جعبهٔ «قیمت» و «مشخصات» فقط در همین حالت پنهان می‌شود
+      // و هیچ‌چیز در prefs ذخیره نمی‌شود، پس استوریِ فایل‌ها دست‌نخورده می‌ماند.
+      let storyContentMode = false;
+      const ST_CONTENT_HIDDEN_ELS = ['price', 'specs'];
       let storyPhotos = []; // [{ img, url, isBlob }]
       let storyAudio = null; // { fileName, audioBuffer, durationSec, startSec, volume, fade }
       let storyAudioCtx = null;
@@ -2923,6 +3070,8 @@
         const cfg = extractSheetConfig(prefs);
         try { localStorage.setItem(STORAGE_KEY, payload); } catch {}
         try { localStorage.setItem(CUST_KEY, JSON.stringify(customers)); } catch {}
+        try { localStorage.setItem(MAG_KEY, JSON.stringify(articles)); } catch {}
+        try { localStorage.setItem(PLACE_KEY, JSON.stringify(places)); } catch {}
         try { localStorage.setItem(SHEET_KEY, JSON.stringify(cfg)); } catch {}
         try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch {}
         try {
@@ -2934,6 +3083,8 @@
             tx.onabort = () => resolve();
             tx.objectStore(STORE_NAME).put(cards, 'cards');
             tx.objectStore(STORE_NAME).put(customers, 'customers');
+            tx.objectStore(STORE_NAME).put(articles, 'articles');
+            tx.objectStore(STORE_NAME).put(places, 'places');
             tx.objectStore(STORE_NAME).put(prefs, 'prefs');
             tx.objectStore(STORE_NAME).put(cfg, 'sheetConfig');
           });
@@ -2963,6 +3114,8 @@
           if ($('matchSheet').classList.contains('open')) { closeMatch(); return true; }
           if ($('previewSheet').classList.contains('open')) { pvCloseSheet(); return true; }
           if ($('custModal').classList.contains('open')) { closeCustModal(); return true; }
+          if ($('contentModal').classList.contains('open')) { closeContentDetail(); return true; }
+          if (contentTab) { setContentTab('', false); return true; }
           const m = document.querySelector('.modal-backdrop.open');
           if (m) {
             document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
@@ -3016,14 +3169,32 @@
         } catch {}
 
         try {
+          const rawM = localStorage.getItem(MAG_KEY);
+          if (rawM) {
+            const parsedM = JSON.parse(rawM);
+            if (Array.isArray(parsedM)) articles = parsedM;
+          }
+        } catch {}
+
+        try {
+          const rawP = localStorage.getItem(PLACE_KEY);
+          if (rawP) {
+            const parsedP = JSON.parse(rawP);
+            if (Array.isArray(parsedP)) places = parsedP;
+          }
+        } catch {}
+
+        try {
           const db = await openDb();
           const tx = db.transaction(STORE_NAME, 'readonly');
           const store = tx.objectStore(STORE_NAME);
-          const [dbPrefs, dbSheetCfg, dbCards, dbCustomers] = await Promise.all([
+          const [dbPrefs, dbSheetCfg, dbCards, dbCustomers, dbArticles, dbPlaces] = await Promise.all([
             new Promise((res) => { const r = store.get('prefs'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); }),
             new Promise((res) => { const r = store.get('sheetConfig'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); }),
             new Promise((res) => { const r = store.get('cards'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); }),
-            new Promise((res) => { const r = store.get('customers'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); })
+            new Promise((res) => { const r = store.get('customers'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); }),
+            new Promise((res) => { const r = store.get('articles'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); }),
+            new Promise((res) => { const r = store.get('places'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); })
           ]);
           if (dbPrefs && typeof dbPrefs === 'object') {
             if (!lsPrefsObj) prefs = { ...prefs, ...dbPrefs };
@@ -3039,6 +3210,14 @@
           if (Array.isArray(dbCustomers) && dbCustomers.length > customers.length) {
             customers = dbCustomers;
             try { localStorage.setItem(CUST_KEY, JSON.stringify(customers)); } catch {}
+          }
+          if (Array.isArray(dbArticles) && dbArticles.length > articles.length) {
+            articles = dbArticles;
+            try { localStorage.setItem(MAG_KEY, JSON.stringify(articles)); } catch {}
+          }
+          if (Array.isArray(dbPlaces) && dbPlaces.length > places.length) {
+            places = dbPlaces;
+            try { localStorage.setItem(PLACE_KEY, JSON.stringify(places)); } catch {}
           }
         } catch {}
 
@@ -4520,6 +4699,7 @@
         mountMasonry($('pinnedGrid'), pinned);
         mountMasonry($('othersGrid'), others);
         if ($('custView').classList.contains('on')) renderCustomers();
+        renderOpenContentTab();
 
         const emptyBox = $('emptyState');
         if (cards.length === 0) {
@@ -4772,6 +4952,7 @@
       }
 
       function setCustView(on) {
+        if (on && contentTab) setContentTab('', false);
         const view = $('custView');
         const main = document.querySelector('main.main');
         const fabCard = $('fabAddBtn');
@@ -5541,9 +5722,10 @@
         }
 
         const userTabs = targets.filter((t) => /کاربر|مشتری|user|customer/i.test(t.name));
+        const contentTabs = targets.filter((t) => !!contentKindOfTab(t.name));
         const realEstateTabs = targets.filter((t) => t.name === 'فروش' || t.name === 'رهن و اجاره');
-        const chosenTabs = (realEstateTabs.length || userTabs.length)
-          ? [...realEstateTabs, ...userTabs]
+        const chosenTabs = (realEstateTabs.length || userTabs.length || contentTabs.length)
+          ? [...realEstateTabs, ...userTabs, ...contentTabs]
           : targets.slice(0, 3);
         const wantedPaths = new Set(['xl/sharedStrings.xml', ...chosenTabs.map((t) => t.target)]);
 
@@ -5562,6 +5744,8 @@
 
         const allImported = [];
         const allImportedCustomers = [];
+        const allImportedArticles = [];
+        const allImportedPlaces = [];
         for (const tab of chosenTabs) {
           const xml = dataEntries[tab.target];
           if (!xml) continue;
@@ -5601,7 +5785,8 @@
 
           if (rows.length < 2) continue;
           const headers = rows[0].map(cleanText);
-          const forcedDeal = tab.name === 'فروش' || tab.name === 'رهن و اجاره' ? tab.name : '';
+          const contentKind = contentKindOfTab(tab.name);
+          const forcedDeal = (tab.name === 'فروش' || tab.name === 'رهن و اجاره') ? tab.name : '';
           const isUserTab = /کاربر|مشتری|user|customer/i.test(tab.name);
           for (let r = 1; r < rows.length; r++) {
             const obj = {};
@@ -5611,13 +5796,24 @@
             if (isUserTab) {
               const cust = mapRowToCustomer(obj, r + 1);
               if (cust) allImportedCustomers.push(cust);
+            } else if (contentKind === 'mag') {
+              const art = mapRowToArticle(obj);
+              if (art) allImportedArticles.push(art);
+            } else if (contentKind === 'place') {
+              const plc = mapRowToPlace(obj);
+              if (plc) allImportedPlaces.push(plc);
             } else {
               const card = mapRowToCard(obj, forcedDeal, r + 1);
               if (card) allImported.push(card);
             }
           }
         }
-        return { cards: allImported, customers: allImportedCustomers };
+        return {
+          cards: allImported,
+          customers: allImportedCustomers,
+          articles: allImportedArticles,
+          places: allImportedPlaces
+        };
       }
 
       function applyImportedCards(incoming, mergeMode) {
@@ -5726,6 +5922,18 @@
               updateImportButtonsVisibility();
               if (rC.added || rC.updated) showToast(`${toFaDigits(rC.added)} مشتری جدید از اکسل، ${toFaDigits(rC.updated)} آپدیت`);
             }
+            if (xlsxRes.articles && xlsxRes.articles.length) {
+              const rM = mergeContentList(articles, xlsxRes.articles);
+              if (rM.added || rM.updated) showToast(`${toFaDigits(rM.added)} مقاله جدید از اکسل، ${toFaDigits(rM.updated)} آپدیت مقاله`);
+            }
+            if (xlsxRes.places && xlsxRes.places.length) {
+              const rP = mergeContentList(places, xlsxRes.places);
+              if (rP.added || rP.updated) showToast(`${toFaDigits(rP.added)} محله‌گردی جدید از اکسل، ${toFaDigits(rP.updated)} آپدیت محله‌گردی`);
+            }
+            if ((xlsxRes.articles && xlsxRes.articles.length) || (xlsxRes.places && xlsxRes.places.length)) {
+              saveAllData();
+              renderOpenContentTab();
+            }
           } else {
             const text = await file.text();
             incoming = parseDelimitedText(text, forcedDeal);
@@ -5793,7 +6001,8 @@
           box.innerHTML = '';
           return;
         }
-        const tabs = (sheetDiag.tabs || []).map((t) => `<span class="sd-tab">${escHtml(t.name)}: ${toFaDigits(t.rows)} ردیف${t.isUserTab ? ' · کاربران' : ''}</span>`).join('');
+        const kindTag = (t) => t.isUserTab ? ' · کاربران' : (t.contentKind === 'mag' ? ' · مجله' : (t.contentKind === 'place' ? ' · محله‌گردی' : ''));
+        const tabs = (sheetDiag.tabs || []).map((t) => `<span class="sd-tab">${escHtml(t.name)}: ${toFaDigits(t.rows)} ردیف${kindTag(t)}</span>`).join('');
         const heads = (sheetDiag.userHeaders || []);
         const sm = sheetDiag.sampleMapped;
         box.classList.remove('hidden');
@@ -5814,6 +6023,14 @@
             </div>
             ${!sm.name ? `<div class="sd-warn">⚠️ ستون «نام» شناسایی نشد. عنوان ستون نام را از فهرست بالا پیدا کنید و در شیت به یکی از این‌ها تغییر دهید: <code>نام</code> یا <code>نام مشتری</code> یا <code>نام و نام خانوادگی</code>.</div>` : ''}
           ` : ''}
+          ${(sheetDiag.magHeaders && sheetDiag.magHeaders.length) ? `
+            <div class="sd-label">تب مجله‌ها (مقالات): ${toFaDigits(sheetDiag.magRows || 0)} ردیف</div>
+            <div class="sd-heads">${sheetDiag.magHeaders.map((h) => `<code>${escHtml(h)}</code>`).join('')}</div>
+          ` : '<div class="sd-label" style="color:var(--danger);">تبی با عنوان «مقالات» یا «مجله» پیدا نشد.</div>'}
+          ${(sheetDiag.placeHeaders && sheetDiag.placeHeaders.length) ? `
+            <div class="sd-label">تب محله‌گردی: ${toFaDigits(sheetDiag.placeRows || 0)} ردیف</div>
+            <div class="sd-heads">${sheetDiag.placeHeaders.map((h) => `<code>${escHtml(h)}</code>`).join('')}</div>
+          ` : '<div class="sd-label" style="color:var(--danger);">تبی با عنوان «محله‌گردی» پیدا نشد.</div>'}
         `;
       }
 
@@ -5850,7 +6067,9 @@
           `const ATLAS_READ_SECRET = ${sec}; // رمز امنیتی اختصاصی اپ`,
           "const ATLAS_PROPERTY_TABS = ['فروش', 'رهن و اجاره'];",
           "const ATLAS_USER_TABS = ['کاربران', 'مشتریان']; // تب مشتری‌ها",
-          "const ATLAS_TABS = ATLAS_PROPERTY_TABS.concat(ATLAS_USER_TABS);",
+          "const ATLAS_MAGAZINE_TABS = ['مقالات']; // تب مجله‌ها",
+          "const ATLAS_PLACE_TABS = ['محله‌گردی']; // تب محله‌گردی",
+          "const ATLAS_TABS = ATLAS_PROPERTY_TABS.concat(ATLAS_USER_TABS, ATLAS_MAGAZINE_TABS, ATLAS_PLACE_TABS);",
           '',
           'function doGet(e) {',
           '  return atlasReadOnlyGet_(e);',
@@ -6062,6 +6281,410 @@
         return out;
       }
 
+
+      // ==================== MAGAZINE («مقالات») & NEIGHBORHOOD («محله‌گردی») ====================
+      // Both tabs come from the same read-only sheet endpoint and become their own card tab.
+      const CONTENT_KIND_RULES = [
+        { kind: 'mag', re: /مقال|مجله|article|magazine|blog/i },
+        { kind: 'place', re: /محله|place|neighbou?rhood|کسب.?وکار|نقشه/i }
+      ];
+
+      function contentKindOfTab(name) {
+        const t = cleanText(name);
+        if (!t) return '';
+        for (const r of CONTENT_KIND_RULES) if (r.re.test(t)) return r.kind;
+        return '';
+      }
+
+      function contentList(kind) {
+        return kind === 'place' ? places : articles;
+      }
+
+      function contentLabel(kind) {
+        return kind === 'place' ? 'محله‌گردی' : 'مجله';
+      }
+
+      function contentEmptyHtml(kind) {
+        const isPlace = kind === 'place';
+        return isPlace
+          ? '<div style="font-size:34px;line-height:1;">🧭</div><h2>هنوز مکان یا کسب‌وکاری خوانده نشده</h2><p>از بخش اتصال شیت، «دریافت الان از شیت» را بزنید تا تب <b>محله‌گردی</b> هم خوانده و به کارت تبدیل شود.</p>'
+          : '<div style="font-size:34px;line-height:1;">📰</div><h2>هنوز مقاله‌ای خوانده نشده</h2><p>از بخش اتصال شیت، «دریافت الان از شیت» را بزنید تا تب <b>مقالات</b> هم خوانده و به کارت تبدیل شود.</p>';
+      }
+
+      // header aliasing: exact → normalised → contains (same tolerance as the customer mapper)
+      function contentPick(obj, aliases) {
+        const keys = Object.keys(obj || {});
+        const exact = {};
+        keys.forEach((k) => {
+          const raw = cleanText(k);
+          if (raw && !(raw in exact)) exact[raw] = obj[k];
+        });
+        for (const a of aliases) {
+          const v = cleanText(exact[a]);
+          if (v) return v;
+        }
+        const wanted = aliases.map(normHeader).filter(Boolean);
+        for (const w of wanted) {
+          const hit = keys.find((k) => normHeader(k) === w);
+          if (hit && cleanText(obj[hit])) return cleanText(obj[hit]);
+        }
+        for (const w of wanted) {
+          const hit = keys.find((k) => {
+            const nk = normHeader(k);
+            return nk && (nk.includes(w) || w.includes(nk));
+          });
+          if (hit && cleanText(obj[hit])) return cleanText(obj[hit]);
+        }
+        return '';
+      }
+
+      function contentIsActive(status) {
+        const s = cleanText(status);
+        if (!s) return true;
+        return /فعال|منتشر|تایید|تأیید|آماده|active|publish/i.test(s);
+      }
+
+      function contentKeyOf(item) {
+        const code = toAsciiDigits(cleanText(item.code));
+        if (code) return 'c:' + code;
+        const slug = cleanText(item.slug);
+        if (slug) return 's:' + slug;
+        return 't:' + normFaDigits(cleanText(item.title)).toLowerCase();
+      }
+
+      function contentIdFor(kind, item) {
+        const base = cleanText(item.slug) || toAsciiDigits(cleanText(item.code)) || normFaDigits(cleanText(item.title));
+        const safe = (base || Math.random().toString(36).slice(2, 8)).replace(/\s+/g, '-');
+        return (kind === 'place' ? 'plc_' : 'mag_') + safe;
+      }
+
+      // «مقالات» row → magazine card
+      function mapRowToArticle(obj) {
+        if (!obj || typeof obj !== 'object') return null;
+        const title = contentPick(obj, ['عنوان', 'تیتر', 'title', 'subject']);
+        if (!title) return null;
+        const item = {
+          kind: 'mag',
+          code: toAsciiDigits(contentPick(obj, ['کد', 'کد مقاله', 'code', 'id', 'شناسه'])),
+          title,
+          summary: contentPick(obj, ['خلاصه', 'چکیده', 'توضیح کوتاه', 'summary', 'excerpt']),
+          body: contentPick(obj, ['متن', 'محتوا', 'مقاله', 'body', 'content', 'text']),
+          category: contentPick(obj, ['دسته', 'دسته‌بندی', 'موضوع', 'category', 'tag']),
+          author: contentPick(obj, ['نویسنده', 'نویسندگان', 'author']),
+          date: contentPick(obj, ['تاریخ', 'تاریخ انتشار', 'date', 'published']),
+          photo: contentPick(obj, ['عکس', 'تصویر', 'image', 'photo', 'cover']),
+          slug: contentPick(obj, ['اسلاگ', 'slug']),
+          status: contentPick(obj, ['وضعیت', 'status']) || 'فعال'
+        };
+        if (!contentIsActive(item.status)) return null;
+        item.id = contentIdFor('mag', item);
+        return item;
+      }
+
+      // «محله‌گردی» row → neighborhood / local-business card
+      function mapRowToPlace(obj) {
+        if (!obj || typeof obj !== 'object') return null;
+        const title = contentPick(obj, ['عنوان', 'نام', 'نام مکان', 'title', 'name']);
+        if (!title) return null;
+        const item = {
+          kind: 'place',
+          code: toAsciiDigits(contentPick(obj, ['کد', 'code', 'id', 'شناسه'])),
+          title,
+          category: contentPick(obj, ['دسته', 'دسته‌بندی', 'نوع', 'category', 'type']),
+          address: contentPick(obj, ['آدرس', 'نشانی', 'address']),
+          body: contentPick(obj, ['متن', 'توضیحات', 'درباره', 'body', 'content', 'description']),
+          photo: contentPick(obj, ['عکس', 'تصویر', 'image', 'photo', 'cover']),
+          date: contentPick(obj, ['تاریخ ثبت', 'تاریخ', 'date']),
+          mapUrl: contentPick(obj, ['لینک', 'لینک نقشه', 'نقشه', 'map', 'maps', 'url']),
+          phone: normalizePhone(contentPick(obj, ['تلفن', 'شماره', 'شماره تماس', 'phone', 'tel'])),
+          hours: contentPick(obj, ['ساعت', 'ساعات', 'ساعت کاری', 'hours']),
+          slug: contentPick(obj, ['اسلاگ', 'slug']),
+          status: contentPick(obj, ['وضعیت', 'status']) || 'فعال'
+        };
+        if (!contentIsActive(item.status)) return null;
+        item.id = contentIdFor('place', item);
+        return item;
+      }
+
+      // stable identity across syncs: sheet columns win, nothing is duplicated
+      function mergeContentList(list, incoming) {
+        const byKey = new Map();
+        list.forEach((x) => byKey.set(contentKeyOf(x), x));
+        let added = 0;
+        let updated = 0;
+        (incoming || []).forEach((inc) => {
+          const k = contentKeyOf(inc);
+          const old = byKey.get(k);
+          if (old) {
+            Object.keys(inc).forEach((f) => {
+              if (f === 'id') return;
+              if (inc[f] !== '' && inc[f] != null) old[f] = inc[f];
+            });
+            updated++;
+          } else {
+            list.push(inc);
+            byKey.set(k, inc);
+            added++;
+          }
+        });
+        return { added, updated };
+      }
+
+      function contentPhotoUrl(p) {
+        const v = cleanText(p);
+        if (!v) return '';
+        if (/^(https?:|data:|blob:)/i.test(v)) return v;
+        return './' + v.replace(/^\.?\//, '');
+      }
+
+      function contentExcerpt(text, max) {
+        const s = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+        const lim = max || 130;
+        return s.length > lim ? s.slice(0, lim).replace(/\s+\S*$/, '') + '…' : s;
+      }
+
+      // markdown-lite → safe html (## heading، **bold**، ::: callout)
+      function contentRichText(md) {
+        let t = escHtml(String(md == null ? '' : md));
+        t = t.replace(/^\s*:::\s*$/gm, ''); // closing callout marker
+        t = t.replace(/^####\s?(.+)$/gm, '<h4>$1</h4>')
+          .replace(/^###\s?(.+)$/gm, '<h4>$1</h4>')
+          .replace(/^##\s?(.+)$/gm, '<h3>$1</h3>')
+          .replace(/^#\s?(.+)$/gm, '<h3>$1</h3>');
+        t = t.replace(/^\s*:::\s*(.*)$/gm, '<div class="cm-callout">$1</div>');
+        t = t.replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>');
+        t = t.replace(/^\s*[-*•]\s+(.+)$/gm, '• $1');
+        t = t.replace(/\n{2,}/g, '</p><p>').replace(/\n/g, '<br/>');
+        return ('<p>' + t + '</p>').replace(/<p>\s*<\/p>/g, '').replace(/<div class="cm-callout"><\/div>/g, '');
+      }
+
+      function createContentElement(kind, item) {
+        const isPlace = kind === 'place';
+        const el = document.createElement('article');
+        el.className = 'cust-card content-card';
+        el.dataset.contentId = item.id;
+        el.dataset.contentKind = kind;
+        const img = contentPhotoUrl(item.photo);
+        const metaBits = [];
+        if (isPlace) {
+          if (item.address) metaBits.push('📍 ' + item.address);
+          if (item.hours) metaBits.push('🕒 ' + item.hours);
+        } else {
+          if (item.author) metaBits.push('✍️ ' + item.author);
+          if (item.date) metaBits.push('🗓 ' + toFaDigits(item.date));
+        }
+        const snippet = contentExcerpt(isPlace ? (item.body || '') : (item.summary || item.body || ''));
+        el.innerHTML = `
+          ${img ? `<div class="cc-thumb"><img loading="lazy" alt="" src="${escHtml(img)}" onerror="this.parentNode.style.display='none'" /></div>` : ''}
+          <div class="cust-head">
+            <div class="cust-avatar">${isPlace ? '🧭' : '📰'}</div>
+            <div class="cust-name-wrap">
+              <div class="cust-name">${escHtml(item.title)}</div>
+              ${item.category ? `<span class="tag-cust tag-cold">${escHtml(item.category)}</span>` : ''}
+            </div>
+          </div>
+          ${metaBits.length ? `<div class="cust-meta">${metaBits.map((m) => escHtml(m)).join(' · ')}</div>` : ''}
+          ${snippet ? `<div class="cc-snippet">${escHtml(snippet)}</div>` : ''}
+          <div class="cust-foot">
+            <span class="tag-cust tag-cold">${escHtml(item.code ? '#' + toFaDigits(item.code) : (item.slug || contentLabel(kind)))}</span>
+            <div class="card-actions">
+              ${isPlace && item.mapUrl ? `<a class="act-btn" href="${escHtml(item.mapUrl)}" target="_blank" rel="noopener" title="مسیر روی نقشه" onclick="event.stopPropagation()">🗺</a>` : ''}
+            </div>
+          </div>
+        `;
+        el.addEventListener('click', () => openContentDetail(kind, item.id));
+        return el;
+      }
+
+      function mountContentMasonry(container, kind, list) {
+        container.innerHTML = '';
+        if (!list.length) return;
+        const colsCount = getColumnCount();
+        const cols = Array.from({ length: colsCount }, () => {
+          const div = document.createElement('div');
+          div.className = 'masonry-col';
+          return div;
+        });
+        const heights = new Array(colsCount).fill(0);
+        list.forEach((item) => {
+          let best = 0;
+          for (let i = 1; i < colsCount; i++) if (heights[i] < heights[best]) best = i;
+          cols[best].appendChild(createContentElement(kind, item));
+          heights[best] += 190 + (item.photo ? 120 : 0) + Math.min(80, (item.body || '').length * 0.06);
+        });
+        cols.forEach((col) => container.appendChild(col));
+      }
+
+      function renderContentTab(kind) {
+        const isMag = kind === 'mag';
+        const grid = $(isMag ? 'magGrid' : 'placeGrid');
+        const empty = $(isMag ? 'magEmpty' : 'placeEmpty');
+        const statusLine = $(isMag ? 'magStatusLine' : 'placeStatusLine');
+        const countText = $(isMag ? 'magCountText' : 'placeCountText');
+        if (!grid || !empty) return;
+        const src = contentList(kind);
+        const q = normFaDigits(cleanText(contentSearch[kind])).toLowerCase();
+        const list = src.filter((x) => {
+          if (!q) return true;
+          const hay = normFaDigits([x.title, x.category, x.summary, x.body, x.address, x.author, x.hours, x.code, x.slug]
+            .filter(Boolean).join(' ')).toLowerCase();
+          return hay.includes(q);
+        });
+        mountContentMasonry(grid, kind, list);
+        if (statusLine && countText) {
+          if (src.length) {
+            statusLine.classList.remove('hidden');
+            countText.textContent = `${toFaDigits(list.length)} ${contentLabel(kind)} نمایش داده شده (از ${toFaDigits(src.length)})`;
+          } else {
+            statusLine.classList.add('hidden');
+          }
+        }
+        if (!src.length) {
+          grid.classList.add('hidden');
+          empty.classList.remove('hidden');
+          empty.innerHTML = contentEmptyHtml(kind);
+        } else if (!list.length) {
+          grid.classList.add('hidden');
+          empty.classList.remove('hidden');
+          empty.innerHTML = '<div style="font-size:32px;line-height:1;">🔍</div><h2>چیزی با این جستجو پیدا نشد</h2><p>عبارت دیگری را امتحان کنید.</p>';
+        } else {
+          grid.classList.remove('hidden');
+          empty.classList.add('hidden');
+        }
+        const btn = $(isMag ? 'magOpenBtn' : 'placeOpenBtn');
+        if (btn) btn.title = `تب ${contentLabel(kind)} (${toFaDigits(src.length)})`;
+      }
+
+      function renderOpenContentTab() {
+        if (contentTab) renderContentTab(contentTab);
+      }
+
+      function setContentTab(kind, on) {
+        const magOn = on && kind === 'mag';
+        const placeOn = on && kind === 'place';
+        if ((magOn || placeOn) && $('custView').classList.contains('on')) setCustView(false);
+        $('magView').classList.toggle('on', magOn);
+        $('placeView').classList.toggle('on', placeOn);
+        contentTab = magOn ? 'mag' : (placeOn ? 'place' : '');
+        const anyOn = !!contentTab;
+        const main = document.querySelector('main.main');
+        if (main) main.classList.toggle('cust-mode', anyOn || $('custView').classList.contains('on'));
+        const fabCard = $('fabAddBtn');
+        if (fabCard) fabCard.classList.toggle('hidden', anyOn);
+        const fabCust = $('fabAddCustBtn');
+        if (fabCust && anyOn) fabCust.classList.add('hidden');
+        [['mag', $('magOpenBtn')], ['place', $('placeOpenBtn')]].forEach((pair) => {
+          const b = pair[1];
+          if (!b) return;
+          const active = contentTab === pair[0];
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        const si = $('searchInput');
+        const sf = si ? si.closest('.search-form') : null;
+        if (sf) sf.classList.toggle('hidden', anyOn);
+        if (contentTab) renderContentTab(contentTab);
+        if (typeof window.__syncDrawerToTab === 'function') window.__syncDrawerToTab();
+      }
+
+      function openContentDetail(kind, id) {
+        const item = contentList(kind).find((x) => x.id === id);
+        if (!item) return;
+        const isPlace = kind === 'place';
+        $('cmTitle').textContent = item.title || '—';
+        $('cmChip').textContent = item.category || contentLabel(kind);
+        const meta = [];
+        if (isPlace) {
+          if (item.address) meta.push('📍 ' + item.address);
+          if (item.hours) meta.push('🕒 ' + item.hours);
+          if (item.phone) meta.push('📞 ' + toFaDigits(item.phone));
+          if (item.date) meta.push('🗓 ' + toFaDigits(item.date));
+        } else {
+          if (item.author) meta.push('✍️ ' + item.author);
+          if (item.date) meta.push('🗓 ' + toFaDigits(item.date));
+          if (item.code) meta.push('#' + toFaDigits(item.code));
+        }
+        $('cmMeta').innerHTML = meta.map((m) => escHtml(m)).join(' · ');
+        const img = contentPhotoUrl(item.photo);
+        const hero = $('cmHero');
+        hero.innerHTML = img ? `<img src="${escHtml(img)}" alt="" onerror="this.parentNode.style.display='none'" />` : '';
+        hero.classList.toggle('hidden', !img);
+        const bodyText = cleanText(item.body) || cleanText(item.summary);
+        $('cmBody').innerHTML = bodyText ? contentRichText(bodyText) : '<p class="cm-meta">متنی برای این مورد ثبت نشده است.</p>';
+        const acts = [];
+        if (isPlace && item.mapUrl) acts.push(`<a class="btn btn-sm" href="${escHtml(item.mapUrl)}" target="_blank" rel="noopener">🗺 مسیر روی نقشه</a>`);
+        if (isPlace && item.phone) {
+          acts.push(`<a class="btn btn-sm" href="tel:${escHtml(item.phone)}">📞 تماس</a>`);
+          acts.push(`<a class="btn btn-sm" href="https://wa.me/${escHtml(item.phone.replace(/^0/, '98').replace(/[^0-9]/g, ''))}" target="_blank" rel="noopener">💬 واتساپ</a>`);
+        }
+        acts.push(`<button type="button" class="btn btn-primary btn-sm" id="cmStoryBtn">📸 ساخت استوری</button>`);
+        $('cmActions').innerHTML = acts.join('');
+        const storyBtn = $('cmStoryBtn');
+        if (storyBtn) storyBtn.onclick = () => openStoryForContent(kind, item.id);
+        $('contentModal').classList.add('open');
+      }
+
+      function closeContentDetail() {
+        const m = $('contentModal');
+        if (m) m.classList.remove('open');
+      }
+
+      // کارتِ موقتِ استوری از یک مقاله / مکان (استودیوی استوری بدون تغییر استفاده می‌شود)
+      function contentStoryCard(kind, item) {
+        const isPlace = kind === 'place';
+        return {
+          id: item.id,
+          contentKind: kind,
+          deal: 'فروش',
+          code: '',
+          type: '',
+          address: isPlace ? cleanText(item.address) : '',
+          area: '', rooms: '', floor: '',
+          parking: '', elevator: '', storage: '',
+          priceMain: '', priceSub: '', docs: '',
+          desc: contentExcerpt(item.summary || item.body || '', 240),
+          phone: isPlace ? cleanText(item.phone) : '',
+          date: cleanText(item.date),
+          owner: '',
+          status: 'فعال',
+          agent: prefs.storyAgentName || 'اطلس املاک',
+          agentPhone: (isPlace && item.phone) ? item.phone : (prefs.storyAgentPhone || ''),
+          photo: contentPhotoUrl(item.photo),
+          slug: cleanText(item.slug),
+          labels: [],
+          note: '',
+          storyTitle: cleanText(item.title),
+          storyKicker: contentLabel(kind),
+          storyBadge: cleanText(item.category)
+        };
+      }
+
+      function openStoryForContent(kind, id) {
+        const item = contentList(kind).find((x) => x.id === id);
+        if (!item) return;
+        closeContentDetail();
+        openStoryModal(contentStoryCard(kind, item));
+      }
+
+      function wireContentTabs() {
+        const magBtn = $('magOpenBtn');
+        if (magBtn) magBtn.addEventListener('click', () => setContentTab('mag', contentTab !== 'mag'));
+        const placeBtn = $('placeOpenBtn');
+        if (placeBtn) placeBtn.addEventListener('click', () => setContentTab('place', contentTab !== 'place'));
+        const magBack = $('magBackBtn');
+        if (magBack) magBack.addEventListener('click', () => setContentTab('', false));
+        const placeBack = $('placeBackBtn');
+        if (placeBack) placeBack.addEventListener('click', () => setContentTab('', false));
+        const magS = $('magSearchInput');
+        if (magS) magS.addEventListener('input', () => { contentSearch.mag = magS.value; renderContentTab('mag'); });
+        const placeS = $('placeSearchInput');
+        if (placeS) placeS.addEventListener('input', () => { contentSearch.place = placeS.value; renderContentTab('place'); });
+        const cmClose = $('cmCloseBtn');
+        if (cmClose) cmClose.addEventListener('click', closeContentDetail);
+        const cm = $('contentModal');
+        if (cm) cm.addEventListener('click', (e) => { if (e.target === cm) closeContentDetail(); });
+      }
+
       // Rows from a «کاربران» / «مشتریان» sheet tab become customer records.
       // Normalises a header so «نام و نام خانوادگی»، «نام مشتري» و «نام  مشتری»
       // all collapse to one comparable key (ZWNJ, ي/ك variants, spacing).
@@ -6212,14 +6835,24 @@
       function extractFromSheetPayload(data) {
         const cards = [];
         const customers = [];
-        sheetDiag = { tabs: [], userHeaders: [], sampleMapped: null, at: new Date().toISOString() };
+        const articlesOut = [];
+        const placesOut = [];
+        sheetDiag = {
+          tabs: [], userHeaders: [], sampleMapped: null,
+          magHeaders: [], placeHeaders: [], magRows: 0, placeRows: 0,
+          at: new Date().toISOString()
+        };
         if (data && data.tabs && typeof data.tabs === 'object') {
           Object.keys(data.tabs).forEach((tabName) => {
             const tabVal = data.tabs[tabName];
             const isUserTab = /کاربر|مشتری|user|customer/i.test(tabName);
-            const forcedDeal = !isUserTab && (tabName === 'رهن و اجاره' || tabName.includes('رهن'))
+            const contentKind = isUserTab ? '' : contentKindOfTab(tabName);
+            const isMagTab = contentKind === 'mag';
+            const isPlaceTab = contentKind === 'place';
+            const isCardTab = !isUserTab && !contentKind;
+            const forcedDeal = isCardTab && (tabName === 'رهن و اجاره' || tabName.includes('رهن'))
               ? 'رهن و اجاره'
-              : (!isUserTab && (tabName === 'فروش' || tabName.includes('فروش')) ? 'فروش' : '');
+              : (isCardTab && (tabName === 'فروش' || tabName.includes('فروش')) ? 'فروش' : '');
 
             let rowObjects = [];
             if (Array.isArray(tabVal)) {
@@ -6236,9 +6869,21 @@
             }
 
             if (sheetDiag) {
-              sheetDiag.tabs.push({ name: tabName, rows: rowObjects.length, isUserTab });
+              sheetDiag.tabs.push({ name: tabName, rows: rowObjects.length, isUserTab, contentKind });
               if (isUserTab && rowObjects.length && !sheetDiag.userHeaders.length) {
                 sheetDiag.userHeaders = Object.keys(rowObjects[0] || {}).map(cleanText).filter(Boolean);
+              }
+              if (isMagTab) {
+                sheetDiag.magRows += rowObjects.length;
+                if (rowObjects.length && !sheetDiag.magHeaders.length) {
+                  sheetDiag.magHeaders = Object.keys(rowObjects[0] || {}).map(cleanText).filter(Boolean);
+                }
+              }
+              if (isPlaceTab) {
+                sheetDiag.placeRows += rowObjects.length;
+                if (rowObjects.length && !sheetDiag.placeHeaders.length) {
+                  sheetDiag.placeHeaders = Object.keys(rowObjects[0] || {}).map(cleanText).filter(Boolean);
+                }
               }
             }
 
@@ -6255,6 +6900,12 @@
                     };
                   }
                 }
+              } else if (isMagTab) {
+                const art = mapRowToArticle(obj);
+                if (art) articlesOut.push(art);
+              } else if (isPlaceTab) {
+                const plc = mapRowToPlace(obj);
+                if (plc) placesOut.push(plc);
               } else {
                 const card = mapRowToCard(obj, forcedDeal, idx + 2);
                 if (card) cards.push(card);
@@ -6268,7 +6919,7 @@
             if (card) cards.push(card);
           });
         }
-        return { cards, customers };
+        return { cards, customers, articles: articlesOut, places: placesOut };
       }
 
       // Links a sheet customer to a real file by the «کد فایل» column when possible.
@@ -6586,10 +7237,12 @@
           const split = extractFromSheetPayload(data);
           const incoming = split.cards;
           const inCust = linkSheetCustomers(split.customers || []);
+          const inMag = split.articles || [];
+          const inPlace = split.places || [];
 
-          if (!incoming.length && !inCust.length) {
+          if (!incoming.length && !inCust.length && !inMag.length && !inPlace.length) {
             prefs.lastSheetSyncAt = new Date().toISOString();
-            prefs.lastSheetSyncText = '⚠️ شیت خوانده شد اما ردیف معتبری در تب‌های فروش / رهن و اجاره / کاربران پیدا نشد.';
+            prefs.lastSheetSyncText = '⚠️ شیت خوانده شد اما ردیف معتبری در تب‌های فروش / رهن و اجاره / کاربران / مقالات / محله‌گردی پیدا نشد.';
             sheetSyncState = 'ok';
             sheetSyncMsg = prefs.lastSheetSyncText;
             saveSheetConfig(true);
@@ -6599,15 +7252,22 @@
 
           const res = incoming.length ? mergeSheetCardsReadOnly(incoming) : { added: 0, updated: 0 };
           const resC = inCust.length ? mergeCustomersFromSheet(inCust) : { added: 0, updated: 0 };
+          const resM = inMag.length ? mergeContentList(articles, inMag) : { added: 0, updated: 0 };
+          const resP = inPlace.length ? mergeContentList(places, inPlace) : { added: 0, updated: 0 };
           prefs.lastSheetSyncAt = new Date().toISOString();
           const tFa = formatSyncTimeFa(prefs.lastSheetSyncAt);
           const cardChanged = res.added > 0 || res.updated > 0;
           const custChanged = resC.added > 0 || resC.updated > 0;
-          if (cardChanged || custChanged) {
+          const magChanged = resM.added > 0 || resM.updated > 0;
+          const placeChanged = resP.added > 0 || resP.updated > 0;
+          const totalBits = `مجموع ${toFaDigits(cards.length)} فایل، ${toFaDigits(customers.length)} مشتری، ${toFaDigits(articles.length)} مقاله، ${toFaDigits(places.length)} محله‌گردی`;
+          if (cardChanged || custChanged || magChanged || placeChanged) {
             const bits = [];
             if (cardChanged) bits.push(`${toFaDigits(res.added)} فایل جدید، ${toFaDigits(res.updated)} آپدیت`);
             if (custChanged) bits.push(`${toFaDigits(resC.added)} مشتری جدید، ${toFaDigits(resC.updated)} آپدیت مشتری`);
-            prefs.lastSheetSyncText = `✅ ساعت ${tFa}: ${bits.join(' · ')} (مجموع ${toFaDigits(cards.length)} فایل، ${toFaDigits(customers.length)} مشتری).`;
+            if (magChanged) bits.push(`${toFaDigits(resM.added)} مقاله جدید، ${toFaDigits(resM.updated)} آپدیت مقاله`);
+            if (placeChanged) bits.push(`${toFaDigits(resP.added)} محله‌گردی جدید، ${toFaDigits(resP.updated)} آپدیت محله‌گردی`);
+            prefs.lastSheetSyncText = `✅ ساعت ${tFa}: ${bits.join(' · ')} (${totalBits}).`;
             sheetSyncState = 'ok';
             sheetSyncMsg = prefs.lastSheetSyncText;
             prefs.sheetUpdatedAt = Date.now();
@@ -6615,15 +7275,16 @@
             saveSheetConfig(false);
             renderAll();
             if ($('custView').classList.contains('on')) renderCustomers();
+            renderOpenContentTab();
             renderSheetDiag();
             updateImportButtonsVisibility();
             showToast(`☁️ از شیت: ${bits.join(' · ')}`);
           } else {
-            prefs.lastSheetSyncText = `✅ ساعت ${tFa}: اطلاعات با شیت کاملاً به‌روز است (${toFaDigits(cards.length)} فایل، ${toFaDigits(customers.length)} مشتری).`;
+            prefs.lastSheetSyncText = `✅ ساعت ${tFa}: اطلاعات با شیت کاملاً به‌روز است (${totalBits}).`;
             sheetSyncState = 'ok';
             sheetSyncMsg = prefs.lastSheetSyncText;
             saveSheetConfig(true);
-            if (!silent) showToast('همه فایل‌ها از قبل با شیت به‌روز هستند ✓');
+            if (!silent) showToast('همه چیز از قبل با شیت به‌روز است ✓');
           }
         } catch (err) {
           sheetSyncState = 'err';
@@ -8632,14 +9293,22 @@
         $('stPreviewWrap').classList.remove('zoomed');
 
         const isRent = card.deal === 'رهن و اجاره';
+        const isContentStory = !!card.contentKind;
+        storyContentMode = isContentStory;
         const firstLabel = Array.isArray(card.labels) && card.labels.length ? card.labels[0] : '';
         $('stHeaderSub').value = typeof prefs.storyHeaderSub === 'string' ? prefs.storyHeaderSub : 'فایل منتخب مشاوران';
-        $('stDealLabel').value = isRent ? 'رهن و اجاره' : 'فروش ویژه';
-        $('stBadge').value = firstLabel;
-        $('stTitle').value = buildDefaultStoryTitle(card);
-        $('stAddress').value = shortenAddressForStory(card.address);
+        $('stDealLabel').value = isContentStory
+          ? (card.storyKicker || 'مجله')
+          : (isRent ? 'رهن و اجاره' : 'فروش ویژه');
+        $('stBadge').value = isContentStory ? (card.storyBadge || '') : firstLabel;
+        $('stTitle').value = isContentStory ? (card.storyTitle || '') : buildDefaultStoryTitle(card);
+        $('stAddress').value = isContentStory ? cleanText(card.address) : shortenAddressForStory(card.address);
 
-        if (isRent) {
+        if (isContentStory) {
+          // مجله/محله‌گردی قیمت ندارد؛ جعبه‌اش هم روی بوم پنهان می‌شود
+          $('stPriceMain').value = '';
+          $('stPriceSub').value = '';
+        } else if (isRent) {
           const hasRent = card.priceSub && card.priceSub !== '0' && card.priceSub !== '0 میلیون';
           $('stPriceMain').value = hasRent ? `رهن ${toFaDigits(card.priceMain || 'توافقی')}` : `رهن کامل ${toFaDigits(card.priceMain || 'توافقی')}`;
           $('stPriceSub').value = hasRent ? `اجاره ماهیانه: ${toFaDigits(card.priceSub)}` : 'بدون اجاره ماهیانه';
@@ -8659,8 +9328,8 @@
         $('stInsta').value = prefs.storyInsta || '';
         $('stSite').value = prefs.storySite || '';
         $('stYoutube').value = prefs.storyYoutube || '';
-        $('stShowCode').checked = !!card.code;
-        $('stShowSpecs').checked = true;
+        $('stShowCode').checked = !!card.code && !isContentStory;
+        $('stShowSpecs').checked = !isContentStory;
         // 8 editable spec slots: re-seed per card so each file starts from its own data
         seedStorySpecs(card, true);
         renderSpecChips();
@@ -8701,6 +9370,7 @@
         clearStoryAudio();
         lastStoryVideo = null;
         storyCard = null;
+        storyContentMode = false;
       }
 
       const STORY_SPEC_SLOTS = 8;
@@ -11513,7 +12183,11 @@
       }
       function elOvr(name) { return (storyElOv && storyElOv[name]) || null; }
       function elFull(name) { const o = elOvr(name); return !!(o && o.full); }
-      function elHidden(name) { const o = elOvr(name); return !!(o && o.hidden); }
+      function elHidden(name) {
+        if (storyContentMode && ST_CONTENT_HIDDEN_ELS.indexOf(name) >= 0) return true;
+        const o = elOvr(name);
+        return !!(o && o.hidden);
+      }
       function elAlign(name, def) { const o = elOvr(name); return (o && o.align) ? o.align : (def || 'center'); }
       function elFs(name) {
         const o = elOvr(name);
@@ -11789,8 +12463,7 @@
           else stElUndo.push(false);
           return;
         }
-        const ov = elOvr(name);
-        if (ov && ov.hidden) { ctx.save(); stElClipAway(ctx); stElUndo.push(true); return; }
+        if (elHidden(name)) { ctx.save(); stElClipAway(ctx); stElUndo.push(true); return; }
         if (name === 'photo' && full) { ctx.save(); stElClipAway(ctx); stElUndo.push(true); return; }
         // المان‌های تزئینیِ لایهٔ پس‌زمینه در حالتِ «عکس تمام‌صفحه» پنهان می‌مانند
         if (full && ST_EL_DECO_BG[name]) { ctx.save(); stElClipAway(ctx); stElUndo.push(true); return; }
@@ -12324,6 +12997,8 @@
         }
         const seen = new Set();
         stElZSorted(storyElOrder).forEach((name, idx) => {
+          // استوریِ مجله/محله‌گردی: دستگیرهٔ «قیمت» و «مشخصات» هم نمایش داده نمی‌شود
+          if (storyContentMode && ST_CONTENT_HIDDEN_ELS.indexOf(name) >= 0) return;
           const r = storyElRects[name];
           if (!r) return;
           const meta = STORY_EL_META[name] || { label: name };
@@ -14301,6 +14976,7 @@
         bindStoryElementUI();
         bindStoryElShortcuts();
         wireCustomers();
+        wireContentTabs();
         renderAll();
         if (custIsCustomerView()) renderCustomers();
         scrubSearchAutofill();
