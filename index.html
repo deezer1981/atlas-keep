@@ -1290,6 +1290,8 @@
       display: none;
     }
     .st-head-btn:hover { border-color: var(--accent); color: var(--accent); }
+    /* ریستِ استوری در موبایل هم دیده شود */
+    #stResetAllBtn { display: inline-flex; align-items: center; gap: 4px; }
     body.st-splitting { cursor: col-resize; user-select: none; }
     body.st-splitting * { cursor: col-resize !important; }
 
@@ -2402,6 +2404,7 @@
       <div class="modal-head">
         <span class="modal-title">استودیو ساخت استوری (بدون اطلاعات مالک)</span>
         <div style="display:flex;align-items:center;gap:6px;">
+          <button type="button" id="stResetAllBtn" class="st-head-btn" title="همهٔ جابه‌جایی‌ها، اندازه‌ها، فونت‌ها و کادرها پاک شود و متن‌ها از خودِ فایل بازسازی شوند">♻ ریست استوری</button>
           <button type="button" id="stPanelToggleBtn" class="st-head-btn" title="پنهان/نمایان کردنِ ستونِ منو (در دسکتاپ)">پنهان کردن منو</button>
           <button id="stCloseBtn" class="icon-btn" title="بستن">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>
@@ -14075,6 +14078,50 @@
         }
       }
 
+      // متن‌های استوری را از خودِ فایلِ همین لحظه از نو پر می‌کند
+      function stFillStoryTextsFromCard(card) {
+        if (!card) return;
+        const isRent = card.deal === 'رهن و اجاره';
+        const isContent = !!card.contentKind;
+        const firstLabel = Array.isArray(card.labels) && card.labels.length ? card.labels[0] : '';
+        $('stHeaderSub').value = typeof prefs.storyHeaderSub === 'string' ? prefs.storyHeaderSub : 'فایل منتخب مشاوران';
+        $('stDealLabel').value = isContent ? (card.storyKicker || 'مجله') : (isRent ? 'رهن و اجاره' : 'فروش ویژه');
+        $('stBadge').value = isContent ? (card.storyBadge || '') : firstLabel;
+        $('stTitle').value = isContent ? (card.storyTitle || '') : buildDefaultStoryTitle(card);
+        $('stAddress').value = isContent ? cleanText(card.address) : shortenAddressForStory(card.address);
+        if (isContent) {
+          $('stPriceMain').value = '';
+          $('stPriceSub').value = '';
+        } else if (isRent) {
+          const hasRent = card.priceSub && card.priceSub !== '0' && card.priceSub !== '0 میلیون';
+          $('stPriceMain').value = hasRent ? `رهن ${toFaDigits(card.priceMain || 'توافقی')}` : `رهن کامل ${toFaDigits(card.priceMain || 'توافقی')}`;
+          $('stPriceSub').value = hasRent ? `اجاره ماهیانه: ${toFaDigits(card.priceSub)}` : 'بدون اجاره ماهیانه';
+        } else {
+          let pm = toFaDigits(card.priceMain || 'توافقی');
+          if (pm !== 'توافقی' && !pm.includes('تومان') && !pm.includes('متری')) pm += ' تومان';
+          $('stPriceMain').value = pm;
+          $('stPriceSub').value = card.priceSub ? `متری ${toFaDigits(card.priceSub)} تومان` : '';
+        }
+        $('stBuildYear').value = '';
+        $('stHighlights').value = '';
+        $('stDesc').value = sanitizeStoryUserText(card.desc);
+      }
+
+      // ریستِ کامل: چیدمان + اندازه‌ها + فونت‌ها + کادرها + متن‌ها
+      function resetStoryEverything() {
+        const lay = getStoryLayout();
+        prefs.storyElements = prefs.storyElements || {};
+        storyElGlobalPush();
+        delete prefs.storyElements[lay];
+        storySelElName = null;
+        closeStoryElPop();
+        stFillStoryTextsFromCard(storyCard);
+        saveAllData();
+        renderStoryCanvas();
+        syncStoryOverlay();
+        showToast('استوری به حالت اولیهٔ قالب برگشت؛ متن‌ها از خودِ فایل بازسازی شد');
+      }
+
       function resetStoryElementLayout() {
         const lay = getStoryLayout();
         prefs.storyElements = prefs.storyElements || {};
@@ -14225,18 +14272,14 @@
           const nat = storyElNat[d.name] || r;
           let x = d.ox, y = d.oy, w = d.ow, h = d.oh;
           if (d.isRz) {
-            const dir = d.rzDir || 'sw';
-            if (dir.indexOf('w') !== -1) {
-              const nw = Math.round(stClamp(d.ow - dx, 50, ST_EL_W - 30));
-              w = nw;
-              x = Math.round(d.ox + (d.ow - nw));
-            }
-            if (dir.indexOf('e') !== -1) {
-              w = Math.round(stClamp(d.ow + dx, 50, ST_EL_W - 30));
-            }
-            if (dir.indexOf('s') !== -1) {
-              h = Math.round(stClamp(d.oh + dy, 26, ST_EL_H - 30));
-            }
+            // یک‌نسبت: متن کشیده/دفرمه نمی‌شود (هم‌ارزِ بزرگ‌کردنِ فونت)
+            const baseW = Math.max(30, d.ow), baseH = Math.max(20, d.oh);
+            let s = Math.max((baseW + dx) / baseW, (baseH + dy) / baseH);
+            s = stClamp(s, 0.25, 3.2);
+            w = Math.round(baseW * s);
+            h = Math.round(baseH * s);
+            x = Math.round(d.ox + (baseW - w) / 2);
+            y = Math.round(d.oy + (baseH - h) / 2);
           } else {
             x = Math.round(stClamp(d.ox + dx, -d.ow + 40, ST_EL_W - 40));
             y = Math.round(stClamp(d.oy + dy, -d.oh + 40, ST_EL_H - 40));
@@ -14283,6 +14326,8 @@
         }
         const fullBtn = $('stElFullPhotoBtn');
         if (fullBtn) fullBtn.addEventListener('click', makeStoryPhotoFullscreen);
+        const resetAllBtn = $('stResetAllBtn');
+        if (resetAllBtn) resetAllBtn.addEventListener('click', resetStoryEverything);
         const resetBtn = $('stElResetLayoutBtn');
         if (resetBtn) resetBtn.addEventListener('click', resetStoryElementLayout);
         const undoAllBtn = $('stElUndoAllBtn');
@@ -14601,6 +14646,7 @@
               '<button type="button" id="stFsModeBtn">پر کردن صفحه</button>' +
               '<button type="button" id="stFsGuidesBtn">راهنما</button>' +
               '<button type="button" id="stFsPanelBtn">قالب و تنظیمات</button>' +
+              '<button type="button" id="stFsResetBtn">♻ ریست استوری</button>' +
             '</div>' +
           '</div>';
         document.body.appendChild(layer);
@@ -14609,6 +14655,11 @@
       }
 
       function bindStoryFsLayer(layer) {
+        const fsResetBtn = $('stFsResetBtn');
+        if (fsResetBtn) fsResetBtn.addEventListener('click', (e) => {
+          e.stopPropagation(); e.preventDefault();
+          resetStoryEverything();
+        });
         const exitBtn = $('stFsExit');
         if (exitBtn) exitBtn.addEventListener('click', (e) => {
           e.stopPropagation(); e.preventDefault();
