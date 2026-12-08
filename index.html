@@ -13243,8 +13243,45 @@
             }
           };
         };
+        // فاصلهٔ خطوط برای المان‌های چندخطی (تیتر، آدرس، …) — «توضیحات» مسیرِ خودش را دارد
+        let lhState = { name: null, lastY: 0, drift: 0 };
+        const withLineSpacing = function (op, key) {
+          return function (text, x, y) {
+            if (isSkipped()) return undefined;
+            const fn = target[op];
+            if (typeof fn !== 'function') return undefined;
+            const args = Array.prototype.slice.call(arguments);
+            try {
+              const nm = stElCurName ? stElCurName() : '';
+              const meta = nm ? STORY_EL_META[nm] : null;
+              const sc = meta && meta.scale;
+              const lh = (sc && sc !== 'desc') ? stLhOf(sc) : 1;
+              if (lhState.name !== nm) lhState = { name: nm, lastY: 0, drift: 0 };
+              if (Number.isFinite(y)) {
+                if (lh !== 1) {
+                  if (lhState.lastY && y > lhState.lastY + 0.5) lhState.drift += (y - lhState.lastY) * (lh - 1);
+                  else if (y <= lhState.lastY) lhState.drift = 0;
+                  lhState.lastY = y;
+                  args[2] = y + lhState.drift;
+                } else {
+                  lhState.lastY = y; lhState.drift = 0;
+                }
+              }
+            } catch (e) { /* بی‌اثر */ }
+            const ov = stElCurOv();
+            const c = ov && ov[key];
+            if (!c) return fn.apply(target, args);
+            const old = target.fillStyle;
+            try {
+              target.fillStyle = c;
+              return fn.apply(target, args);
+            } finally {
+              target.fillStyle = old;
+            }
+          };
+        };
         const H = {
-          fillText: withColor('fillText', 'color'),
+          fillText: withLineSpacing('fillText', 'color'),
           strokeText: withColor('strokeText', 'color'),
           fill: withColor('fill', 'bg'),
           fillRect: withColor('fillRect', 'bg'),
