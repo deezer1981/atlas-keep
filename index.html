@@ -12736,10 +12736,22 @@
         const ov = elOvr(name);
         const N = { x: Math.round(nat.x), y: Math.round(nat.y), w: Math.round(nat.w), h: Math.round(nat.h) };
         if (!ov) return { x: N.x, y: N.y, w: N.w, h: N.h, nat: N };
-        const x = Number.isFinite(ov.x) ? Math.round(ov.x) : N.x;
-        const y = Number.isFinite(ov.y) ? Math.round(ov.y) : N.y;
-        const w = (Number.isFinite(ov.w) && ov.w > 20) ? Math.round(ov.w) : N.w;
-        const h = (Number.isFinite(ov.h) && ov.h > 20) ? Math.round(ov.h) : N.h;
+        const fsv = Number(ov.fs);
+        let k = (Number.isFinite(fsv) && fsv > 0.2) ? fsv : 1;
+        // سقفِ بزرگ‌نمایی = اندازه‌ای که متن/کادر داخلِ بوم جا شود (تا از کادر و بوم بیرون نزند)
+        const kW = N.w > 8 ? (ST_EL_W - 16) / N.w : 99;
+        const kH = N.h > 8 ? (ST_EL_H - 16) / N.h : 99;
+        const kMax = Math.max(0.4, Math.min(kW, kH));
+        if (k > kMax) k = kMax;
+        const baseW = (Number.isFinite(ov.w) && ov.w > 20) ? ov.w : N.w;
+        const baseH = (Number.isFinite(ov.h) && ov.h > 20) ? ov.h : N.h;
+        const w = Math.round(baseW * k);
+        const h = Math.round(baseH * k);
+        let x = Number.isFinite(ov.x) ? Math.round(ov.x) : Math.round(N.x + (N.w - w) / 2);
+        let y = Number.isFinite(ov.y) ? Math.round(ov.y) : Math.round(N.y + (N.h - h) / 2);
+        // داخلِ بوم بماند
+        x = Math.round(Math.min(Math.max(0, x), Math.max(0, ST_EL_W - w)));
+        y = Math.round(Math.min(Math.max(0, y), Math.max(0, ST_EL_H - h)));
         return { x, y, w, h, nat: N };
       }
       function stElFullBleed() {
@@ -13042,13 +13054,11 @@
         const meta = STORY_EL_META[name];
         if (!meta || meta.deco) return stBoxXf;
         const ov = elOvr(name) || {};
-        const fs = Number(ov.fs);
-        const k = (Number.isFinite(fs) && fs > 0.2) ? fs : 1;
         const bo = elBoxOf(name) || {};
         const sw = Number(bo.sw), sh = Number(bo.sh);
         const swM = Number.isFinite(sw) && sw > 0.05, shM = Number.isFinite(sh) && sh > 0.05;
-        const kx = swM ? sw : k;
-        const ky = shM ? sh : k;
+        const kx = swM ? sw : 1;
+        const ky = shM ? sh : 1;
         const dx = Number(bo.dx) || 0, dy = Number(bo.dy) || 0;
         if (Math.abs(kx - 1) < 0.001 && Math.abs(ky - 1) < 0.001 && !dx && !dy) return null;
         return { kx: kx, ky: ky, dx: dx, dy: dy };
@@ -13059,13 +13069,11 @@
         const meta = STORY_EL_META[name];
         if (!nat || !meta || meta.deco) return null;
         const ov = elOvr(name) || {};
-        const fs = Number(ov.fs);
-        const k = (Number.isFinite(fs) && fs > 0.2) ? fs : 1;
         const bo = elBoxOf(name) || {};
         const sw = Number(bo.sw), sh = Number(bo.sh);
         const swM = Number.isFinite(sw) && sw > 0.05, shM = Number.isFinite(sh) && sh > 0.05;
-        const kx = swM ? sw : k;
-        const ky = shM ? sh : k;
+        const kx = swM ? sw : 1;
+        const ky = shM ? sh : 1;
         const dx = Number(bo.dx) || 0, dy = Number(bo.dy) || 0;
         // مستطیلِ طبیعیِ کادر باید از دلِ تبدیلِ خودِ متن هم بگذرد (متن که جابه‌جا شود، کادر همراهش)
         const natEl = storyElNat[name] || nat;
@@ -13085,9 +13093,8 @@
         const ov = elOvr(name);
         const fid = ov && ov.font;
         const fs = ov && Number(ov.fs);
-        const hasFs = Number.isFinite(fs) && fs > 0.2 && Math.abs(fs - 1) > 0.001;
         const fmeta = fid ? (STORY_FONTS[fid] || null) : null;
-        if (!hasFs && !fmeta) return null;
+        if (!fmeta) return null;
         let proto = null, pd = null;
         try {
           proto = Object.getPrototypeOf(ctx);
@@ -13102,7 +13109,7 @@
             set: function (v) {
               let s = String(v);
               if (fmeta) s = s.replace(/'[^']*'/, "'" + fmeta.family + "'");
-              if (hasFs) s = s.replace(/(\d+(?:\.\d+)?)px/, (m, n) => Math.max(8, parseFloat(n) * fs).toFixed(2) + 'px');
+              /* اندازهٔ فونت اینجا ضرب نمی‌شود: بزرگ‌نمایی از راهِ مقیاسِ خودِ المان است */
               cur = s;
               pd.set.call(this, s);
             }
@@ -13620,7 +13627,7 @@
           node.style.top = (dr.y / ST_EL_H * 100) + '%';
           node.style.width = (dr.w / ST_EL_W * 100) + '%';
           node.style.height = (dr.h / ST_EL_H * 100) + '%';
-          node.style.zIndex = meta.deco ? String(100 + idx) : String(idx + 1);
+          node.style.zIndex = meta.deco ? String(100 + idx) : (name === 'photo' ? '1' : String(idx + 2));
           node.classList.toggle('deco', !!meta.deco);
           node.classList.toggle('sel', name === storySelElName);
           node.classList.toggle('hid', elHidden(name));
@@ -14234,7 +14241,12 @@
             x = Math.round(stClamp(d.ox + dx, -d.ow + 40, ST_EL_W - 40));
             y = Math.round(stClamp(d.oy + dy, -d.oh + 40, ST_EL_H - 40));
           }
-          elOverrideWrite(d.name, { x: x, y: y, w: w, h: h });
+          if (d.isRz) {
+            const fsk = elFs(d.name) || 1;
+            elOverrideWrite(d.name, { x: x, y: y, w: Math.round(w / fsk), h: Math.round(h / fsk) });
+          } else {
+            elOverrideWrite(d.name, { x: x, y: y });
+          }
           if (!storyElRaf) {
             storyElRaf = requestAnimationFrame(() => {
               storyElRaf = 0;
