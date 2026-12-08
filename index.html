@@ -1350,7 +1350,15 @@
     }
     .st-el.st-box {
       border: 2px dashed #38bdf8 !important; background: rgba(56,189,248,0.10);
-      border-radius: 6px;
+      border-radius: 6px; pointer-events: none;
+    }
+    .st-el.st-box .st-el-tag { pointer-events: auto; cursor: grab; }
+    .st-el.st-box .st-el-rz, .st-el.st-box .st-el-eg { pointer-events: auto; }
+    /* دستگیره‌های کادر داخلِ خودِ کادر و دور از دستگیره‌های متن */
+    .st-el.st-box .st-el-rz { left: auto; right: 4px; bottom: 4px; }
+    .st-el.st-box .st-el-eg[data-rzdir="s"] { left: 22%; margin-left: 0; bottom: 5px; }
+    .st-el.st-box .st-el-eg[data-rzdir="w"] {
+      top: 45%; left: 5px; right: auto; width: 14px; height: 34px; margin-top: -17px; cursor: ew-resize;
     }
     .st-el.st-box .st-el-tag { background: #38bdf8; color: #06283d; }
     .st-el.st-box .st-el-rz { background: #38bdf8; }
@@ -1365,6 +1373,23 @@
       position: absolute; left: -8px; bottom: -8px; width: 18px; height: 18px;
       background: var(--accent); border: 2px solid #fff; border-radius: 50%;
       cursor: nwse-resize; touch-action: none;
+    }
+    /* دستگیرهٔ لبه: پایین = فقط ارتفاع، کنار = فقط عرض */
+    .st-el-eg {
+      position: absolute; display: none; touch-action: none; z-index: 3;
+      background: #fff; border: 2px solid var(--accent); border-radius: 5px;
+    }
+    .st-el.sel .st-el-eg, .st-el.st-box .st-el-eg { display: block; }
+    .st-el-eg[data-rzdir="s"] {
+      left: 50%; bottom: 3px; width: 34px; height: 14px; margin-left: -17px; cursor: ns-resize;
+    }
+    .st-el-eg[data-rzdir="e"] {
+      top: 50%; right: 3px; left: auto; width: 14px; height: 34px; margin-top: -17px; cursor: ew-resize;
+    }
+    .st-el.st-box .st-el-eg { background: #38bdf8; border-color: #06283d; }
+    @media (max-width: 899px) {
+      .st-el-eg[data-rzdir="s"] { width: 46px; height: 18px; margin-left: -23px; bottom: -10px; }
+      .st-el-eg[data-rzdir="e"] { width: 18px; height: 46px; margin-top: -23px; right: 2px; }
     }
     /* ---- پاپ‌آپ ویرایش المان (فشرده) ---- */
     .st-elpop {
@@ -13018,8 +13043,9 @@
         const k = (Number.isFinite(fs) && fs > 0.2) ? fs : 1;
         const bo = elBoxOf(name) || {};
         const sw = Number(bo.sw), sh = Number(bo.sh);
-        const kx = k * (Number.isFinite(sw) && sw > 0.05 ? sw : 1);
-        const ky = k * (Number.isFinite(sh) && sh > 0.05 ? sh : 1);
+        const swM = Number.isFinite(sw) && sw > 0.05, shM = Number.isFinite(sh) && sh > 0.05;
+        const kx = swM ? sw : k;
+        const ky = shM ? sh : k;
         const dx = Number(bo.dx) || 0, dy = Number(bo.dy) || 0;
         if (Math.abs(kx - 1) < 0.001 && Math.abs(ky - 1) < 0.001 && !dx && !dy) return null;
         return { kx: kx, ky: ky, dx: dx, dy: dy };
@@ -13034,8 +13060,9 @@
         const k = (Number.isFinite(fs) && fs > 0.2) ? fs : 1;
         const bo = elBoxOf(name) || {};
         const sw = Number(bo.sw), sh = Number(bo.sh);
-        const kx = k * (Number.isFinite(sw) && sw > 0.05 ? sw : 1);
-        const ky = k * (Number.isFinite(sh) && sh > 0.05 ? sh : 1);
+        const swM = Number.isFinite(sw) && sw > 0.05, shM = Number.isFinite(sh) && sh > 0.05;
+        const kx = swM ? sw : k;
+        const ky = shM ? sh : k;
         const dx = Number(bo.dx) || 0, dy = Number(bo.dy) || 0;
         const cx = nat.x + nat.w / 2, cy = nat.y + nat.h / 2;
         const w = Math.min(nat.w * kx, ST_EL_W - 16), h = Math.min(nat.h * ky, ST_EL_H - 16);
@@ -13570,8 +13597,11 @@
             const rz = document.createElement('span');
             rz.className = 'st-el-rz';
             rz.dataset.rz = '1';
+            rz.dataset.rzdir = 'sw';
             node.appendChild(tag);
             node.appendChild(rz);
+            node.appendChild(stMakeGrip('s'));
+            node.appendChild(stMakeGrip('e'));
             ov.appendChild(node);
             storyElNodes[name] = node;
           }
@@ -13595,6 +13625,15 @@
         });
         stElSyncSafeArea();
         syncStoryDecoRow();
+      }
+
+      // دستگیرهٔ لبه (پایین = ارتفاع، کنار = عرض)
+      function stMakeGrip(dir) {
+        const g = document.createElement('span');
+        g.className = 'st-el-eg';
+        g.dataset.rz = '1';
+        g.dataset.rzdir = dir;
+        return g;
       }
 
       // دستگیرهٔ «▭ کادر» فقط برای المانِ انتخاب‌شده
@@ -13621,8 +13660,11 @@
           const rz = document.createElement('span');
           rz.className = 'st-el-rz';
           rz.dataset.rz = '1';
+          rz.dataset.rzdir = 'se';
           node.appendChild(tag);
           node.appendChild(rz);
+          node.appendChild(stMakeGrip('s'));
+          node.appendChild(stMakeGrip('w'));
           ovEl.appendChild(node);
           storyElBoxNodes[name] = node;
         }
@@ -14068,9 +14110,14 @@
               const cur = elBoxOf(bname) || {};
               storyElHistPush(bname);
               selectStoryElement(bname);
+              const rzHitB = e.target.closest('[data-rz]');
+              const hb = boxHandle.getBoundingClientRect();
               storyElDrag = {
                 box: true, name: bname,
-                isRz: !!e.target.closest('[data-rz]'),
+                isRz: !!rzHitB,
+                rzDir: rzHitB ? (rzHitB.dataset.rzdir || 'sw') : '',
+                baseW: Math.round(hb.width / orect.width * ST_EL_W),
+                baseH: Math.round(hb.height / orect.height * ST_EL_H),
                 startX: e.clientX, startY: e.clientY,
                 rect: orect, nat: nat,
                 dx0: Number(cur.dx) || 0, dy0: Number(cur.dy) || 0,
@@ -14098,9 +14145,11 @@
           selectStoryElement(name);
           const rect = ov.getBoundingClientRect();
           if (!rect.width || !rect.height) return;
+          const rzHitE = e.target.closest('[data-rz]');
           storyElDrag = {
             name: name,
-            isRz: !!e.target.closest('[data-rz]'),
+            isRz: !!rzHitE,
+            rzDir: rzHitE ? (rzHitE.dataset.rzdir || 'sw') : '',
             startX: e.clientX, startY: e.clientY,
             ox: r.x, oy: r.y, ow: r.w, oh: r.h,
             rect: rect, moved: false,
@@ -14123,8 +14172,21 @@
             const cur = elBoxOf(d.name) || {};
             const patch = Object.assign({}, cur);
             if (d.isRz) {
-              patch.sw = Math.max(0.3, Math.min(4, Math.round((d.sw0 + dx / Math.max(50, d.nat.w)) * 100) / 100));
-              patch.sh = Math.max(0.3, Math.min(4, Math.round((d.sh0 + dy / Math.max(50, d.nat.h)) * 100) / 100));
+              const dir = d.rzDir || 'sw';
+              const natW = Math.max(50, d.nat.w), natH = Math.max(50, d.nat.h);
+              const baseW = Math.max(40, d.baseW || natW), baseH = Math.max(24, d.baseH || natH);
+              let nw = baseW, nh = baseH;
+              if (dir.indexOf('w') !== -1) nw = stClamp(baseW - dx, 60, ST_EL_W - 16);
+              if (dir.indexOf('e') !== -1) nw = stClamp(baseW + dx, 60, ST_EL_W - 16);
+              if (dir.indexOf('s') !== -1) nh = stClamp(baseH + dy, 30, ST_EL_H - 16);
+              patch.sw = Math.max(0.3, Math.min(4, Math.round(d.sw0 * (nw / baseW) * 100) / 100));
+              patch.sh = Math.max(0.3, Math.min(4, Math.round(d.sh0 * (nh / baseH) * 100) / 100));
+              // لبهٔ مقابل ثابت می‌ماند
+              const gx = (dir.indexOf('w') !== -1) ? dx : 0;
+              if (dir.indexOf('w') !== -1 || dir.indexOf('e') !== -1) {
+                patch.dx = Math.round(d.dx0 + gx + (natW * patch.sw - baseW) / 2);
+              }
+              if (dir.indexOf('s') !== -1) patch.dy = Math.round(d.dy0 + (natH * patch.sh - baseH) / 2);
             } else {
               patch.dx = Math.round(d.dx0 + dx);
               patch.dy = Math.round(d.dy0 + dy);
@@ -14145,11 +14207,18 @@
           const nat = storyElNat[d.name] || r;
           let x = d.ox, y = d.oy, w = d.ow, h = d.oh;
           if (d.isRz) {
-            const sx = nat.w > 0 ? (d.ow + dx) / nat.w : 1;
-            const sy = nat.h > 0 ? (d.oh + dy) / nat.h : 1;
-            const s = stClamp(Math.max(sx, sy), 0.2, 3);
-            w = Math.round(nat.w * s);
-            h = Math.round(nat.h * s);
+            const dir = d.rzDir || 'sw';
+            if (dir.indexOf('w') !== -1) {
+              const nw = Math.round(stClamp(d.ow - dx, 50, ST_EL_W - 30));
+              w = nw;
+              x = Math.round(d.ox + (d.ow - nw));
+            }
+            if (dir.indexOf('e') !== -1) {
+              w = Math.round(stClamp(d.ow + dx, 50, ST_EL_W - 30));
+            }
+            if (dir.indexOf('s') !== -1) {
+              h = Math.round(stClamp(d.oh + dy, 26, ST_EL_H - 30));
+            }
           } else {
             x = Math.round(stClamp(d.ox + dx, -d.ow + 40, ST_EL_W - 40));
             y = Math.round(stClamp(d.oy + dy, -d.oh + 40, ST_EL_H - 40));
@@ -14174,7 +14243,7 @@
           if (node) node.classList.remove('dragging');
           if (d.moved) { storyElGlobalPush(d.snap); saveAllData(); renderStoryCanvas(); syncStoryOverlay(); }
           else if (!d.box) { openStoryElPop(d.name); }
-          else { openStoryElPop(d.name); showToast('▭ کادر: با کشیدن جابه‌جا، با گوشهٔ آن بزرگ/کوچک'); }
+          else { openStoryElPop(d.name); showToast('▭ کادر: برچسب = جابه‌جایی، دستگیرهٔ پایین = فقط ارتفاع، کنار = فقط عرض، گوشه = هر دو'); }
           try { ov.releasePointerCapture(e.pointerId); } catch (err) {}
         };
         ov.addEventListener('pointerup', endDrag);
